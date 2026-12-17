@@ -1,0 +1,84 @@
+from datetime import timedelta
+
+import pytest
+
+from punch_clock.modules.auth.application.commands.refresh_token_command import (
+    RefreshTokenCommand,
+)
+from punch_clock.modules.auth.application.handlers.refresh_token_handler import (
+    RefreshTokenHandler,
+)
+from punch_clock.modules.auth.domain.exceptions import InvalidRefreshTokenError
+from tests.fakes import (
+    FakeTokenService,
+    FakeUnitOfWork,
+    InMemoryRefreshTokenRepository,
+    InMemoryUserRepository,
+    make_refresh_token,
+    make_user,
+)
+
+
+def build_handler(
+    users: InMemoryUserRepository,
+    refresh_tokens: InMemoryRefreshTokenRepository,
+    unit_of_work: FakeUnitOfWork,
+) -> RefreshTokenHandler:
+    return RefreshTokenHandler(users, FakeTokenService(), refresh_tokens, unit_of_work)
+
+
+async def test_refresh_fails_for_unknown_token() -> None:
+    handler = build_handler(
+        InMemoryUserRepository([make_user()]),
+        InMemoryRefreshTokenRepository(),
+        FakeUnitOfWork(),
+    )
+
+    with pytest.raises(InvalidRefreshTokenError):
+        await handler.handle(RefreshTokenCommand(refresh_token="missing"))
+
+
+async def test_refresh_fails_for_revoked_token() -> None:
+    user = make_user()
+    refresh_tokens = InMemoryRefreshTokenRepository()
+    await refresh_tokens.add(make_refresh_token(user, "old-token", revoked=True))
+    unit_of_work = FakeUnitOfWork()
+    handler = build_handler(InMemoryUserRepository([user]), refresh_tokens, unit_of_work)
+
+    with pytest.raises(InvalidRefreshTokenError):
+        await handler.handle(RefreshTokenCommand(refresh_token="old-token"))
+
+    assert unit_of_work.commits == 0
+
+
+async def test_refresh_fails_for_expired_token() -> None:
+    user = make_user()
+    refresh_tokens = InMemoryRefreshTokenRepository()
+    await refresh_tokens.add(
+        make_refresh_token(user, "old-token", expires_in=timedelta(seconds=-1))
+    )
+    handler = build_handler(InMemoryUserRepository([user]), refresh_tokens, FakeUnitOfWork())
+
+    with pytest.raises(InvalidRefreshTokenError):
+        await handler.handle(RefreshTokenCommand(refresh_token="old-token"))
+
+
+async def test_refresh_rotates_active_token() -> None:
+    user = make_user()
+    refresh_tokens = InMemoryRefreshTokenRepository()
+    await refresh_tokens.add(make_refresh_token(user, "current-token"))
+    unit_of_work = FakeUnitOfWork()
+    handler = build_handler(InMemoryUserRepository([user]), refresh_tokens, unit_of_work)
+
+    response = await handler.handle(RefreshTokenCommand(refresh_token="current-token"))
+
+    assert response.refresh_token != "current-token"
+    assert response.access_token == f"access-{user.id}"
+    old = await refresh_tokens.get_by_hash("hash:current-token")
+    new = await refresh_tokens.get_by_hash(f"hash:{response.refresh_token}")
+    assert old is not None
+    assert old.revoked_at is not None
+    assert new is not None
+    assert new.revoked_at is None
+    assert new.user_id == user.id
+    assert unit_of_work.commits == 1

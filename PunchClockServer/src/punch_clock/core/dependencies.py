@@ -1,0 +1,148 @@
+from typing import Annotated
+
+from fastapi import Depends
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from punch_clock.core.config import Settings, get_settings
+from punch_clock.core.database import SqlAlchemyUnitOfWork, get_session
+from punch_clock.modules.auth.application.handlers.login_handler import LoginHandler
+from punch_clock.modules.auth.application.handlers.logout_handler import LogoutHandler
+from punch_clock.modules.auth.application.handlers.refresh_token_handler import (
+    RefreshTokenHandler,
+)
+from punch_clock.modules.auth.application.handlers.register_handler import RegisterHandler
+from punch_clock.modules.auth.application.ports.password_hasher import PasswordHasher
+from punch_clock.modules.auth.application.ports.refresh_token_repository import (
+    RefreshTokenRepository,
+)
+from punch_clock.modules.auth.application.ports.token_service import TokenService
+from punch_clock.modules.auth.infrastructure.argon2_password_hasher import Argon2PasswordHasher
+from punch_clock.modules.auth.infrastructure.jwt_token_service import JwtTokenService
+from punch_clock.modules.auth.infrastructure.refresh_token_repository import (
+    SqlAlchemyRefreshTokenRepository,
+)
+from punch_clock.modules.roles.application.handlers.list_roles_handler import ListRolesHandler
+from punch_clock.modules.roles.application.ports.role_repository import RoleRepository
+from punch_clock.modules.roles.infrastructure.role_repository import SqlAlchemyRoleRepository
+from punch_clock.modules.users.application.handlers.assign_role_handler import AssignRoleHandler
+from punch_clock.modules.users.application.handlers.get_profile_handler import GetProfileHandler
+from punch_clock.modules.users.application.handlers.remove_role_handler import RemoveRoleHandler
+from punch_clock.modules.users.application.handlers.update_profile_handler import (
+    UpdateProfileHandler,
+)
+from punch_clock.modules.users.application.ports.user_repository import UserRepository
+from punch_clock.modules.users.infrastructure.user_repository import SqlAlchemyUserRepository
+from punch_clock.shared.unit_of_work import UnitOfWork
+
+SettingsDep = Annotated[Settings, Depends(get_settings)]
+SessionDep = Annotated[AsyncSession, Depends(get_session)]
+
+
+def get_unit_of_work(session: SessionDep) -> UnitOfWork:
+    return SqlAlchemyUnitOfWork(session)
+
+
+def get_user_repository(session: SessionDep) -> UserRepository:
+    return SqlAlchemyUserRepository(session)
+
+
+def get_role_repository(session: SessionDep) -> RoleRepository:
+    return SqlAlchemyRoleRepository(session)
+
+
+def get_refresh_token_repository(session: SessionDep) -> RefreshTokenRepository:
+    return SqlAlchemyRefreshTokenRepository(session)
+
+
+def get_password_hasher() -> PasswordHasher:
+    return Argon2PasswordHasher()
+
+
+def get_token_service(settings: SettingsDep) -> TokenService:
+    return JwtTokenService(settings)
+
+
+UnitOfWorkDep = Annotated[UnitOfWork, Depends(get_unit_of_work)]
+UserRepositoryDep = Annotated[UserRepository, Depends(get_user_repository)]
+RoleRepositoryDep = Annotated[RoleRepository, Depends(get_role_repository)]
+RefreshTokenRepositoryDep = Annotated[RefreshTokenRepository, Depends(get_refresh_token_repository)]
+PasswordHasherDep = Annotated[PasswordHasher, Depends(get_password_hasher)]
+TokenServiceDep = Annotated[TokenService, Depends(get_token_service)]
+
+
+def get_register_handler(
+    users: UserRepositoryDep,
+    roles: RoleRepositoryDep,
+    hasher: PasswordHasherDep,
+    unit_of_work: UnitOfWorkDep,
+) -> RegisterHandler:
+    return RegisterHandler(users, roles, hasher, unit_of_work)
+
+
+def get_login_handler(
+    users: UserRepositoryDep,
+    hasher: PasswordHasherDep,
+    tokens: TokenServiceDep,
+    refresh_tokens: RefreshTokenRepositoryDep,
+    unit_of_work: UnitOfWorkDep,
+) -> LoginHandler:
+    return LoginHandler(users, hasher, tokens, refresh_tokens, unit_of_work)
+
+
+def get_refresh_token_handler(
+    users: UserRepositoryDep,
+    tokens: TokenServiceDep,
+    refresh_tokens: RefreshTokenRepositoryDep,
+    unit_of_work: UnitOfWorkDep,
+) -> RefreshTokenHandler:
+    return RefreshTokenHandler(users, tokens, refresh_tokens, unit_of_work)
+
+
+def get_logout_handler(
+    tokens: TokenServiceDep,
+    refresh_tokens: RefreshTokenRepositoryDep,
+    unit_of_work: UnitOfWorkDep,
+) -> LogoutHandler:
+    return LogoutHandler(tokens, refresh_tokens, unit_of_work)
+
+
+def get_get_profile_handler(users: UserRepositoryDep) -> GetProfileHandler:
+    return GetProfileHandler(users)
+
+
+def get_update_profile_handler(
+    users: UserRepositoryDep,
+    hasher: PasswordHasherDep,
+    unit_of_work: UnitOfWorkDep,
+) -> UpdateProfileHandler:
+    return UpdateProfileHandler(users, hasher, unit_of_work)
+
+
+def get_assign_role_handler(
+    users: UserRepositoryDep,
+    roles: RoleRepositoryDep,
+    unit_of_work: UnitOfWorkDep,
+) -> AssignRoleHandler:
+    return AssignRoleHandler(users, roles, unit_of_work)
+
+
+def get_remove_role_handler(
+    users: UserRepositoryDep,
+    unit_of_work: UnitOfWorkDep,
+) -> RemoveRoleHandler:
+    return RemoveRoleHandler(users, unit_of_work)
+
+
+def get_list_roles_handler(roles: RoleRepositoryDep) -> ListRolesHandler:
+    return ListRolesHandler(roles)
+
+
+RegisterHandlerDep = Annotated[RegisterHandler, Depends(get_register_handler)]
+LoginHandlerDep = Annotated[LoginHandler, Depends(get_login_handler)]
+RefreshTokenHandlerDep = Annotated[RefreshTokenHandler, Depends(get_refresh_token_handler)]
+LogoutHandlerDep = Annotated[LogoutHandler, Depends(get_logout_handler)]
+GetProfileHandlerDep = Annotated[GetProfileHandler, Depends(get_get_profile_handler)]
+UpdateProfileHandlerDep = Annotated[UpdateProfileHandler, Depends(get_update_profile_handler)]
+AssignRoleHandlerDep = Annotated[AssignRoleHandler, Depends(get_assign_role_handler)]
+RemoveRoleHandlerDep = Annotated[RemoveRoleHandler, Depends(get_remove_role_handler)]
+ListRolesHandlerDep = Annotated[ListRolesHandler, Depends(get_list_roles_handler)]

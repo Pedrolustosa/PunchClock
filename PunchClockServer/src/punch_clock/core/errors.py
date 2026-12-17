@@ -1,0 +1,117 @@
+import logging
+from http import HTTPStatus
+from typing import Any
+
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel
+from starlette.exceptions import HTTPException as StarletteHTTPException
+
+from punch_clock.shared.exceptions import (
+    AppError,
+    BusinessRuleError,
+    ConflictError,
+    ForbiddenError,
+    NotFoundError,
+    UnauthorizedError,
+)
+
+PROBLEM_MEDIA_TYPE = "application/problem+json"
+
+logger = logging.getLogger(__name__)
+
+STATUS_BY_ERROR: tuple[tuple[type[AppError], HTTPStatus], ...] = (
+    (NotFoundError, HTTPStatus.NOT_FOUND),
+    (ConflictError, HTTPStatus.CONFLICT),
+    (UnauthorizedError, HTTPStatus.UNAUTHORIZED),
+    (ForbiddenError, HTTPStatus.FORBIDDEN),
+    (BusinessRuleError, HTTPStatus.BAD_REQUEST),
+)
+
+
+class ProblemError(BaseModel):
+    field: str
+    message: str
+
+
+class ProblemDetails(BaseModel):
+    type: str = "about:blank"
+    title: str
+    status: int
+    detail: str | None = None
+    errors: list[ProblemError] | None = None
+
+
+def problem_response(
+    status: int,
+    detail: str | None,
+    errors: list[ProblemError] | None = None,
+    headers: dict[str, str] | None = None,
+) -> JSONResponse:
+    http_status = HTTPStatus(status)
+    problem = ProblemDetails(
+        title=http_status.phrase,
+        status=http_status.value,
+        detail=detail,
+        errors=errors,
+    )
+    return JSONResponse(
+        status_code=http_status.value,
+        content=problem.model_dump(exclude_none=True),
+        media_type=PROBLEM_MEDIA_TYPE,
+        headers=headers,
+    )
+
+
+def resolve_status(error: AppError) -> HTTPStatus:
+    return next(
+        (status for error_type, status in STATUS_BY_ERROR if isinstance(error, error_type)),
+        HTTPStatus.BAD_REQUEST,
+    )
+
+
+def field_name(location: tuple[Any, ...]) -> str:
+    parts = [str(part) for part in location[1:]]
+    return ".".join(parts) if parts else "body"
+
+
+async def handle_app_error(request: Request, exc: AppError) -> JSONResponse:
+    status = resolve_status(exc)
+    headers = {"WWW-Authenticate": "Bearer"} if status == HTTPStatus.UNAUTHORIZED else None
+    return problem_response(status.value, exc.message, headers=headers)
+
+
+async def handle_validation_error(request: Request, exc: RequestValidationError) -> JSONResponse:
+    errors = [
+        ProblemError(
+            field=field_name(tuple(error["loc"])),
+            message=str(error["msg"]).removeprefix("Value error, "),
+        )
+        for error in exc.errors()
+    ]
+    return problem_response(
+        HTTPStatus.UNPROCESSABLE_ENTITY.value,
+        "One or more validation errors occurred.",
+        errors,
+    )
+
+
+async def handle_http_exception(request: Request, exc: StarletteHTTPException) -> JSONResponse:
+    headers = {key: str(value) for key, value in (exc.headers or {}).items()}
+    return problem_response(exc.status_code, str(exc.detail), headers=headers or None)
+
+
+async def handle_unexpected_error(request: Request, exc: Exception) -> JSONResponse:
+    logger.exception("Unhandled error while processing %s %s", request.method, request.url.path)
+    return problem_response(
+        HTTPStatus.INTERNAL_SERVER_ERROR.value,
+        "An unexpected error occurred.",
+    )
+
+
+def register_exception_handlers(app: FastAPI) -> None:
+    app.add_exception_handler(AppError, handle_app_error)
+    app.add_exception_handler(RequestValidationError, handle_validation_error)
+    app.add_exception_handler(StarletteHTTPException, handle_http_exception)
+    app.add_exception_handler(Exception, handle_unexpected_error)

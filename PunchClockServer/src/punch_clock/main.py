@@ -1,0 +1,45 @@
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from punch_clock.core.config import get_settings
+from punch_clock.core.database import get_engine
+from punch_clock.core.errors import register_exception_handlers
+from punch_clock.core.initializer import initialize_database
+from punch_clock.modules.auth.api.router import router as auth_router
+from punch_clock.modules.roles.api.router import router as roles_router
+from punch_clock.modules.users.api.router import router as users_router
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    await initialize_database(get_settings())
+    yield
+    await get_engine().dispose()
+
+
+def create_app() -> FastAPI:
+    settings = get_settings()
+    app = FastAPI(
+        title=f"{settings.app_name} API",
+        description=settings.app_description,
+        version="1.0.0",
+        lifespan=lifespan,
+    )
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.cors_origins,
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
+    register_exception_handlers(app)
+    app.include_router(auth_router)
+    app.include_router(users_router)
+    app.include_router(roles_router)
+    return app
+
+
+app = create_app()

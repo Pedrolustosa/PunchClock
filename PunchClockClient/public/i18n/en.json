@@ -1,0 +1,99 @@
+{
+  "language": {
+    "label": "Language",
+    "pt": "Português",
+    "en": "English"
+  },
+  "roles": {
+    "Admin": "Administrator",
+    "User": "User"
+  },
+  "nav": {
+    "profile": "Profile",
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu",
+    "logout": "Sign out",
+    "navigation": "Navigation"
+  },
+  "auth": {
+    "login": {
+      "title": "Sign in",
+      "subtitle": "Time clock control for your team",
+      "email": "Email",
+      "emailPlaceholder": "you@company.com",
+      "password": "Password",
+      "passwordPlaceholder": "Your password",
+      "submit": "Sign in",
+      "submitting": "Signing in...",
+      "noAccount": "Don't have an account?",
+      "createAccount": "Create account",
+      "invalidCredentials": "Invalid email or password.",
+      "registered": "Account created successfully. Sign in to continue."
+    },
+    "register": {
+      "title": "Create account",
+      "subtitle": "Register to start clocking in",
+      "fullName": "Full name",
+      "fullNamePlaceholder": "John Doe",
+      "email": "Email",
+      "emailPlaceholder": "you@company.com",
+      "phone": "Phone",
+      "phonePlaceholder": "+55 81 99999-0000",
+      "optional": "optional",
+      "password": "Password",
+      "passwordPlaceholder": "At least 8 characters",
+      "passwordHint": "Use at least 8 characters with uppercase, lowercase and a number.",
+      "confirmPassword": "Confirm password",
+      "confirmPasswordPlaceholder": "Repeat your password",
+      "role": "Role",
+      "submit": "Create account",
+      "submitting": "Creating account...",
+      "haveAccount": "Already have an account?",
+      "signIn": "Sign in"
+    }
+  },
+  "profile": {
+    "title": "Profile",
+    "subtitle": "Manage your personal information and password",
+    "loading": "Loading your profile...",
+    "loadError": "Could not load your profile.",
+    "retry": "Try again",
+    "personalInfo": "Personal information",
+    "fullName": "Full name",
+    "email": "Email",
+    "emailReadonly": "Your email cannot be changed.",
+    "phone": "Phone",
+    "phonePlaceholder": "+55 81 99999-0000",
+    "roles": "Roles",
+    "security": "Password",
+    "changePassword": "Change password",
+    "cancelPasswordChange": "Keep current password",
+    "currentPassword": "Current password",
+    "newPassword": "New password",
+    "confirmNewPassword": "Confirm new password",
+    "save": "Save changes",
+    "saving": "Saving...",
+    "updateSuccess": "Profile updated successfully."
+  },
+  "validation": {
+    "required": "This field is required.",
+    "email": "Enter a valid email address.",
+    "minLength": "Must be at least {{min}} characters.",
+    "maxLength": "Must be at most {{max}} characters.",
+    "phone": "Enter a valid phone number.",
+    "passwordUppercase": "Include at least one uppercase letter.",
+    "passwordLowercase": "Include at least one lowercase letter.",
+    "passwordNumber": "Include at least one number.",
+    "passwordMismatch": "Passwords do not match."
+  },
+  "errors": {
+    "http": {
+      "0": "Could not reach the server. Check your connection and try again.",
+      "401": "Your session has expired. Please sign in again.",
+      "403": "You do not have permission to perform this action.",
+      "404": "The requested resource was not found.",
+      "409": "This record already exists.",
+      "generic": "Something went wrong. Please try again."
+    }
+  }
+}

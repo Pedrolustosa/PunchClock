@@ -1,0 +1,50 @@
+# ---------- Python ----------
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# ---------- Local SQLite database ----------
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+
+# ---------- Node and Angular ----------
+node_modules/
+dist/
+out-tsc/
+.angular/
+.sass-cache/
+npm-debug.log*
+yarn-error.log*
+.eslintcache
+
+# ---------- Editors and IDEs ----------
+.vscode/
+.idea/
+*.code-workspace
+
+# ---------- Environment and secrets ----------
+.env
+.env.*
+!.env.example
+*.pem
+*.pfx
+
+# ---------- Logs, temporary files and OS ----------
+*.log
+*.tmp
+*.bak
+.DS_Store
+Thumbs.db
+desktop.ini

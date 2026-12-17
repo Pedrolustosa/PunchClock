@@ -1,0 +1,136 @@
+<div class="mx-auto max-w-2xl">
+  <div class="mb-6">
+    <h1 class="text-2xl font-semibold text-slate-900">{{ 'profile.title' | translate }}</h1>
+    <p class="mt-1 text-sm text-slate-500">{{ 'profile.subtitle' | translate }}</p>
+  </div>
+
+  @if (loading()) {
+    <div class="card text-sm text-slate-500" role="status">{{ 'profile.loading' | translate }}</div>
+  } @else if (loadError(); as message) {
+    <div class="card space-y-4">
+      <div class="alert alert-error" role="alert">
+        <p class="font-medium">{{ 'profile.loadError' | translate }}</p>
+        <p class="mt-1">{{ message }}</p>
+      </div>
+      <button type="button" class="btn-secondary" (click)="loadProfile()">
+        {{ 'profile.retry' | translate }}
+      </button>
+    </div>
+  } @else {
+    <form [formGroup]="form" (ngSubmit)="submit()" novalidate class="card space-y-8">
+      @if (saveSuccess()) {
+        <div class="alert alert-success" role="status">{{ 'profile.updateSuccess' | translate }}</div>
+      }
+      @if (saveError(); as message) {
+        <div class="alert alert-error" role="alert">{{ message }}</div>
+      }
+
+      <section class="space-y-5">
+        <h2 class="text-base font-semibold text-slate-900">{{ 'profile.personalInfo' | translate }}</h2>
+
+        <div>
+          <label class="field-label" for="fullName">{{ 'profile.fullName' | translate }}</label>
+          <input id="fullName" type="text" class="field-input" formControlName="fullName" autocomplete="name" />
+          @if (errorOf('fullName'); as error) {
+            <p class="field-error">{{ error.key | translate: error.params }}</p>
+          }
+        </div>
+
+        <div>
+          <label class="field-label" for="email">{{ 'profile.email' | translate }}</label>
+          <input id="email" type="email" class="field-input" [value]="user()?.email ?? ''" disabled />
+          <p class="mt-1.5 text-xs text-slate-500">{{ 'profile.emailReadonly' | translate }}</p>
+        </div>
+
+        <div>
+          <label class="field-label" for="phoneNumber">{{ 'profile.phone' | translate }}</label>
+          <input
+            id="phoneNumber"
+            type="tel"
+            class="field-input"
+            formControlName="phoneNumber"
+            autocomplete="tel"
+            [placeholder]="'profile.phonePlaceholder' | translate"
+          />
+          @if (errorOf('phoneNumber'); as error) {
+            <p class="field-error">{{ error.key | translate: error.params }}</p>
+          }
+        </div>
+
+        <div>
+          <span class="field-label">{{ 'profile.roles' | translate }}</span>
+          <div class="flex flex-wrap gap-2">
+            @for (role of user()?.roles ?? []; track role) {
+              <span class="rounded-full bg-indigo-50 px-3 py-1 text-xs font-medium text-indigo-700">
+                {{ 'roles.' + role | translate }}
+              </span>
+            }
+          </div>
+        </div>
+      </section>
+
+      <section class="space-y-5 border-t border-slate-200 pt-6">
+        <div class="flex items-center justify-between gap-3">
+          <h2 class="text-base font-semibold text-slate-900">{{ 'profile.security' | translate }}</h2>
+          <button type="button" class="btn-secondary" (click)="togglePasswordChange()">
+            {{ (changingPassword() ? 'profile.cancelPasswordChange' : 'profile.changePassword') | translate }}
+          </button>
+        </div>
+
+        @if (changingPassword()) {
+          <div formGroupName="password" class="space-y-5">
+            <div>
+              <label class="field-label" for="currentPassword">{{ 'profile.currentPassword' | translate }}</label>
+              <input
+                id="currentPassword"
+                type="password"
+                class="field-input"
+                formControlName="currentPassword"
+                autocomplete="current-password"
+              />
+              @if (passwordErrorOf('currentPassword'); as error) {
+                <p class="field-error">{{ error.key | translate: error.params }}</p>
+              }
+            </div>
+
+            <div>
+              <label class="field-label" for="newPassword">{{ 'profile.newPassword' | translate }}</label>
+              <input
+                id="newPassword"
+                type="password"
+                class="field-input"
+                formControlName="newPassword"
+                autocomplete="new-password"
+              />
+              @if (passwordErrorOf('newPassword'); as error) {
+                <p class="field-error">{{ error.key | translate: error.params }}</p>
+              } @else {
+                <p class="mt-1.5 text-xs text-slate-500">{{ 'auth.register.passwordHint' | translate }}</p>
+              }
+            </div>
+
+            <div>
+              <label class="field-label" for="confirmNewPassword">{{ 'profile.confirmNewPassword' | translate }}</label>
+              <input
+                id="confirmNewPassword"
+                type="password"
+                class="field-input"
+                formControlName="confirmNewPassword"
+                autocomplete="new-password"
+              />
+              @if (passwordErrorOf('confirmNewPassword'); as error) {
+                <p class="field-error">{{ error.key | translate: error.params }}</p>
+              }
+            </div>
+          </div>
+        }
+      </section>
+
+      <div class="flex justify-end border-t border-slate-200 pt-6">
+        <button type="submit" class="btn-primary sm:w-auto" [disabled]="saving()">
+          {{ (saving() ? 'profile.saving' : 'profile.save') | translate }}
+        </button>
+      </div>
+    </form>
+  }
+</div>

@@ -1,0 +1,127 @@
+from dataclasses import replace
+from datetime import UTC, datetime, timedelta
+from uuid import UUID, uuid4
+
+from punch_clock.modules.auth.application.dtos.authenticated_user import AuthenticatedUser
+from punch_clock.modules.auth.application.dtos.issued_refresh_token import IssuedRefreshToken
+from punch_clock.modules.auth.domain.exceptions import InvalidAccessTokenError
+from punch_clock.modules.auth.domain.refresh_token import RefreshToken
+from punch_clock.modules.roles.domain.role import Role
+from punch_clock.modules.users.domain.user import User
+from punch_clock.modules.users.domain.user_role import UserRole
+
+
+class InMemoryUserRepository:
+    def __init__(self, users: list[User] | None = None) -> None:
+        self.users: dict[UUID, User] = {user.id: user for user in users or []}
+
+    async def get_by_id(self, user_id: UUID) -> User | None:
+        return self.users.get(user_id)
+
+    async def get_by_email(self, email: str) -> User | None:
+        return next((user for user in self.users.values() if user.email == email), None)
+
+    async def add(self, user: User) -> None:
+        self.users[user.id] = user
+
+    async def update(self, user: User) -> None:
+        self.users[user.id] = user
+
+
+class InMemoryRoleRepository:
+    def __init__(self, names: list[str] | None = None) -> None:
+        self.roles = [Role(id=uuid4(), name=name) for name in names or [r.value for r in UserRole]]
+
+    async def get_by_name(self, name: str) -> Role | None:
+        return next((role for role in self.roles if role.name == name), None)
+
+    async def list_all(self) -> list[Role]:
+        return list(self.roles)
+
+    async def add(self, role: Role) -> None:
+        self.roles.append(role)
+
+
+class InMemoryRefreshTokenRepository:
+    def __init__(self) -> None:
+        self.tokens: dict[UUID, RefreshToken] = {}
+
+    async def add(self, token: RefreshToken) -> None:
+        self.tokens[token.id] = token
+
+    async def get_by_hash(self, token_hash: str) -> RefreshToken | None:
+        return next(
+            (token for token in self.tokens.values() if token.token_hash == token_hash),
+            None,
+        )
+
+    async def update(self, token: RefreshToken) -> None:
+        self.tokens[token.id] = token
+
+
+class FakePasswordHasher:
+    async def hash(self, password: str) -> str:
+        return f"hashed:{password}"
+
+    async def verify(self, password: str, password_hash: str) -> bool:
+        return password_hash == f"hashed:{password}"
+
+
+class FakeTokenService:
+    def create_access_token(self, user: User) -> str:
+        return f"access-{user.id}"
+
+    def decode_access_token(self, token: str) -> AuthenticatedUser:
+        raise InvalidAccessTokenError()
+
+    def issue_refresh_token(self) -> IssuedRefreshToken:
+        token = f"refresh-{uuid4().hex}"
+        return IssuedRefreshToken(
+            token=token,
+            token_hash=self.hash_refresh_token(token),
+            expires_at=datetime.now(UTC) + timedelta(days=7),
+        )
+
+    def hash_refresh_token(self, token: str) -> str:
+        return f"hash:{token}"
+
+
+class FakeUnitOfWork:
+    def __init__(self) -> None:
+        self.commits = 0
+
+    async def commit(self) -> None:
+        self.commits += 1
+
+
+def make_user(
+    email: str = "john@punchclock.dev",
+    password: str = "Secret123",
+    roles: tuple[UserRole, ...] = (UserRole.USER,),
+) -> User:
+    return User(
+        id=uuid4(),
+        full_name="John Doe",
+        email=email,
+        phone_number="+55 81 99999-0000",
+        password_hash=f"hashed:{password}",
+        roles=roles,
+        created_at=datetime.now(UTC),
+    )
+
+
+def make_refresh_token(
+    user: User,
+    token: str,
+    expires_in: timedelta = timedelta(days=7),
+    revoked: bool = False,
+) -> RefreshToken:
+    now = datetime.now(UTC)
+    stored = RefreshToken(
+        id=uuid4(),
+        user_id=user.id,
+        token_hash=f"hash:{token}",
+        expires_at=now + expires_in,
+        created_at=now,
+    )
+    return replace(stored, revoked_at=now) if revoked else stored

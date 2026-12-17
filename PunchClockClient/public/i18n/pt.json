@@ -1,0 +1,99 @@
+{
+  "language": {
+    "label": "Idioma",
+    "pt": "Português",
+    "en": "English"
+  },
+  "roles": {
+    "Admin": "Administrador",
+    "User": "Usuário"
+  },
+  "nav": {
+    "profile": "Perfil",
+    "openMenu": "Abrir menu",
+    "closeMenu": "Fechar menu",
+    "logout": "Sair",
+    "navigation": "Navegação"
+  },
+  "auth": {
+    "login": {
+      "title": "Entrar",
+      "subtitle": "Controle de ponto para a sua equipe",
+      "email": "E-mail",
+      "emailPlaceholder": "voce@empresa.com",
+      "password": "Senha",
+      "passwordPlaceholder": "Sua senha",
+      "submit": "Entrar",
+      "submitting": "Entrando...",
+      "noAccount": "Ainda não tem conta?",
+      "createAccount": "Criar conta",
+      "invalidCredentials": "E-mail ou senha inválidos.",
+      "registered": "Conta criada com sucesso. Entre para continuar."
+    },
+    "register": {
+      "title": "Criar conta",
+      "subtitle": "Cadastre-se para começar a bater o ponto",
+      "fullName": "Nome completo",
+      "fullNamePlaceholder": "João da Silva",
+      "email": "E-mail",
+      "emailPlaceholder": "voce@empresa.com",
+      "phone": "Telefone",
+      "phonePlaceholder": "+55 81 99999-0000",
+      "optional": "opcional",
+      "password": "Senha",
+      "passwordPlaceholder": "Pelo menos 8 caracteres",
+      "passwordHint": "Use pelo menos 8 caracteres, com maiúscula, minúscula e número.",
+      "confirmPassword": "Confirmar senha",
+      "confirmPasswordPlaceholder": "Repita a senha",
+      "role": "Perfil de acesso",
+      "submit": "Criar conta",
+      "submitting": "Criando conta...",
+      "haveAccount": "Já tem uma conta?",
+      "signIn": "Entrar"
+    }
+  },
+  "profile": {
+    "title": "Perfil",
+    "subtitle": "Gerencie seus dados pessoais e sua senha",
+    "loading": "Carregando seu perfil...",
+    "loadError": "Não foi possível carregar o seu perfil.",
+    "retry": "Tentar novamente",
+    "personalInfo": "Dados pessoais",
+    "fullName": "Nome completo",
+    "email": "E-mail",
+    "emailReadonly": "O e-mail não pode ser alterado.",
+    "phone": "Telefone",
+    "phonePlaceholder": "+55 81 99999-0000",
+    "roles": "Perfis de acesso",
+    "security": "Senha",
+    "changePassword": "Alterar senha",
+    "cancelPasswordChange": "Manter senha atual",
+    "currentPassword": "Senha atual",
+    "newPassword": "Nova senha",
+    "confirmNewPassword": "Confirmar nova senha",
+    "save": "Salvar alterações",
+    "saving": "Salvando...",
+    "updateSuccess": "Perfil atualizado com sucesso."
+  },
+  "validation": {
+    "required": "Este campo é obrigatório.",
+    "email": "Informe um e-mail válido.",
+    "minLength": "Deve ter pelo menos {{min}} caracteres.",
+    "maxLength": "Deve ter no máximo {{max}} caracteres.",
+    "phone": "Informe um telefone válido.",
+    "passwordUppercase": "Inclua pelo menos uma letra maiúscula.",
+    "passwordLowercase": "Inclua pelo menos uma letra minúscula.",
+    "passwordNumber": "Inclua pelo menos um número.",
+    "passwordMismatch": "As senhas não coincidem."
+  },
+  "errors": {
+    "http": {
+      "0": "Não foi possível conectar ao servidor. Verifique sua conexão e tente novamente.",
+      "401": "Sua sessão expirou. Entre novamente.",
+      "403": "Você não tem permissão para executar esta ação.",
+      "404": "O recurso solicitado não foi encontrado.",
+      "409": "Este registro já existe.",
+      "generic": "Algo deu errado. Tente novamente."
+    }
+  }
+}

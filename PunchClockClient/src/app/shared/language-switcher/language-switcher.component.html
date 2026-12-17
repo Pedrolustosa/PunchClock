@@ -1,0 +1,13 @@
+<label class="sr-only" for="language-select">{{ 'language.label' | translate }}</label>
+<select
+  id="language-select"
+  class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-700 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
+  [value]="languageService.currentLanguage()"
+  (change)="onChange($event)"
+>
+  @for (language of languageService.languages; track language.code) {
+    <option [value]="language.code" [selected]="language.code === languageService.currentLanguage()">
+      {{ language.labelKey | translate }}
+    </option>
+  }
+</select>

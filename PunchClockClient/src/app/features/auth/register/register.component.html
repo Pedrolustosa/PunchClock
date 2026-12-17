@@ -1,0 +1,130 @@
+<div class="relative flex min-h-screen items-center justify-center bg-slate-100 px-4 py-10">
+  <div class="absolute right-4 top-4">
+    <app-language-switcher />
+  </div>
+
+  <div class="w-full max-w-md">
+    <div class="mb-8 text-center">
+      <div class="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-indigo-600 text-white">
+        <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 7v5l3 2" />
+        </svg>
+      </div>
+      <h1 class="text-2xl font-semibold text-slate-900">{{ appName }}</h1>
+      <p class="mt-1 text-sm text-slate-500">{{ 'auth.register.subtitle' | translate }}</p>
+    </div>
+
+    <div class="card">
+      <h2 class="mb-6 text-lg font-semibold text-slate-900">{{ 'auth.register.title' | translate }}</h2>
+
+      @if (errorMessage(); as message) {
+        <div class="alert alert-error mb-5" role="alert">{{ message }}</div>
+      }
+
+      <form [formGroup]="form" (ngSubmit)="submit()" novalidate class="space-y-5">
+        <div>
+          <label class="field-label" for="fullName">{{ 'auth.register.fullName' | translate }}</label>
+          <input
+            id="fullName"
+            type="text"
+            class="field-input"
+            formControlName="fullName"
+            autocomplete="name"
+            [placeholder]="'auth.register.fullNamePlaceholder' | translate"
+          />
+          @if (errorOf('fullName'); as error) {
+            <p class="field-error">{{ error.key | translate: error.params }}</p>
+          }
+        </div>
+
+        <div>
+          <label class="field-label" for="email">{{ 'auth.register.email' | translate }}</label>
+          <input
+            id="email"
+            type="email"
+            class="field-input"
+            formControlName="email"
+            autocomplete="email"
+            [placeholder]="'auth.register.emailPlaceholder' | translate"
+          />
+          @if (errorOf('email'); as error) {
+            <p class="field-error">{{ error.key | translate: error.params }}</p>
+          }
+        </div>
+
+        <div>
+          <label class="field-label" for="phoneNumber">
+            {{ 'auth.register.phone' | translate }}
+            <span class="font-normal text-slate-400">({{ 'auth.register.optional' | translate }})</span>
+          </label>
+          <input
+            id="phoneNumber"
+            type="tel"
+            class="field-input"
+            formControlName="phoneNumber"
+            autocomplete="tel"
+            [placeholder]="'auth.register.phonePlaceholder' | translate"
+          />
+          @if (errorOf('phoneNumber'); as error) {
+            <p class="field-error">{{ error.key | translate: error.params }}</p>
+          }
+        </div>
+
+        <div>
+          <label class="field-label" for="role">{{ 'auth.register.role' | translate }}</label>
+          <select id="role" class="field-input" formControlName="role">
+            @for (role of roles; track role) {
+              <option [value]="role">{{ 'roles.' + role | translate }}</option>
+            }
+          </select>
+        </div>
+
+        <div>
+          <label class="field-label" for="password">{{ 'auth.register.password' | translate }}</label>
+          <input
+            id="password"
+            type="password"
+            class="field-input"
+            formControlName="password"
+            autocomplete="new-password"
+            [placeholder]="'auth.register.passwordPlaceholder' | translate"
+          />
+          @if (errorOf('password'); as error) {
+            <p class="field-error">{{ error.key | translate: error.params }}</p>
+          } @else {
+            <p class="mt-1.5 text-xs text-slate-500">{{ 'auth.register.passwordHint' | translate }}</p>
+          }
+        </div>
+
+        <div>
+          <label class="field-label" for="confirmPassword">
+            {{ 'auth.register.confirmPassword' | translate }}
+          </label>
+          <input
+            id="confirmPassword"
+            type="password"
+            class="field-input"
+            formControlName="confirmPassword"
+            autocomplete="new-password"
+            [placeholder]="'auth.register.confirmPasswordPlaceholder' | translate"
+          />
+          @if (errorOf('confirmPassword'); as error) {
+            <p class="field-error">{{ error.key | translate: error.params }}</p>
+          }
+        </div>
+
+        <button type="submit" class="btn-primary" [disabled]="submitting()">
+          {{ (submitting() ? 'auth.register.submitting' : 'auth.register.submit') | translate }}
+        </button>
+      </form>
+    </div>
+
+    <p class="mt-6 text-center text-sm text-slate-600">
+      {{ 'auth.register.haveAccount' | translate }}
+      <a routerLink="/login" class="font-semibold text-indigo-600 hover:text-indigo-500">
+        {{ 'auth.register.signIn' | translate }}
+      </a>
+    </p>
+  </div>
+</div>

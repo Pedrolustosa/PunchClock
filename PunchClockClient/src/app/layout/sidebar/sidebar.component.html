@@ -1,0 +1,44 @@
+@if (open()) {
+  <div class="fixed inset-0 z-30 bg-slate-900/50 md:hidden" (click)="closed.emit()" aria-hidden="true"></div>
+
+  <aside
+    class="fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-slate-200 bg-white md:static md:z-auto"
+    [attr.aria-label]="'nav.navigation' | translate"
+  >
+    <div class="flex h-16 items-center justify-between border-b border-slate-200 px-5">
+      <div class="flex items-center gap-2.5">
+        <span class="flex h-9 w-9 items-center justify-center rounded-lg bg-indigo-600 text-white">
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="9" />
+            <path d="M12 7v5l3 2" />
+          </svg>
+        </span>
+        <span class="text-lg font-semibold text-slate-900">{{ appName }}</span>
+      </div>
+      <button
+        type="button"
+        class="rounded-md p-1.5 text-slate-500 hover:bg-slate-100 md:hidden"
+        [attr.aria-label]="'nav.closeMenu' | translate"
+        (click)="closed.emit()"
+      >
+        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path d="M6 6l12 12M18 6L6 18" />
+        </svg>
+      </button>
+    </div>
+
+    <nav class="flex-1 space-y-1 p-3">
+      <a
+        routerLink="/profile"
+        routerLinkActive="bg-indigo-50 text-indigo-700"
+        class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-600 transition hover:bg-slate-100"
+      >
+        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="8" r="4" />
+          <path d="M4 21a8 8 0 0116 0" />
+        </svg>
+        {{ 'nav.profile' | translate }}
+      </a>
+    </nav>
+  </aside>
+}

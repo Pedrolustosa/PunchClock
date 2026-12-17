@@ -1,0 +1,11 @@
+<div class="flex h-screen overflow-hidden bg-slate-100">
+  <app-sidebar [open]="sidebarOpen()" (closed)="closeSidebar()" />
+
+  <div class="flex min-w-0 flex-1 flex-col">
+    <app-navbar [sidebarOpen]="sidebarOpen()" (menuToggle)="toggleSidebar()" />
+
+    <main class="flex-1 overflow-y-auto p-4 md:p-8">
+      <router-outlet />
+    </main>
+  </div>
+</div>
