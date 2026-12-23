@@ -11,6 +11,7 @@
   "nav": {
     "dashboard": "Painel",
     "punch": "Bater ponto",
+    "employees": "Funcionários",
     "schedules": "Jornadas",
     "profile": "Perfil",
     "openMenu": "Abrir menu",
@@ -55,6 +56,10 @@
       "signIn": "Entrar"
     }
   },
+  "common": {
+    "confirm": "Confirmar",
+    "cancel": "Cancelar"
+  },
   "dashboard": {
     "title": "Painel do dia",
     "subtitle": "Acompanhe sua jornada em tempo real",
@@ -93,6 +98,75 @@
     "loading": "Carregando suas batidas...",
     "loadError": "Não foi possível carregar suas batidas.",
     "retry": "Tentar novamente"
+  },
+  "employees": {
+    "title": "Funcionários",
+    "subtitle": "Gerencie o cadastro e o acesso da equipe",
+    "new": "Novo funcionário",
+    "search": "Buscar por nome, e-mail ou matrícula",
+    "filter": {
+      "status": "Situação",
+      "all": "Todos",
+      "active": "Ativos",
+      "inactive": "Inativos"
+    },
+    "columns": {
+      "name": "Nome",
+      "email": "E-mail",
+      "registration": "Matrícula",
+      "jobTitle": "Cargo",
+      "department": "Departamento",
+      "roles": "Perfis",
+      "status": "Situação",
+      "actions": "Ações"
+    },
+    "status": {
+      "active": "Ativo",
+      "inactive": "Inativo"
+    },
+    "actions": {
+      "edit": "Editar",
+      "schedule": "Jornada",
+      "deactivate": "Desativar",
+      "activate": "Ativar"
+    },
+    "deactivateConfirm": {
+      "title": "Desativar funcionário",
+      "message": "{{name}} perderá o acesso ao sistema e será desconectado. Deseja continuar?"
+    },
+    "deactivated": "Funcionário desativado.",
+    "activated": "Funcionário ativado.",
+    "empty": "Nenhum funcionário encontrado.",
+    "loading": "Carregando funcionários...",
+    "loadError": "Não foi possível carregar os funcionários.",
+    "retry": "Tentar novamente",
+    "pagination": {
+      "previous": "Anterior",
+      "next": "Próxima",
+      "page": "Página {{page}} de {{total}}",
+      "total": "{{count}} funcionário(s)"
+    },
+    "form": {
+      "createTitle": "Novo funcionário",
+      "editTitle": "Editar funcionário",
+      "fullName": "Nome completo",
+      "email": "E-mail",
+      "password": "Senha",
+      "confirmPassword": "Confirmar senha",
+      "registrationNumber": "Matrícula",
+      "jobTitle": "Cargo",
+      "department": "Departamento",
+      "roles": "Perfis de acesso",
+      "save": "Salvar",
+      "saving": "Salvando...",
+      "created": "Funcionário cadastrado com sucesso.",
+      "saved": "Funcionário atualizado com sucesso.",
+      "back": "Voltar para funcionários",
+      "registrationInvalid": "Use apenas letras, números e hífen.",
+      "registrationTaken": "Esta matrícula já está em uso.",
+      "emailTaken": "Este e-mail já está em uso.",
+      "minRoles": "Selecione pelo menos um perfil."
+    }
   },
   "schedule": {
     "title": "Jornadas de trabalho",

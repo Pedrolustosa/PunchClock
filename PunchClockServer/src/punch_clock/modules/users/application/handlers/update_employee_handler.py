@@ -1,0 +1,56 @@
+from punch_clock.modules.roles.application.ports.role_repository import RoleRepository
+from punch_clock.modules.users.application.commands.update_employee_command import (
+    UpdateEmployeeCommand,
+)
+from punch_clock.modules.users.application.dtos.employee_dto import EmployeeDto
+from punch_clock.modules.users.application.employee_rules import (
+    ensure_keeps_an_active_admin,
+    ensure_roles_exist,
+    ensure_unique_identity,
+)
+from punch_clock.modules.users.application.mappers import to_employee_dto
+from punch_clock.modules.users.application.ports.user_repository import UserRepository
+from punch_clock.modules.users.domain.exceptions import (
+    CannotRemoveOwnAdminRoleError,
+    UserNotFoundError,
+)
+from punch_clock.modules.users.domain.user_role import UserRole
+from punch_clock.shared.unit_of_work import UnitOfWork
+
+
+class UpdateEmployeeHandler:
+    def __init__(
+        self,
+        users: UserRepository,
+        roles: RoleRepository,
+        unit_of_work: UnitOfWork,
+    ) -> None:
+        self._users = users
+        self._roles = roles
+        self._unit_of_work = unit_of_work
+
+    async def handle(self, command: UpdateEmployeeCommand) -> EmployeeDto:
+        user = await self._users.get_by_id(command.employee_id)
+        if user is None:
+            raise UserNotFoundError()
+
+        email = command.email.strip().lower()
+        await ensure_unique_identity(self._users, email, command.registration_number, user)
+        await ensure_roles_exist(self._roles, command.roles)
+
+        if user.is_admin and UserRole.ADMIN not in command.roles:
+            if user.id == command.actor_id:
+                raise CannotRemoveOwnAdminRoleError()
+            await ensure_keeps_an_active_admin(self._users, user)
+
+        updated = user.update_profile(
+            full_name=command.full_name.strip(),
+            email=email,
+            roles=command.roles,
+            registration_number=command.registration_number,
+            job_title=command.job_title,
+            department=command.department,
+        )
+        await self._users.update(updated)
+        await self._unit_of_work.commit()
+        return to_employee_dto(updated)

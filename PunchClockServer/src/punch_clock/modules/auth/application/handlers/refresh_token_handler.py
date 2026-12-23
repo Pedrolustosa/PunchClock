@@ -35,7 +35,7 @@ class RefreshTokenHandler:
             raise InvalidRefreshTokenError()
 
         user = await self._users.get_by_id(stored.user_id)
-        if user is None:
+        if user is None or not user.is_active:
             raise InvalidRefreshTokenError()
 
         await self._refresh_tokens.update(stored.revoke(now))

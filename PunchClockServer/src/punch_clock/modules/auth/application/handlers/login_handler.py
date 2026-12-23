@@ -30,6 +30,8 @@ class LoginHandler:
         user = await self._users.get_by_email(command.email.strip().lower())
         if user is None or not await self._hasher.verify(command.password, user.password_hash):
             raise InvalidCredentialsError()
+        if not user.is_active:
+            raise InvalidCredentialsError()
 
         response = await issue_session(user, self._tokens, self._refresh_tokens)
         await self._unit_of_work.commit()

@@ -1,0 +1,147 @@
+<div class="mx-auto max-w-2xl">
+  <a routerLink="/employees" [queryParams]="listQueryParams" class="mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-indigo-600 hover:text-indigo-500">
+    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M15 18l-6-6 6-6" />
+    </svg>
+    {{ 'employees.form.back' | translate }}
+  </a>
+
+  <div class="mb-6 flex items-start justify-between gap-4">
+    <div class="min-w-0">
+      <h1 class="text-2xl font-semibold text-slate-900">
+        {{ (isCreate ? 'employees.form.createTitle' : 'employees.form.editTitle') | translate }}
+      </h1>
+      @if (employee(); as current) {
+        <p class="mt-1 truncate text-sm text-slate-500">{{ current.fullName }}</p>
+      }
+    </div>
+    @if (employee(); as current) {
+      @if (current.isActive) {
+        <span class="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700">
+          <span class="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden="true"></span>
+          {{ 'employees.status.active' | translate }}
+        </span>
+      } @else {
+        <span class="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600">
+          <span class="h-1.5 w-1.5 rounded-full bg-slate-400" aria-hidden="true"></span>
+          {{ 'employees.status.inactive' | translate }}
+        </span>
+      }
+    }
+  </div>
+
+  @if (loading()) {
+    <div class="card text-sm text-slate-500" role="status">{{ 'employees.loading' | translate }}</div>
+  } @else if (loadError(); as message) {
+    <div class="card space-y-4">
+      <div class="alert alert-error" role="alert">
+        <p class="font-medium">{{ 'employees.loadError' | translate }}</p>
+        <p class="mt-1">{{ message }}</p>
+      </div>
+      <button type="button" class="btn-secondary" (click)="load()">
+        {{ 'employees.retry' | translate }}
+      </button>
+    </div>
+  } @else {
+    <form [formGroup]="form" (ngSubmit)="submit()" novalidate class="card space-y-6">
+      @if (saveSuccess()) {
+        <div class="alert alert-success" role="status">{{ 'employees.form.saved' | translate }}</div>
+      }
+      @if (saveError(); as message) {
+        <div class="alert alert-error" role="alert">{{ message }}</div>
+      }
+
+      <div class="grid gap-5 sm:grid-cols-2">
+        <div class="sm:col-span-2">
+          <label class="field-label" for="fullName">{{ 'employees.form.fullName' | translate }}</label>
+          <input id="fullName" type="text" class="field-input" formControlName="fullName" autocomplete="off" />
+          @if (errorOf('fullName'); as error) {
+            <p class="field-error">{{ error.key | translate: error.params }}</p>
+          }
+        </div>
+
+        <div class="sm:col-span-2">
+          <label class="field-label" for="email">{{ 'employees.form.email' | translate }}</label>
+          <input id="email" type="email" class="field-input" formControlName="email" autocomplete="off" />
+          @if (errorOf('email'); as error) {
+            <p class="field-error">{{ error.key | translate: error.params }}</p>
+          }
+        </div>
+
+        @if (isCreate) {
+          <div>
+            <label class="field-label" for="password">{{ 'employees.form.password' | translate }}</label>
+            <input id="password" type="password" class="field-input" formControlName="password" autocomplete="new-password" aria-describedby="passwordHint" />
+            @if (errorOf('password'); as error) {
+              <p class="field-error">{{ error.key | translate: error.params }}</p>
+            } @else {
+              <p id="passwordHint" class="mt-1.5 text-xs text-slate-500">{{ 'auth.register.passwordHint' | translate }}</p>
+            }
+          </div>
+
+          <div>
+            <label class="field-label" for="confirmPassword">{{ 'employees.form.confirmPassword' | translate }}</label>
+            <input id="confirmPassword" type="password" class="field-input" formControlName="confirmPassword" autocomplete="new-password" />
+            @if (errorOf('confirmPassword'); as error) {
+              <p class="field-error">{{ error.key | translate: error.params }}</p>
+            }
+          </div>
+        }
+
+        <div>
+          <label class="field-label" for="registrationNumber">
+            {{ 'employees.form.registrationNumber' | translate }}
+            <span class="font-normal text-slate-400">({{ 'auth.register.optional' | translate }})</span>
+          </label>
+          <input id="registrationNumber" type="text" class="field-input uppercase" formControlName="registrationNumber" maxlength="20" autocomplete="off" />
+          @if (errorOf('registrationNumber'); as error) {
+            <p class="field-error">{{ error.key | translate: error.params }}</p>
+          }
+        </div>
+
+        <div>
+          <label class="field-label" for="jobTitle">
+            {{ 'employees.form.jobTitle' | translate }}
+            <span class="font-normal text-slate-400">({{ 'auth.register.optional' | translate }})</span>
+          </label>
+          <input id="jobTitle" type="text" class="field-input" formControlName="jobTitle" maxlength="80" />
+          @if (errorOf('jobTitle'); as error) {
+            <p class="field-error">{{ error.key | translate: error.params }}</p>
+          }
+        </div>
+
+        <div class="sm:col-span-2">
+          <label class="field-label" for="department">
+            {{ 'employees.form.department' | translate }}
+            <span class="font-normal text-slate-400">({{ 'auth.register.optional' | translate }})</span>
+          </label>
+          <input id="department" type="text" class="field-input" formControlName="department" maxlength="80" />
+          @if (errorOf('department'); as error) {
+            <p class="field-error">{{ error.key | translate: error.params }}</p>
+          }
+        </div>
+      </div>
+
+      <fieldset formGroupName="roles">
+        <legend class="field-label">{{ 'employees.form.roles' | translate }}</legend>
+        <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          @for (role of availableRoles(); track role) {
+            <label class="flex cursor-pointer items-center gap-3 rounded-lg border border-slate-200 px-3 py-2.5 text-sm text-slate-700 transition hover:bg-slate-50 has-[:checked]:border-indigo-300 has-[:checked]:bg-indigo-50">
+              <input type="checkbox" class="h-4 w-4 rounded border-slate-300 accent-indigo-600" [formControlName]="role" />
+              {{ 'roles.' + role | translate }}
+            </label>
+          }
+        </div>
+        @if (rolesError(); as error) {
+          <p class="field-error">{{ error.key | translate }}</p>
+        }
+      </fieldset>
+
+      <div class="flex justify-end border-t border-slate-200 pt-6">
+        <button type="submit" class="btn-primary sm:w-auto" [disabled]="saving()">
+          {{ (saving() ? 'employees.form.saving' : 'employees.form.save') | translate }}
+        </button>
+      </div>
+    </form>
+  }
+</div>

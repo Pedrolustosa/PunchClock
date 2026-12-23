@@ -1,7 +1,7 @@
 from collections.abc import Sequence
 
 from punch_clock.modules.punches.domain.punch_type import PunchType
-from punch_clock.shared.exceptions import BusinessRuleError
+from punch_clock.shared.exceptions import BusinessRuleError, ForbiddenError
 
 
 class InvalidPunchSequenceError(BusinessRuleError):
@@ -16,3 +16,8 @@ class InvalidPunchSequenceError(BusinessRuleError):
 class PunchAlreadyRegisteredError(BusinessRuleError):
     def __init__(self) -> None:
         super().__init__("This punch type has already been registered today.")
+
+
+class InactiveUserPunchError(ForbiddenError):
+    def __init__(self) -> None:
+        super().__init__("Inactive users cannot register punches.")

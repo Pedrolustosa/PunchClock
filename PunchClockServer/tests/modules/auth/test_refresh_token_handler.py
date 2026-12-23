@@ -82,3 +82,17 @@ async def test_refresh_rotates_active_token() -> None:
     assert new.revoked_at is None
     assert new.user_id == user.id
     assert unit_of_work.commits == 1
+
+
+async def test_refresh_fails_for_inactive_user() -> None:
+    user = make_user(is_active=False)
+    refresh_tokens = InMemoryRefreshTokenRepository()
+    await refresh_tokens.add(make_refresh_token(user, "valid"))
+    unit_of_work = FakeUnitOfWork()
+    handler = build_handler(InMemoryUserRepository([user]), refresh_tokens, unit_of_work)
+
+    with pytest.raises(InvalidRefreshTokenError):
+        await handler.handle(RefreshTokenCommand(refresh_token="valid"))
+
+    assert len(refresh_tokens.tokens) == 1
+    assert unit_of_work.commits == 0

@@ -1,5 +1,6 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
+from typing import Self
 from uuid import UUID
 
 from punch_clock.modules.users.domain.user_role import UserRole
@@ -14,3 +15,36 @@ class User:
     password_hash: str
     roles: tuple[UserRole, ...]
     created_at: datetime
+    is_active: bool = True
+    registration_number: str | None = None
+    job_title: str | None = None
+    department: str | None = None
+
+    @property
+    def is_admin(self) -> bool:
+        return UserRole.ADMIN in self.roles
+
+    def activate(self) -> Self:
+        return replace(self, is_active=True)
+
+    def deactivate(self) -> Self:
+        return replace(self, is_active=False)
+
+    def update_profile(
+        self,
+        full_name: str,
+        email: str,
+        roles: tuple[UserRole, ...],
+        registration_number: str | None,
+        job_title: str | None,
+        department: str | None,
+    ) -> Self:
+        return replace(
+            self,
+            full_name=full_name,
+            email=email,
+            roles=roles,
+            registration_number=registration_number,
+            job_title=job_title,
+            department=department,
+        )

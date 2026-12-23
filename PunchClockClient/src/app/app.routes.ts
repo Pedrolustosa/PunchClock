@@ -35,6 +35,33 @@ export const routes: Routes = [
           import('./features/punch/punch/punch.component').then((m) => m.PunchComponent),
       },
       {
+        path: 'employees',
+        canActivate: [roleGuard],
+        data: { roles: ['Admin'] },
+        loadComponent: () =>
+          import('./features/employees/employee-list/employee-list.component').then(
+            (m) => m.EmployeeListComponent,
+          ),
+      },
+      {
+        path: 'employees/new',
+        canActivate: [roleGuard],
+        data: { roles: ['Admin'] },
+        loadComponent: () =>
+          import('./features/employees/employee-form/employee-form.component').then(
+            (m) => m.EmployeeFormComponent,
+          ),
+      },
+      {
+        path: 'employees/:id',
+        canActivate: [roleGuard],
+        data: { roles: ['Admin'] },
+        loadComponent: () =>
+          import('./features/employees/employee-form/employee-form.component').then(
+            (m) => m.EmployeeFormComponent,
+          ),
+      },
+      {
         path: 'schedules',
         canActivate: [roleGuard],
         data: { roles: ['Admin'] },
