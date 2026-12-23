@@ -14,6 +14,7 @@
     "timesheet": "Espelho de ponto",
     "hourBank": "Banco de horas",
     "adjustments": "Ajustes",
+    "approvals": "Aprovações",
     "employees": "Funcionários",
     "schedules": "Jornadas",
     "profile": "Perfil",
@@ -146,7 +147,9 @@
     "loadError": "Não foi possível carregar o espelho de ponto.",
     "retry": "Tentar novamente",
     "printTitle": "Espelho de ponto de {{name}} em {{month}}",
-    "adjust": "Ajustar"
+    "adjust": "Ajustar",
+    "adjustedPunch": "Batida ajustada",
+    "adjustedLegend": "Marcador indica batida criada ou alterada por ajuste aprovado."
   },
   "hourBank": {
     "title": "Banco de horas",
@@ -257,6 +260,39 @@
       "submitting": "Enviando...",
       "created": "Solicitação enviada."
     }
+  },
+  "approvals": {
+    "title": "Aprovação de ajustes",
+    "subtitle": "Analise as solicitações de correção de ponto",
+    "search": "Buscar por nome ou e-mail",
+    "columns": {
+      "employee": "Funcionário"
+    },
+    "review": "Revisar",
+    "empty": "Nenhuma solicitação encontrada.",
+    "emptyPending": "Nenhuma solicitação pendente.",
+    "loadError": "Não foi possível carregar as solicitações.",
+    "ownRequest": "Você não pode decidir a própria solicitação.",
+    "detail": {
+      "title": "Revisar solicitação",
+      "before": "Antes",
+      "after": "Depois",
+      "notApplicable": "Não é possível aprovar: o dia mudou desde a solicitação.",
+      "noPunches": "Sem batidas",
+      "note": "Observação",
+      "noteRequired": "Informe uma observação de pelo menos 3 caracteres.",
+      "approve": "Aprovar",
+      "reject": "Rejeitar",
+      "back": "Voltar para aprovações"
+    },
+    "approveConfirm": {
+      "title": "Aprovar solicitação",
+      "message": "O ajuste será aplicado às batidas do funcionário e não poderá ser desfeito. Deseja continuar?"
+    },
+    "approved": "Solicitação aprovada e ajuste aplicado.",
+    "rejected": "Solicitação rejeitada.",
+    "decidedBy": "Decidida por {{name}} em {{date}}",
+    "decisionNote": "Observação: {{note}}"
   },
   "employees": {
     "title": "Funcionários",

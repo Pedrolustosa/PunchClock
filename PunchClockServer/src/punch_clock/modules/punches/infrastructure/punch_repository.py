@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from punch_clock.modules.punches.domain.exceptions import PunchAlreadyRegisteredError
 from punch_clock.modules.punches.domain.punch import Punch
+from punch_clock.modules.punches.domain.punch_origin import PunchOrigin
 from punch_clock.modules.punches.domain.punch_type import PunchType
 from punch_clock.modules.punches.infrastructure.models import PunchModel
 
@@ -19,6 +20,7 @@ def to_entity(model: PunchModel) -> Punch:
         type=PunchType(model.type),
         punched_at=model.punched_at,
         work_date=model.work_date,
+        origin=PunchOrigin(model.origin),
     )
 
 
@@ -33,6 +35,7 @@ class SqlAlchemyPunchRepository:
             type=punch.type.value,
             punched_at=punch.punched_at,
             work_date=punch.work_date,
+            origin=punch.origin.value,
         )
         self._session.add(model)
         try:

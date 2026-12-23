@@ -19,3 +19,6 @@ class AdjustmentDto(CamelModel):
     status: AdjustmentStatus
     created_at: datetime
     updated_at: datetime
+    decided_at: datetime | None = None
+    decided_by_name: str | None = None
+    decision_note: str | None = None

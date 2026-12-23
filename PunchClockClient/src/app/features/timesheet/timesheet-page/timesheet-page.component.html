@@ -130,6 +130,9 @@
                   <td class="px-3 py-2.5 font-mono tabular-nums text-slate-700">
                     @if (punchTime(day, type); as time) {
                       <time [attr.datetime]="punchedAt(day, type)">{{ time }}</time>
+                      @if (isAdjusted(day, type)) {
+                        <ng-container *ngTemplateOutlet="adjustedMarker" />
+                      }
                     } @else {
                       <span class="text-slate-400">—</span>
                     }
@@ -168,7 +171,12 @@
               @for (type of punchTypes; track type) {
                 <div>
                   <dt class="text-xs text-slate-500">{{ columnKeys[type] | translate }}</dt>
-                  <dd class="font-mono tabular-nums text-slate-800">{{ punchTime(day, type) ?? '—' }}</dd>
+                  <dd class="font-mono tabular-nums text-slate-800">
+                    {{ punchTime(day, type) ?? '—' }}
+                    @if (isAdjusted(day, type)) {
+                      <ng-container *ngTemplateOutlet="adjustedMarker" />
+                    }
+                  </dd>
                 </div>
               }
               <div>
@@ -198,6 +206,13 @@
         }
       </ul>
 
+      @if (hasAdjustedPunches()) {
+        <p class="adjusted-legend mt-4 flex items-start gap-2 text-xs text-slate-500">
+          <span class="adjusted-marker" aria-hidden="true">*</span>
+          {{ 'timesheet.adjustedLegend' | translate }}
+        </p>
+      }
+
       <p class="tolerance-hint mt-4 flex items-start gap-2 text-xs text-slate-500">
         <svg class="mt-px h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <circle cx="12" cy="12" r="9" />
@@ -208,6 +223,10 @@
     </div>
   }
 </div>
+
+<ng-template #adjustedMarker>
+  <span class="adjusted-marker" [title]="'timesheet.adjustedPunch' | translate" [attr.aria-label]="'timesheet.adjustedPunch' | translate" role="img">*</span>
+</ng-template>
 
 <ng-template #badge let-day>
   @switch (statusOf(day)) {

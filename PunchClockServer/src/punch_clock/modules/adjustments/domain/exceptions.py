@@ -1,6 +1,11 @@
 from datetime import date
 
-from punch_clock.shared.exceptions import BusinessRuleError, ConflictError, NotFoundError
+from punch_clock.shared.exceptions import (
+    BusinessRuleError,
+    ConflictError,
+    ForbiddenError,
+    NotFoundError,
+)
 
 
 class InvalidAdjustmentError(BusinessRuleError):
@@ -16,8 +21,8 @@ class AdjustmentOutOfWindowError(BusinessRuleError):
 
 
 class AdjustmentNotPendingError(BusinessRuleError):
-    def __init__(self) -> None:
-        super().__init__("Only pending requests can be cancelled.")
+    def __init__(self, action: str = "cancelled") -> None:
+        super().__init__(f"Only pending requests can be {action}.")
 
 
 class DuplicatePendingAdjustmentError(ConflictError):
@@ -33,3 +38,13 @@ class AdjustmentNotFoundError(NotFoundError):
 class TargetPunchNotFoundError(NotFoundError):
     def __init__(self) -> None:
         super().__init__("Punch not found.", field="punchId")
+
+
+class CannotDecideOwnAdjustmentError(ForbiddenError):
+    def __init__(self) -> None:
+        super().__init__("You cannot approve or reject your own adjustment request.")
+
+
+class AdjustmentNotApplicableError(BusinessRuleError):
+    def __init__(self, reason: str) -> None:
+        super().__init__(f"The adjustment can no longer be applied: {reason}")

@@ -153,6 +153,12 @@ export class TimesheetPageComponent {
     return this.monthFormatter().format(new Date(Date.UTC(year, monthNumber - 1, 1)));
   });
 
+  protected readonly hasAdjustedPunches = computed(
+    () =>
+      this.timesheet()?.days.some((day) =>
+        day.punches.some((punch) => punch.origin === 'Adjustment'),
+      ) ?? false,
+  );
   protected readonly totalWorked = computed(() =>
     formatMinutes((this.timesheet()?.totals.workedSeconds ?? 0) / 60),
   );
@@ -239,6 +245,10 @@ export class TimesheetPageComponent {
   protected punchTime(day: TimesheetDay, type: PunchType): string | null {
     const punch = day.punches.find((item) => item.type === type);
     return punch ? this.timeFormatter().format(new Date(punch.punchedAt)) : null;
+  }
+
+  protected isAdjusted(day: TimesheetDay, type: PunchType): boolean {
+    return day.punches.some((item) => item.type === type && item.origin === 'Adjustment');
   }
 
   protected punchedAt(day: TimesheetDay, type: PunchType): string | null {

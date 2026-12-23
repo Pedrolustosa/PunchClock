@@ -2,6 +2,8 @@ export type PunchType = 'Entry' | 'LunchStart' | 'LunchEnd' | 'Exit';
 
 export const PUNCH_TYPES: readonly PunchType[] = ['Entry', 'LunchStart', 'LunchEnd', 'Exit'];
 
+export type PunchOrigin = 'Clock' | 'Adjustment';
+
 export type DayStatus = 'NotStarted' | 'Working' | 'OnLunch' | 'Finished';
 
 export interface Punch {
@@ -9,6 +11,7 @@ export interface Punch {
   type: PunchType;
   punchedAt: string;
   workDate: string;
+  origin: PunchOrigin;
 }
 
 export interface DaySummary {

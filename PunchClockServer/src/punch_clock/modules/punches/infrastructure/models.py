@@ -18,3 +18,4 @@ class PunchModel(Base):
     type: Mapped[str] = mapped_column(String(20))
     punched_at: Mapped[datetime] = mapped_column(UtcDateTime())
     work_date: Mapped[date] = mapped_column(Date())
+    origin: Mapped[str] = mapped_column(String(12), nullable=False, server_default="Clock")

@@ -9,13 +9,13 @@ import {
   Adjustment,
   AdjustmentListParams,
   AdjustmentStatus,
-  PUNCH_TYPE_LABEL_KEYS,
   PagedAdjustments,
 } from '../../../core/models/adjustment.model';
 import { LanguageCode, LanguageService } from '../../../core/services/language.service';
 import { resolveHttpErrorMessage } from '../../../core/utils/http-error';
 import { ConfirmDialogComponent } from '../../../shared/confirm-dialog/confirm-dialog.component';
 import { AdjustmentService } from '../adjustment.service';
+import { describeAdjustment } from '../adjustment-text';
 
 const PAGE_SIZE = 10;
 
@@ -161,23 +161,17 @@ export class AdjustmentListComponent {
   }
 
   protected detail(item: Adjustment): string {
-    const type = item.punchType
-      ? (this.translate.instant(PUNCH_TYPE_LABEL_KEYS[item.punchType]) as string)
-      : '—';
-    const current = this.time(item.currentPunchedAt);
-    const requested = this.time(item.requestedAt);
-    switch (item.kind) {
-      case 'Add':
-        return this.translate.instant('adjustments.detail.add', { type, time: requested }) as string;
-      case 'Change':
-        return this.translate.instant('adjustments.detail.change', {
-          type,
-          from: current,
-          to: requested,
-        }) as string;
-      default:
-        return this.translate.instant('adjustments.detail.remove', { type, time: current }) as string;
+    return describeAdjustment(item, this.translate, (value) => this.time(value));
+  }
+
+  protected decision(item: Adjustment): string | null {
+    if ((item.status !== 'Approved' && item.status !== 'Rejected') || !item.decidedAt) {
+      return null;
     }
+    return this.translate.instant('approvals.decidedBy', {
+      name: item.decidedByName ?? '—',
+      date: this.dateTimeFormatter().format(new Date(item.decidedAt)),
+    }) as string;
   }
 
   protected askCancel(item: Adjustment): void {

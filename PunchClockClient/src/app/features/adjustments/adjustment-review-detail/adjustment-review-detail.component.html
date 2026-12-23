@@ -1,0 +1,147 @@
+<div class="mx-auto max-w-4xl">
+  <a routerLink="/adjustments/review" [queryParams]="listQueryParams()" class="back-link mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-indigo-600 hover:text-indigo-700">
+    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M15 18l-6-6 6-6" />
+    </svg>
+    {{ 'approvals.detail.back' | translate }}
+  </a>
+
+  <h1 class="mb-6 text-2xl font-semibold text-slate-900">{{ 'approvals.detail.title' | translate }}</h1>
+
+  @if (actionError(); as message) {
+    <div class="action-error alert alert-error mb-4" role="alert">{{ message }}</div>
+  }
+
+  @if (loading() && !detail()) {
+    <div class="card text-sm text-slate-500" role="status">{{ 'adjustments.loading' | translate }}</div>
+  } @else if (loadError(); as message) {
+    <div class="card space-y-4">
+      <div class="alert alert-error" role="alert">
+        <p class="font-medium">{{ 'approvals.loadError' | translate }}</p>
+        <p class="mt-1">{{ message }}</p>
+      </div>
+      <button type="button" class="btn-secondary" (click)="load()">{{ 'employees.retry' | translate }}</button>
+    </div>
+  } @else if (detail(); as item) {
+    <div class="space-y-6 transition-opacity" [class.opacity-60]="loading()" [attr.aria-busy]="loading()">
+      <section class="card space-y-4">
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+          <div class="min-w-0">
+            <p class="employee-name text-lg font-semibold text-slate-900">{{ item.employee.fullName }}</p>
+            <p class="employee-email text-sm text-slate-500">{{ item.employee.email }}</p>
+          </div>
+          <span class="status-badge self-start ring-1 ring-inset" [class]="statusClass(item)">{{ 'adjustments.status.' + item.status | translate }}</span>
+        </div>
+        <dl class="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
+          <div>
+            <dt class="text-xs text-slate-500">{{ 'adjustments.columns.date' | translate }}</dt>
+            <dd class="work-date font-medium text-slate-900 first-letter:uppercase"><time [attr.datetime]="item.workDate">{{ dateLabel(item.workDate) }}</time></dd>
+          </div>
+          <div>
+            <dt class="text-xs text-slate-500">{{ 'adjustments.columns.kind' | translate }}</dt>
+            <dd class="kind font-medium text-slate-900">{{ 'adjustments.kind.' + item.kind | translate }}</dd>
+          </div>
+          <div>
+            <dt class="text-xs text-slate-500">{{ 'adjustments.columns.detail' | translate }}</dt>
+            <dd class="detail font-medium text-slate-900">{{ detailText(item) }}</dd>
+          </div>
+          <div>
+            <dt class="text-xs text-slate-500">{{ 'adjustments.columns.requestedOn' | translate }}</dt>
+            <dd class="text-slate-900">{{ requestedOn(item) }}</dd>
+          </div>
+          <div class="sm:col-span-2">
+            <dt class="text-xs text-slate-500">{{ 'adjustments.columns.reason' | translate }}</dt>
+            <dd class="reason whitespace-pre-line break-words text-slate-900">{{ item.reason }}</dd>
+          </div>
+        </dl>
+      </section>
+
+      @if (decidedBy(item); as text) {
+        <section class="decision-result card space-y-1 text-sm">
+          <p class="font-medium text-slate-900">{{ text }}</p>
+          @if (item.decisionNote) {
+            <p class="break-words text-slate-700">{{ 'approvals.decisionNote' | translate: { note: item.decisionNote } }}</p>
+          }
+        </section>
+      }
+
+      @if (isPending()) {
+        @if (!item.isApplicable) {
+          <div class="not-applicable alert alert-error" role="alert">
+            <p class="font-medium">{{ 'approvals.detail.notApplicable' | translate }}</p>
+            @if (item.invalidReason) {
+              <p class="mt-1">{{ item.invalidReason }}</p>
+            }
+          </div>
+        }
+
+        <div class="grid gap-4 sm:grid-cols-2">
+          <section class="day-column before-column rounded-xl border border-slate-200 bg-white p-4" aria-labelledby="reviewBefore">
+            <h2 id="reviewBefore" class="text-sm font-semibold text-slate-700">{{ 'approvals.detail.before' | translate }}</h2>
+            <ng-container *ngTemplateOutlet="punchList; context: { $implicit: beforeRows(), removed: item.kind === 'Remove' }" />
+          </section>
+          <section class="day-column after-column rounded-xl border border-indigo-200 bg-indigo-50/40 p-4" aria-labelledby="reviewAfter">
+            <h2 id="reviewAfter" class="text-sm font-semibold text-slate-700">{{ 'approvals.detail.after' | translate }}</h2>
+            @if (item.dayAfter) {
+              <ng-container *ngTemplateOutlet="punchList; context: { $implicit: afterRows(), removed: false }" />
+            } @else {
+              <p class="mt-2 text-sm text-slate-400">—</p>
+            }
+          </section>
+        </div>
+
+        @if (isOwn()) {
+          <div class="own-request alert mb-0 border border-amber-300 bg-amber-50 text-amber-800" role="status">{{ 'approvals.ownRequest' | translate }}</div>
+        } @else {
+          <section class="card space-y-4">
+            <div>
+              <div class="flex items-baseline justify-between gap-3">
+                <label class="field-label" for="decisionNote">{{ 'approvals.detail.note' | translate }}</label>
+                <span class="note-counter text-xs tabular-nums" [class.text-red-600]="noteCount() > maxNoteLength" [class.text-slate-500]="noteCount() <= maxNoteLength" aria-live="polite">{{ noteCount() }}/{{ maxNoteLength }}</span>
+              </div>
+              <textarea id="decisionNote" rows="3" class="field-input" [formControl]="noteControl" [attr.aria-invalid]="noteError()" [attr.aria-describedby]="noteError() ? 'decisionNoteError' : null"></textarea>
+              @if (noteError()) {
+                <p id="decisionNoteError" class="note-error field-error" role="alert">{{ 'approvals.detail.noteRequired' | translate }}</p>
+              } @else if (noteControl.hasError('maxlength')) {
+                <p class="field-error" role="alert">{{ 'validation.maxLength' | translate: { max: maxNoteLength } }}</p>
+              }
+            </div>
+            <div class="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+              <button type="button" class="reject-button btn-secondary text-red-700 hover:bg-red-50 sm:w-auto" [disabled]="!!deciding()" (click)="reject()">
+                {{ 'approvals.detail.reject' | translate }}
+              </button>
+              <button type="button" class="approve-button btn-primary sm:w-auto" [disabled]="!canDecide() || !item.isApplicable || !!deciding()" (click)="askApproval()">
+                {{ 'approvals.detail.approve' | translate }}
+              </button>
+            </div>
+          </section>
+        }
+      }
+    </div>
+  }
+</div>
+
+<ng-template #punchList let-rows let-removed="removed">
+  <ul class="mt-2 space-y-1 text-sm">
+    @for (row of rows; track row.type) {
+      <li class="punch-row flex justify-between gap-3 rounded-md px-2 py-1" [class.affected]="row.affected" [class.removed]="row.affected && removed">
+        <span>{{ row.labelKey | translate }}</span>
+        <span class="font-mono tabular-nums">{{ row.time }}</span>
+      </li>
+    } @empty {
+      <li class="px-2 py-1 text-slate-400">{{ 'approvals.detail.noPunches' | translate }}</li>
+    }
+  </ul>
+</ng-template>
+
+@if (confirmingApproval()) {
+  <app-confirm-dialog
+    [title]="'approvals.approveConfirm.title' | translate"
+    [message]="'approvals.approveConfirm.message' | translate"
+    [confirmLabel]="'approvals.detail.approve' | translate"
+    [cancelLabel]="'common.cancel' | translate"
+    [busy]="deciding() === 'approve'"
+    (confirmed)="confirmApproval()"
+    (cancelled)="closeApproval()"
+  />
+}

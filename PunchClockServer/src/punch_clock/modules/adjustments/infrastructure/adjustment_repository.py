@@ -1,7 +1,7 @@
-from datetime import date
+from datetime import date, datetime
 from uuid import UUID
 
-from sqlalchemy import Select, exists, func, select
+from sqlalchemy import Select, Uuid, case, column, exists, func, or_, select, table, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from punch_clock.modules.adjustments.domain.adjustment_kind import AdjustmentKind
@@ -9,6 +9,18 @@ from punch_clock.modules.adjustments.domain.adjustment_request import Adjustment
 from punch_clock.modules.adjustments.domain.adjustment_status import AdjustmentStatus
 from punch_clock.modules.adjustments.infrastructure.models import AdjustmentRequestModel
 from punch_clock.modules.punches.application.day_validation import PunchType
+
+LIKE_ESCAPE = "\\"
+
+users_table = table("users", column("id", Uuid()), column("full_name"), column("email"))
+
+
+def escape_like(term: str) -> str:
+    return (
+        term.replace(LIKE_ESCAPE, LIKE_ESCAPE * 2)
+        .replace("%", f"{LIKE_ESCAPE}%")
+        .replace("_", f"{LIKE_ESCAPE}_")
+    )
 
 
 def to_entity(model: AdjustmentRequestModel) -> AdjustmentRequest:
@@ -24,6 +36,9 @@ def to_entity(model: AdjustmentRequestModel) -> AdjustmentRequest:
         status=AdjustmentStatus(model.status),
         created_at=model.created_at,
         updated_at=model.updated_at,
+        decided_by=model.decided_by,
+        decided_at=model.decided_at,
+        decision_note=model.decision_note,
     )
 
 
@@ -33,6 +48,25 @@ def by_user(
     statement = select(AdjustmentRequestModel).where(AdjustmentRequestModel.user_id == user_id)
     if status is not None:
         statement = statement.where(AdjustmentRequestModel.status == status.value)
+    return statement
+
+
+def filter_all(
+    status: AdjustmentStatus | None, search: str | None
+) -> Select[tuple[AdjustmentRequestModel]]:
+    statement = select(AdjustmentRequestModel)
+    if status is not None:
+        statement = statement.where(AdjustmentRequestModel.status == status.value)
+    if search:
+        pattern = f"%{escape_like(search)}%"
+        statement = statement.join(
+            users_table, users_table.c.id == AdjustmentRequestModel.user_id
+        ).where(
+            or_(
+                users_table.c.full_name.ilike(pattern, escape=LIKE_ESCAPE),
+                users_table.c.email.ilike(pattern, escape=LIKE_ESCAPE),
+            )
+        )
     return statement
 
 
@@ -65,6 +99,10 @@ class SqlAlchemyAdjustmentRepository:
         model.status = request.status.value
         model.updated_at = request.updated_at
         await self._session.flush()
+
+    async def get_by_id(self, adjustment_id: UUID) -> AdjustmentRequest | None:
+        model = await self._session.get(AdjustmentRequestModel, adjustment_id)
+        return to_entity(model) if model else None
 
     async def get_by_id_for_user(
         self, adjustment_id: UUID, user_id: UUID
@@ -117,3 +155,58 @@ class SqlAlchemyAdjustmentRepository:
             .limit(page_size)
         )
         return [to_entity(model) for model in result.scalars()], total or 0
+
+    async def claim_pending(
+        self,
+        adjustment_id: UUID,
+        decided_by: UUID,
+        decided_at: datetime,
+        status: AdjustmentStatus,
+        note: str | None,
+    ) -> bool:
+        result = await self._session.execute(
+            update(AdjustmentRequestModel)
+            .where(
+                AdjustmentRequestModel.id == adjustment_id,
+                AdjustmentRequestModel.status == AdjustmentStatus.PENDING.value,
+            )
+            .values(
+                status=status.value,
+                decided_by=decided_by,
+                decided_at=decided_at,
+                decision_note=note,
+                updated_at=decided_at,
+            )
+            .execution_options(synchronize_session=False)
+        )
+        return result.rowcount == 1
+
+    async def search_all(
+        self,
+        status: AdjustmentStatus | None,
+        search: str | None,
+        page: int,
+        page_size: int,
+    ) -> tuple[list[AdjustmentRequest], int]:
+        filtered = filter_all(status, search)
+        total = await self._session.scalar(select(func.count()).select_from(filtered.subquery()))
+        is_pending = AdjustmentRequestModel.status == AdjustmentStatus.PENDING.value
+        result = await self._session.execute(
+            filtered.order_by(
+                case((is_pending, 0), else_=1),
+                case((is_pending, AdjustmentRequestModel.created_at), else_=None).asc(),
+                AdjustmentRequestModel.created_at.desc(),
+                AdjustmentRequestModel.id,
+            )
+            .offset((page - 1) * page_size)
+            .limit(page_size)
+        )
+        return [to_entity(model) for model in result.scalars()], total or 0
+
+    async def count_pending(self) -> int:
+        total = await self._session.scalar(
+            select(func.count()).where(
+                AdjustmentRequestModel.status == AdjustmentStatus.PENDING.value
+            )
+        )
+        return total or 0

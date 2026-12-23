@@ -64,7 +64,10 @@
                     <time [attr.datetime]="item.workDate">{{ dateLabel(item.workDate) }}</time>
                   </td>
                   <td class="kind whitespace-nowrap px-4 py-3 text-slate-700">{{ 'adjustments.kind.' + item.kind | translate }}</td>
-                  <td class="detail whitespace-nowrap px-4 py-3 font-medium text-slate-900">{{ detail(item) }}</td>
+                  <td class="detail px-4 py-3">
+                    <span class="whitespace-nowrap font-medium text-slate-900">{{ detail(item) }}</span>
+                    <ng-container *ngTemplateOutlet="decisionInfo; context: { $implicit: item }" />
+                  </td>
                   <td class="reason px-4 py-3 break-words text-slate-700">{{ item.reason }}</td>
                   <td class="px-4 py-3">
                     <ng-container *ngTemplateOutlet="badge; context: { $implicit: item }" />
@@ -89,6 +92,7 @@
                     <span class="ml-1.5 font-normal text-slate-500">{{ 'adjustments.kind.' + item.kind | translate }}</span>
                   </p>
                   <p class="mt-1 text-sm font-medium text-slate-800">{{ detail(item) }}</p>
+                  <ng-container *ngTemplateOutlet="decisionInfo; context: { $implicit: item }" />
                 </div>
                 <ng-container *ngTemplateOutlet="badge; context: { $implicit: item }" />
               </div>
@@ -121,6 +125,15 @@
 
 <ng-template #badge let-item>
   <span class="status-badge ring-1 ring-inset" [class]="statusClass(item)">{{ 'adjustments.status.' + item.status | translate }}</span>
+</ng-template>
+
+<ng-template #decisionInfo let-item>
+  @if (decision(item); as text) {
+    <p class="decision-info mt-1 max-w-xs text-xs font-normal text-slate-500">{{ text }}</p>
+    @if (item.decisionNote) {
+      <p class="decision-note mt-0.5 max-w-xs break-words text-xs font-normal text-slate-600">{{ 'approvals.decisionNote' | translate: { note: item.decisionNote } }}</p>
+    }
+  }
 </ng-template>
 
 <ng-template #actions let-item>
