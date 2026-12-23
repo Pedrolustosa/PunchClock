@@ -1,4 +1,5 @@
 from typing import Annotated
+from zoneinfo import ZoneInfo
 
 from fastapi import Depends
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -21,6 +22,16 @@ from punch_clock.modules.auth.infrastructure.jwt_token_service import JwtTokenSe
 from punch_clock.modules.auth.infrastructure.refresh_token_repository import (
     SqlAlchemyRefreshTokenRepository,
 )
+from punch_clock.modules.punches.application.handlers.get_today_punches_handler import (
+    GetTodayPunchesHandler,
+)
+from punch_clock.modules.punches.application.handlers.register_punch_handler import (
+    RegisterPunchHandler,
+)
+from punch_clock.modules.punches.application.ports.clock import Clock
+from punch_clock.modules.punches.application.ports.punch_repository import PunchRepository
+from punch_clock.modules.punches.infrastructure.punch_repository import SqlAlchemyPunchRepository
+from punch_clock.modules.punches.infrastructure.system_clock import SystemClock
 from punch_clock.modules.roles.application.handlers.list_roles_handler import ListRolesHandler
 from punch_clock.modules.roles.application.ports.role_repository import RoleRepository
 from punch_clock.modules.roles.infrastructure.role_repository import SqlAlchemyRoleRepository
@@ -62,12 +73,27 @@ def get_token_service(settings: SettingsDep) -> TokenService:
     return JwtTokenService(settings)
 
 
+def get_punch_repository(session: SessionDep) -> PunchRepository:
+    return SqlAlchemyPunchRepository(session)
+
+
+def get_clock() -> Clock:
+    return SystemClock()
+
+
+def get_work_time_zone(settings: SettingsDep) -> ZoneInfo:
+    return ZoneInfo(settings.work_time_zone)
+
+
 UnitOfWorkDep = Annotated[UnitOfWork, Depends(get_unit_of_work)]
 UserRepositoryDep = Annotated[UserRepository, Depends(get_user_repository)]
 RoleRepositoryDep = Annotated[RoleRepository, Depends(get_role_repository)]
 RefreshTokenRepositoryDep = Annotated[RefreshTokenRepository, Depends(get_refresh_token_repository)]
 PasswordHasherDep = Annotated[PasswordHasher, Depends(get_password_hasher)]
 TokenServiceDep = Annotated[TokenService, Depends(get_token_service)]
+PunchRepositoryDep = Annotated[PunchRepository, Depends(get_punch_repository)]
+ClockDep = Annotated[Clock, Depends(get_clock)]
+WorkTimeZoneDep = Annotated[ZoneInfo, Depends(get_work_time_zone)]
 
 
 def get_register_handler(
@@ -137,6 +163,23 @@ def get_list_roles_handler(roles: RoleRepositoryDep) -> ListRolesHandler:
     return ListRolesHandler(roles)
 
 
+def get_register_punch_handler(
+    punches: PunchRepositoryDep,
+    clock: ClockDep,
+    time_zone: WorkTimeZoneDep,
+    unit_of_work: UnitOfWorkDep,
+) -> RegisterPunchHandler:
+    return RegisterPunchHandler(punches, clock, time_zone, unit_of_work)
+
+
+def get_get_today_punches_handler(
+    punches: PunchRepositoryDep,
+    clock: ClockDep,
+    time_zone: WorkTimeZoneDep,
+) -> GetTodayPunchesHandler:
+    return GetTodayPunchesHandler(punches, clock, time_zone)
+
+
 RegisterHandlerDep = Annotated[RegisterHandler, Depends(get_register_handler)]
 LoginHandlerDep = Annotated[LoginHandler, Depends(get_login_handler)]
 RefreshTokenHandlerDep = Annotated[RefreshTokenHandler, Depends(get_refresh_token_handler)]
@@ -146,3 +189,7 @@ UpdateProfileHandlerDep = Annotated[UpdateProfileHandler, Depends(get_update_pro
 AssignRoleHandlerDep = Annotated[AssignRoleHandler, Depends(get_assign_role_handler)]
 RemoveRoleHandlerDep = Annotated[RemoveRoleHandler, Depends(get_remove_role_handler)]
 ListRolesHandlerDep = Annotated[ListRolesHandler, Depends(get_list_roles_handler)]
+RegisterPunchHandlerDep = Annotated[RegisterPunchHandler, Depends(get_register_punch_handler)]
+GetTodayPunchesHandlerDep = Annotated[
+    GetTodayPunchesHandler, Depends(get_get_today_punches_handler)
+]

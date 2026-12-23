@@ -1,0 +1,99 @@
+<div class="mx-auto max-w-3xl">
+  <div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+    <div>
+      <h1 class="text-2xl font-semibold text-slate-900">{{ 'punch.title' | translate }}</h1>
+      <p class="mt-1 text-sm text-slate-500">{{ 'punch.subtitle' | translate }}</p>
+    </div>
+    <div class="sm:text-right" aria-live="off">
+      <p class="font-mono text-3xl font-semibold tabular-nums text-slate-900 sm:text-4xl">{{ currentTime() }}</p>
+      <p class="mt-1 text-sm capitalize text-slate-500">{{ currentDate() }}</p>
+    </div>
+  </div>
+
+  @if (loading()) {
+    <div class="card text-sm text-slate-500" role="status">{{ 'punch.loading' | translate }}</div>
+  } @else if (loadError(); as message) {
+    <div class="card space-y-4">
+      <div class="alert alert-error" role="alert">
+        <p class="font-medium">{{ 'punch.loadError' | translate }}</p>
+        <p class="mt-1">{{ message }}</p>
+      </div>
+      <button type="button" class="btn-secondary" (click)="loadToday()">
+        {{ 'punch.retry' | translate }}
+      </button>
+    </div>
+  } @else if (today(); as day) {
+    <div class="space-y-6">
+      <section class="card space-y-5">
+        @if (registered(); as punch) {
+          <div class="alert alert-success" role="status">
+            {{ 'punch.registered' | translate: { type: ('punch.types.' + punch.type | translate), time: formatTime(punch.punchedAt) } }}
+          </div>
+        }
+        @if (registerError(); as message) {
+          <div class="alert alert-error" role="alert">{{ message }}</div>
+        }
+        @if (dayComplete()) {
+          <div class="alert border-indigo-200 bg-indigo-50 text-indigo-700" role="status">
+            {{ 'punch.dayComplete' | translate }}
+          </div>
+        }
+
+        <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          @for (type of punchTypes; track type) {
+            <button
+              type="button"
+              class="btn-primary punch-button"
+              [disabled]="registering() || !isAllowed(type)"
+              (click)="register(type)"
+            >
+              <svg class="h-7 w-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                @switch (type) {
+                  @case ('Entry') {
+                    <path d="M15 3h4a2 2 0 012 2v14a2 2 0 01-2 2h-4" />
+                    <path d="M10 17l5-5-5-5" />
+                    <path d="M15 12H3" />
+                  }
+                  @case ('LunchStart') {
+                    <path d="M17 8h1a4 4 0 010 8h-1" />
+                    <path d="M3 8h14v9a4 4 0 01-4 4H7a4 4 0 01-4-4z" />
+                    <path d="M6 2v2M10 2v2M14 2v2" />
+                  }
+                  @case ('LunchEnd') {
+                    <path d="M3 12a9 9 0 109-9 9.75 9.75 0 00-6.74 2.74L3 8" />
+                    <path d="M3 3v5h5" />
+                    <path d="M12 7v5l3 2" />
+                  }
+                  @case ('Exit') {
+                    <path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4" />
+                    <path d="M16 17l5-5-5-5" />
+                    <path d="M21 12H9" />
+                  }
+                }
+              </svg>
+              <span>{{ 'punch.types.' + type | translate }}</span>
+            </button>
+          }
+        </div>
+      </section>
+
+      <section class="card">
+        <h2 class="mb-4 text-base font-semibold text-slate-900">{{ 'punch.today' | translate }}</h2>
+        @if (day.punches.length === 0) {
+          <p class="text-sm text-slate-500">{{ 'punch.empty' | translate }}</p>
+        } @else {
+          <ol class="divide-y divide-slate-200">
+            @for (punch of day.punches; track punch.id) {
+              <li class="flex items-center justify-between gap-3 py-3 text-sm">
+                <span class="font-medium text-slate-700">{{ 'punch.types.' + punch.type | translate }}</span>
+                <time class="font-mono tabular-nums text-slate-900" [attr.datetime]="punch.punchedAt">
+                  {{ formatTime(punch.punchedAt) }}
+                </time>
+              </li>
+            }
+          </ol>
+        }
+      </section>
+    </div>
+  }
+</div>

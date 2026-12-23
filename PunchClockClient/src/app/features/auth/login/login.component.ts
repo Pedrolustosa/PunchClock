@@ -47,7 +47,7 @@ export class LoginComponent {
 
     this.authService.login(this.form.getRawValue()).subscribe({
       next: () => {
-        void this.router.navigate(['/profile']);
+        void this.router.navigate(['/punch']);
       },
       error: (error: unknown) => {
         this.submitting.set(false);

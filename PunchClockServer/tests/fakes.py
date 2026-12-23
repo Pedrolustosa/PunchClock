@@ -1,11 +1,13 @@
 from dataclasses import replace
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from uuid import UUID, uuid4
 
 from punch_clock.modules.auth.application.dtos.authenticated_user import AuthenticatedUser
 from punch_clock.modules.auth.application.dtos.issued_refresh_token import IssuedRefreshToken
 from punch_clock.modules.auth.domain.exceptions import InvalidAccessTokenError
 from punch_clock.modules.auth.domain.refresh_token import RefreshToken
+from punch_clock.modules.punches.domain.exceptions import PunchAlreadyRegisteredError
+from punch_clock.modules.punches.domain.punch import Punch
 from punch_clock.modules.roles.domain.role import Role
 from punch_clock.modules.users.domain.user import User
 from punch_clock.modules.users.domain.user_role import UserRole
@@ -57,6 +59,37 @@ class InMemoryRefreshTokenRepository:
 
     async def update(self, token: RefreshToken) -> None:
         self.tokens[token.id] = token
+
+
+class InMemoryPunchRepository:
+    def __init__(self, punches: list[Punch] | None = None) -> None:
+        self.punches: dict[UUID, Punch] = {punch.id: punch for punch in punches or []}
+
+    async def add(self, punch: Punch) -> None:
+        if any(
+            stored.user_id == punch.user_id
+            and stored.work_date == punch.work_date
+            and stored.type == punch.type
+            for stored in self.punches.values()
+        ):
+            raise PunchAlreadyRegisteredError()
+        self.punches[punch.id] = punch
+
+    async def list_by_user_and_date(self, user_id: UUID, work_date: date) -> list[Punch]:
+        matching = [
+            punch
+            for punch in self.punches.values()
+            if punch.user_id == user_id and punch.work_date == work_date
+        ]
+        return sorted(matching, key=lambda punch: punch.punched_at)
+
+
+class FixedClock:
+    def __init__(self, current: datetime) -> None:
+        self.current = current
+
+    def now(self) -> datetime:
+        return self.current
 
 
 class FakePasswordHasher:

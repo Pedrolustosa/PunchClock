@@ -9,6 +9,7 @@
     "User": "Usuário"
   },
   "nav": {
+    "punch": "Bater ponto",
     "profile": "Perfil",
     "openMenu": "Abrir menu",
     "closeMenu": "Fechar menu",
@@ -51,6 +52,23 @@
       "haveAccount": "Já tem uma conta?",
       "signIn": "Entrar"
     }
+  },
+  "punch": {
+    "title": "Bater ponto",
+    "subtitle": "Registre sua entrada, almoço e saída",
+    "types": {
+      "Entry": "Entrada",
+      "LunchStart": "Saída para almoço",
+      "LunchEnd": "Retorno do almoço",
+      "Exit": "Saída"
+    },
+    "registered": "{{type}} registrada às {{time}}",
+    "today": "Batidas de hoje",
+    "empty": "Nenhuma batida registrada hoje.",
+    "dayComplete": "Jornada de hoje encerrada. Bom descanso!",
+    "loading": "Carregando suas batidas...",
+    "loadError": "Não foi possível carregar suas batidas.",
+    "retry": "Tentar novamente"
   },
   "profile": {
     "title": "Perfil",
