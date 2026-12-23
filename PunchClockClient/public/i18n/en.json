@@ -9,6 +9,7 @@
     "User": "User"
   },
   "nav": {
+    "dashboard": "Dashboard",
     "punch": "Clock in",
     "profile": "Profile",
     "openMenu": "Open menu",
@@ -52,6 +53,28 @@
       "haveAccount": "Already have an account?",
       "signIn": "Sign in"
     }
+  },
+  "dashboard": {
+    "title": "Today's overview",
+    "subtitle": "Follow your workday in real time",
+    "status": {
+      "NotStarted": "Workday not started",
+      "Working": "Working",
+      "OnLunch": "On lunch",
+      "Finished": "Workday finished"
+    },
+    "notStartedHint": "Clock in to start your workday.",
+    "worked": "Worked today",
+    "lunch": "Lunch time",
+    "firstEntry": "First entry",
+    "timeline": "Timeline",
+    "next": "Next",
+    "pending": "Pending",
+    "goToPunch": "Clock in",
+    "finishedMessage": "Workday finished. You worked {{time}} today.",
+    "loading": "Loading your overview...",
+    "loadError": "Could not load your overview.",
+    "retry": "Try again"
   },
   "punch": {
     "title": "Clock in",
