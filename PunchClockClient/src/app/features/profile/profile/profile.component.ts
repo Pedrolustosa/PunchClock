@@ -2,6 +2,7 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { UpdateProfileRequest } from '../../../core/models/auth.model';
+import { Schedule } from '../../../core/models/schedule.model';
 import { User } from '../../../core/models/user.model';
 import { FieldError, fieldError } from '../../../core/utils/form-errors';
 import { resolveHttpErrorMessage } from '../../../core/utils/http-error';
@@ -10,6 +11,8 @@ import {
   matchesSibling,
   passwordStrength,
 } from '../../../core/validators/password.validators';
+import { ScheduleSummaryComponent } from '../../../shared/schedule-summary/schedule-summary.component';
+import { ScheduleService } from '../../schedules/schedule.service';
 import { ProfileService } from '../profile.service';
 
 type ProfileField = 'fullName' | 'phoneNumber';
@@ -17,7 +20,7 @@ type PasswordField = 'currentPassword' | 'newPassword' | 'confirmNewPassword';
 
 @Component({
   selector: 'app-profile',
-  imports: [ReactiveFormsModule, TranslatePipe],
+  imports: [ReactiveFormsModule, TranslatePipe, ScheduleSummaryComponent],
   templateUrl: './profile.component.html',
   styleUrl: './profile.component.scss',
 })
@@ -25,6 +28,7 @@ export class ProfileComponent implements OnInit {
   private readonly formBuilder = inject(NonNullableFormBuilder);
   private readonly profileService = inject(ProfileService);
   private readonly translate = inject(TranslateService);
+  private readonly scheduleService = inject(ScheduleService);
 
   protected readonly user = signal<User | null>(null);
   protected readonly loading = signal(true);
@@ -33,6 +37,9 @@ export class ProfileComponent implements OnInit {
   protected readonly saveError = signal<string | null>(null);
   protected readonly saveSuccess = signal(false);
   protected readonly changingPassword = signal(false);
+  protected readonly schedule = signal<Schedule | null>(null);
+  protected readonly scheduleLoading = signal(true);
+  protected readonly scheduleError = signal<string | null>(null);
 
   protected readonly passwordGroup = this.formBuilder.group({
     currentPassword: ['', [Validators.required]],
@@ -55,6 +62,23 @@ export class ProfileComponent implements OnInit {
 
   ngOnInit(): void {
     this.loadProfile();
+    this.loadSchedule();
+  }
+
+  protected loadSchedule(): void {
+    this.scheduleLoading.set(true);
+    this.scheduleError.set(null);
+
+    this.scheduleService.loadMine().subscribe({
+      next: (schedule) => {
+        this.schedule.set(schedule);
+        this.scheduleLoading.set(false);
+      },
+      error: (error: unknown) => {
+        this.scheduleLoading.set(false);
+        this.scheduleError.set(resolveHttpErrorMessage(error, this.translate));
+      },
+    });
   }
 
   protected loadProfile(): void {

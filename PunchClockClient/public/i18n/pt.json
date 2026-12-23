@@ -11,6 +11,7 @@
   "nav": {
     "dashboard": "Painel",
     "punch": "Bater ponto",
+    "schedules": "Jornadas",
     "profile": "Perfil",
     "openMenu": "Abrir menu",
     "closeMenu": "Fechar menu",
@@ -93,6 +94,59 @@
     "loadError": "Não foi possível carregar suas batidas.",
     "retry": "Tentar novamente"
   },
+  "schedule": {
+    "title": "Jornadas de trabalho",
+    "subtitle": "Defina o horário previsto de cada funcionário",
+    "employee": "Funcionário",
+    "schedule": "Jornada",
+    "edit": "Editar",
+    "default": "Padrão",
+    "empty": "Nenhum funcionário encontrado.",
+    "loading": "Carregando jornadas...",
+    "loadError": "Não foi possível carregar as jornadas.",
+    "retry": "Tentar novamente",
+    "summary": {
+      "time": "Horário",
+      "timeValue": "{{start}} às {{end}}",
+      "lunch": "Almoço",
+      "tolerance": "Tolerância",
+      "minutes": "{{minutes}} min",
+      "days": "Dias",
+      "daily": "Carga diária"
+    },
+    "days": {
+      "Monday": "Segunda-feira",
+      "Tuesday": "Terça-feira",
+      "Wednesday": "Quarta-feira",
+      "Thursday": "Quinta-feira",
+      "Friday": "Sexta-feira",
+      "Saturday": "Sábado",
+      "Sunday": "Domingo"
+    },
+    "daysShort": {
+      "Monday": "Seg",
+      "Tuesday": "Ter",
+      "Wednesday": "Qua",
+      "Thursday": "Qui",
+      "Friday": "Sex",
+      "Saturday": "Sáb",
+      "Sunday": "Dom"
+    },
+    "form": {
+      "title": "Editar jornada",
+      "startTime": "Entrada prevista",
+      "endTime": "Saída prevista",
+      "lunchMinutes": "Tempo de almoço (minutos)",
+      "toleranceMinutes": "Tolerância (minutos)",
+      "workDays": "Dias de trabalho",
+      "dailyLoad": "Carga horária diária",
+      "defaultNotice": "Este funcionário usa a jornada padrão. Salvar cria uma jornada própria.",
+      "save": "Salvar jornada",
+      "saving": "Salvando...",
+      "saved": "Jornada salva com sucesso.",
+      "back": "Voltar para jornadas"
+    }
+  },
   "profile": {
     "title": "Perfil",
     "subtitle": "Gerencie seus dados pessoais e sua senha",
@@ -114,7 +168,12 @@
     "confirmNewPassword": "Confirmar nova senha",
     "save": "Salvar alterações",
     "saving": "Salvando...",
-    "updateSuccess": "Perfil atualizado com sucesso."
+    "updateSuccess": "Perfil atualizado com sucesso.",
+    "schedule": {
+      "title": "Minha jornada",
+      "defaultHint": "Jornada padrão. Peça ao administrador para ajustá-la.",
+      "loadError": "Não foi possível carregar sua jornada."
+    }
   },
   "validation": {
     "required": "Este campo é obrigatório.",
@@ -125,7 +184,12 @@
     "passwordUppercase": "Inclua pelo menos uma letra maiúscula.",
     "passwordLowercase": "Inclua pelo menos uma letra minúscula.",
     "passwordNumber": "Inclua pelo menos um número.",
-    "passwordMismatch": "As senhas não coincidem."
+    "passwordMismatch": "As senhas não coincidem.",
+    "min": "O valor mínimo é {{min}}.",
+    "max": "O valor máximo é {{max}}.",
+    "endAfterStart": "A saída deve ser depois da entrada.",
+    "lunchTooLong": "O almoço deve ser menor que o período entre entrada e saída.",
+    "minDays": "Selecione pelo menos um dia."
   },
   "errors": {
     "http": {

@@ -7,11 +7,11 @@ from punch_clock.modules.punches.application.commands.register_punch_command imp
 )
 from punch_clock.modules.punches.application.dtos.punch_dto import PunchDto
 from punch_clock.modules.punches.application.mappers import to_punch_dto
-from punch_clock.modules.punches.application.ports.clock import Clock
 from punch_clock.modules.punches.application.ports.punch_repository import PunchRepository
 from punch_clock.modules.punches.domain.exceptions import InvalidPunchSequenceError
 from punch_clock.modules.punches.domain.punch import Punch
 from punch_clock.modules.punches.domain.punch_sequence import allowed_punch_types
+from punch_clock.shared.clock import Clock
 from punch_clock.shared.unit_of_work import UnitOfWork
 
 

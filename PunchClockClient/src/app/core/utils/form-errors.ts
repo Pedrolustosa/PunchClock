@@ -29,6 +29,12 @@ export function fieldError(control: AbstractControl | null): FieldError | null {
       params: { max: errors['maxlength'].requiredLength },
     };
   }
+  if (errors['min']) {
+    return { key: 'validation.min', params: { min: errors['min'].min } };
+  }
+  if (errors['max']) {
+    return { key: 'validation.max', params: { max: errors['max'].max } };
+  }
   if (errors['pattern']) {
     return { key: 'validation.phone' };
   }
@@ -43,6 +49,15 @@ export function fieldError(control: AbstractControl | null): FieldError | null {
   }
   if (errors['mismatch']) {
     return { key: 'validation.passwordMismatch' };
+  }
+  if (errors['endAfterStart']) {
+    return { key: 'validation.endAfterStart' };
+  }
+  if (errors['lunchTooLong']) {
+    return { key: 'validation.lunchTooLong' };
+  }
+  if (errors['minDays']) {
+    return { key: 'validation.minDays' };
   }
   return null;
 }

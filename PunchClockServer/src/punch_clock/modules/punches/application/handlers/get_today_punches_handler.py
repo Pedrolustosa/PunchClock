@@ -2,7 +2,6 @@ from datetime import UTC
 from zoneinfo import ZoneInfo
 
 from punch_clock.modules.punches.application.mappers import to_day_summary_dto, to_punch_dto
-from punch_clock.modules.punches.application.ports.clock import Clock
 from punch_clock.modules.punches.application.ports.punch_repository import PunchRepository
 from punch_clock.modules.punches.application.queries.get_today_punches_query import (
     GetTodayPunchesQuery,
@@ -12,6 +11,7 @@ from punch_clock.modules.punches.application.responses.today_punches_response im
 )
 from punch_clock.modules.punches.domain.day_summary import summarize_day
 from punch_clock.modules.punches.domain.punch_sequence import allowed_punch_types
+from punch_clock.shared.clock import Clock
 
 
 class GetTodayPunchesHandler:
