@@ -76,6 +76,35 @@
         </svg>
         {{ 'nav.hourBank' | translate }}
       </a>
+      <a
+        routerLink="/adjustments"
+        [class.bg-indigo-50]="ownAdjustmentsActive()"
+        [class.text-indigo-700]="ownAdjustmentsActive()"
+        [attr.aria-current]="ownAdjustmentsActive() ? 'page' : null"
+        class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-600 transition hover:bg-slate-100"
+      >
+        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 20h9" />
+          <path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z" />
+        </svg>
+        {{ 'nav.adjustments' | translate }}
+      </a>
+      @if (isAdmin()) {
+        <a
+          routerLink="/adjustments/review"
+          routerLinkActive="bg-indigo-50 text-indigo-700"
+          class="approvals-link flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-600 transition hover:bg-slate-100"
+        >
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 11l3 3 8-8" />
+            <path d="M20 12v7a2 2 0 01-2 2H6a2 2 0 01-2-2V5a2 2 0 012-2h9" />
+          </svg>
+          <span class="flex-1">{{ 'nav.approvals' | translate }}</span>
+          @if (pendingCount() > 0) {
+            <span class="pending-badge rounded-full bg-amber-500 px-2 py-0.5 text-xs font-semibold tabular-nums text-white" [attr.aria-label]="pendingCount() + ' ' + ('adjustments.status.Pending' | translate)">{{ pendingCount() }}</span>
+          }
+        </a>
+      }
       @if (isAdmin()) {
         <a
           routerLink="/employees"

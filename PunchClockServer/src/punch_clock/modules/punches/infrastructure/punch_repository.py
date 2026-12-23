@@ -1,3 +1,4 @@
+from collections.abc import Collection
 from datetime import date
 from uuid import UUID
 
@@ -7,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from punch_clock.modules.punches.domain.exceptions import PunchAlreadyRegisteredError
 from punch_clock.modules.punches.domain.punch import Punch
+from punch_clock.modules.punches.domain.punch_origin import PunchOrigin
 from punch_clock.modules.punches.domain.punch_type import PunchType
 from punch_clock.modules.punches.infrastructure.models import PunchModel
 
@@ -18,6 +20,7 @@ def to_entity(model: PunchModel) -> Punch:
         type=PunchType(model.type),
         punched_at=model.punched_at,
         work_date=model.work_date,
+        origin=PunchOrigin(model.origin),
     )
 
 
@@ -32,12 +35,25 @@ class SqlAlchemyPunchRepository:
             type=punch.type.value,
             punched_at=punch.punched_at,
             work_date=punch.work_date,
+            origin=punch.origin.value,
         )
         self._session.add(model)
         try:
             await self._session.flush()
         except IntegrityError as error:
             raise PunchAlreadyRegisteredError() from error
+
+    async def get_by_id(self, punch_id: UUID) -> Punch | None:
+        model = await self._session.get(PunchModel, punch_id)
+        return to_entity(model) if model else None
+
+    async def list_by_ids(self, punch_ids: Collection[UUID]) -> list[Punch]:
+        if not punch_ids:
+            return []
+        result = await self._session.execute(
+            select(PunchModel).where(PunchModel.id.in_(list(punch_ids)))
+        )
+        return [to_entity(model) for model in result.scalars()]
 
     async def list_by_user_and_date(self, user_id: UUID, work_date: date) -> list[Punch]:
         result = await self._session.execute(

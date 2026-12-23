@@ -13,6 +13,8 @@
     "punch": "Bater ponto",
     "timesheet": "Espelho de ponto",
     "hourBank": "Banco de horas",
+    "adjustments": "Ajustes",
+    "approvals": "Aprovações",
     "employees": "Funcionários",
     "schedules": "Jornadas",
     "profile": "Perfil",
@@ -144,7 +146,10 @@
     "loading": "Carregando espelho de ponto...",
     "loadError": "Não foi possível carregar o espelho de ponto.",
     "retry": "Tentar novamente",
-    "printTitle": "Espelho de ponto de {{name}} em {{month}}"
+    "printTitle": "Espelho de ponto de {{name}} em {{month}}",
+    "adjust": "Ajustar",
+    "adjustedPunch": "Batida ajustada",
+    "adjustedLegend": "Marcador indica batida criada ou alterada por ajuste aprovado."
   },
   "hourBank": {
     "title": "Banco de horas",
@@ -196,6 +201,98 @@
       "invalidAmount": "Informe uma duração entre 1 minuto e 100 horas.",
       "immutableHint": "Lançamentos não podem ser editados ou excluídos. Para corrigir, faça um lançamento contrário."
     }
+  },
+  "adjustments": {
+    "title": "Solicitações de ajuste",
+    "subtitle": "Peça a correção de batidas esquecidas ou erradas",
+    "new": "Nova solicitação",
+    "filter": {
+      "all": "Todas"
+    },
+    "status": {
+      "Pending": "Pendente",
+      "Approved": "Aprovada",
+      "Rejected": "Rejeitada",
+      "Cancelled": "Cancelada"
+    },
+    "kind": {
+      "Add": "Adicionar batida",
+      "Change": "Corrigir horário",
+      "Remove": "Remover batida"
+    },
+    "columns": {
+      "date": "Dia",
+      "kind": "Tipo",
+      "detail": "Detalhe",
+      "reason": "Motivo",
+      "status": "Situação",
+      "requestedOn": "Solicitada em"
+    },
+    "detail": {
+      "add": "{{type}} às {{time}}",
+      "change": "{{type}}: {{from}} → {{to}}",
+      "remove": "Remover {{type}} ({{time}})"
+    },
+    "cancel": "Cancelar solicitação",
+    "cancelConfirm": {
+      "title": "Cancelar solicitação",
+      "message": "Esta solicitação deixará de valer. Deseja continuar?"
+    },
+    "cancelled": "Solicitação cancelada.",
+    "empty": "Nenhuma solicitação encontrada.",
+    "loading": "Carregando solicitações...",
+    "loadError": "Não foi possível carregar as solicitações.",
+    "form": {
+      "title": "Nova solicitação de ajuste",
+      "date": "Dia",
+      "kind": "O que deseja fazer?",
+      "punchType": "Tipo de batida",
+      "time": "Horário",
+      "newTime": "Novo horário",
+      "targetPunch": "Batida a ajustar",
+      "reason": "Motivo",
+      "current": "Batidas atuais do dia",
+      "after": "Depois do ajuste",
+      "noPunches": "Não há batidas neste dia para corrigir ou remover.",
+      "simulationHint": "Simulação apenas visual. A validação final é feita pelo servidor.",
+      "duplicate": "Já existe uma solicitação pendente para esta batida.",
+      "submit": "Enviar solicitação",
+      "submitting": "Enviando...",
+      "created": "Solicitação enviada."
+    }
+  },
+  "approvals": {
+    "title": "Aprovação de ajustes",
+    "subtitle": "Analise as solicitações de correção de ponto",
+    "search": "Buscar por nome ou e-mail",
+    "columns": {
+      "employee": "Funcionário"
+    },
+    "review": "Revisar",
+    "empty": "Nenhuma solicitação encontrada.",
+    "emptyPending": "Nenhuma solicitação pendente.",
+    "loadError": "Não foi possível carregar as solicitações.",
+    "ownRequest": "Você não pode decidir a própria solicitação.",
+    "detail": {
+      "title": "Revisar solicitação",
+      "before": "Antes",
+      "after": "Depois",
+      "notApplicable": "Não é possível aprovar: o dia mudou desde a solicitação.",
+      "noPunches": "Sem batidas",
+      "note": "Observação",
+      "noteRequired": "Informe uma observação de pelo menos 3 caracteres.",
+      "approve": "Aprovar",
+      "reject": "Rejeitar",
+      "back": "Voltar para aprovações"
+    },
+    "approveConfirm": {
+      "title": "Aprovar solicitação",
+      "message": "O ajuste será aplicado às batidas do funcionário e não poderá ser desfeito. Deseja continuar?"
+    },
+    "approved": "Solicitação aprovada e ajuste aplicado.",
+    "rejected": "Solicitação rejeitada.",
+    "decidedBy": "Decidida por {{name}} em {{date}}",
+    "decisionNote": "Observação: {{note}}"
   },
   "employees": {
     "title": "Funcionários",

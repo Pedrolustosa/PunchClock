@@ -49,6 +49,38 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'adjustments/review',
+        canActivate: [roleGuard],
+        data: { roles: ['Admin'] },
+        loadComponent: () =>
+          import(
+            './features/adjustments/adjustment-review-list/adjustment-review-list.component'
+          ).then((m) => m.AdjustmentReviewListComponent),
+      },
+      {
+        path: 'adjustments/review/:id',
+        canActivate: [roleGuard],
+        data: { roles: ['Admin'] },
+        loadComponent: () =>
+          import(
+            './features/adjustments/adjustment-review-detail/adjustment-review-detail.component'
+          ).then((m) => m.AdjustmentReviewDetailComponent),
+      },
+      {
+        path: 'adjustments/new',
+        loadComponent: () =>
+          import('./features/adjustments/adjustment-form/adjustment-form.component').then(
+            (m) => m.AdjustmentFormComponent,
+          ),
+      },
+      {
+        path: 'adjustments',
+        loadComponent: () =>
+          import('./features/adjustments/adjustment-list/adjustment-list.component').then(
+            (m) => m.AdjustmentListComponent,
+          ),
+      },
+      {
         path: 'employees',
         canActivate: [roleGuard],
         data: { roles: ['Admin'] },

@@ -6,6 +6,39 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from punch_clock.core.config import Settings, get_settings
 from punch_clock.core.database import SqlAlchemyUnitOfWork, get_session
+from punch_clock.modules.adjustments.application.handlers.approve_adjustment_handler import (
+    ApproveAdjustmentHandler,
+)
+from punch_clock.modules.adjustments.application.handlers.cancel_adjustment_handler import (
+    CancelAdjustmentHandler,
+)
+from punch_clock.modules.adjustments.application.handlers.create_adjustment_handler import (
+    CreateAdjustmentHandler,
+)
+from punch_clock.modules.adjustments.application.handlers.get_adjustment_detail_handler import (
+    GetAdjustmentDetailHandler,
+)
+from punch_clock.modules.adjustments.application.handlers.get_my_adjustment_handler import (
+    GetMyAdjustmentHandler,
+)
+from punch_clock.modules.adjustments.application.handlers.get_pending_count_handler import (
+    GetPendingCountHandler,
+)
+from punch_clock.modules.adjustments.application.handlers.list_all_adjustments_handler import (
+    ListAllAdjustmentsHandler,
+)
+from punch_clock.modules.adjustments.application.handlers.list_my_adjustments_handler import (
+    ListMyAdjustmentsHandler,
+)
+from punch_clock.modules.adjustments.application.handlers.reject_adjustment_handler import (
+    RejectAdjustmentHandler,
+)
+from punch_clock.modules.adjustments.application.ports.adjustment_repository import (
+    AdjustmentRepository,
+)
+from punch_clock.modules.adjustments.infrastructure.adjustment_repository import (
+    SqlAlchemyAdjustmentRepository,
+)
 from punch_clock.modules.auth.application.handlers.login_handler import LoginHandler
 from punch_clock.modules.auth.application.handlers.logout_handler import LogoutHandler
 from punch_clock.modules.auth.application.handlers.refresh_token_handler import (
@@ -40,7 +73,9 @@ from punch_clock.modules.punches.application.handlers.get_today_punches_handler 
 from punch_clock.modules.punches.application.handlers.register_punch_handler import (
     RegisterPunchHandler,
 )
+from punch_clock.modules.punches.application.ports.punch_corrector import PunchCorrector
 from punch_clock.modules.punches.application.ports.punch_repository import PunchRepository
+from punch_clock.modules.punches.infrastructure.punch_corrector import SqlAlchemyPunchCorrector
 from punch_clock.modules.punches.infrastructure.punch_repository import SqlAlchemyPunchRepository
 from punch_clock.modules.roles.application.handlers.list_roles_handler import ListRolesHandler
 from punch_clock.modules.roles.application.ports.role_repository import RoleRepository
@@ -400,4 +435,126 @@ def get_create_hour_bank_entry_handler(
 GetHourBankHandlerDep = Annotated[GetHourBankHandler, Depends(get_get_hour_bank_handler)]
 CreateHourBankEntryHandlerDep = Annotated[
     CreateHourBankEntryHandler, Depends(get_create_hour_bank_entry_handler)
+]
+
+
+def get_adjustment_repository(session: SessionDep) -> AdjustmentRepository:
+    return SqlAlchemyAdjustmentRepository(session)
+
+
+AdjustmentRepositoryDep = Annotated[AdjustmentRepository, Depends(get_adjustment_repository)]
+
+
+def get_create_adjustment_handler(
+    adjustments: AdjustmentRepositoryDep,
+    punches: PunchRepositoryDep,
+    clock: ClockDep,
+    time_zone: WorkTimeZoneDep,
+    settings: SettingsDep,
+    unit_of_work: UnitOfWorkDep,
+) -> CreateAdjustmentHandler:
+    return CreateAdjustmentHandler(
+        adjustments, punches, clock, time_zone, settings.adjustment_window_days, unit_of_work
+    )
+
+
+def get_cancel_adjustment_handler(
+    adjustments: AdjustmentRepositoryDep,
+    punches: PunchRepositoryDep,
+    clock: ClockDep,
+    unit_of_work: UnitOfWorkDep,
+) -> CancelAdjustmentHandler:
+    return CancelAdjustmentHandler(adjustments, punches, clock, unit_of_work)
+
+
+def get_list_my_adjustments_handler(
+    adjustments: AdjustmentRepositoryDep,
+    punches: PunchRepositoryDep,
+    users: UserRepositoryDep,
+) -> ListMyAdjustmentsHandler:
+    return ListMyAdjustmentsHandler(adjustments, punches, users)
+
+
+def get_get_my_adjustment_handler(
+    adjustments: AdjustmentRepositoryDep,
+    punches: PunchRepositoryDep,
+    users: UserRepositoryDep,
+) -> GetMyAdjustmentHandler:
+    return GetMyAdjustmentHandler(adjustments, punches, users)
+
+
+def get_punch_corrector(session: SessionDep) -> PunchCorrector:
+    return SqlAlchemyPunchCorrector(session)
+
+
+PunchCorrectorDep = Annotated[PunchCorrector, Depends(get_punch_corrector)]
+
+
+def get_approve_adjustment_handler(
+    adjustments: AdjustmentRepositoryDep,
+    punches: PunchRepositoryDep,
+    corrector: PunchCorrectorDep,
+    users: UserRepositoryDep,
+    clock: ClockDep,
+    unit_of_work: UnitOfWorkDep,
+) -> ApproveAdjustmentHandler:
+    return ApproveAdjustmentHandler(adjustments, punches, corrector, users, clock, unit_of_work)
+
+
+def get_reject_adjustment_handler(
+    adjustments: AdjustmentRepositoryDep,
+    punches: PunchRepositoryDep,
+    users: UserRepositoryDep,
+    clock: ClockDep,
+    unit_of_work: UnitOfWorkDep,
+) -> RejectAdjustmentHandler:
+    return RejectAdjustmentHandler(adjustments, punches, users, clock, unit_of_work)
+
+
+def get_list_all_adjustments_handler(
+    adjustments: AdjustmentRepositoryDep,
+    punches: PunchRepositoryDep,
+    users: UserRepositoryDep,
+) -> ListAllAdjustmentsHandler:
+    return ListAllAdjustmentsHandler(adjustments, punches, users)
+
+
+def get_get_adjustment_detail_handler(
+    adjustments: AdjustmentRepositoryDep,
+    punches: PunchRepositoryDep,
+    users: UserRepositoryDep,
+) -> GetAdjustmentDetailHandler:
+    return GetAdjustmentDetailHandler(adjustments, punches, users)
+
+
+def get_get_pending_count_handler(adjustments: AdjustmentRepositoryDep) -> GetPendingCountHandler:
+    return GetPendingCountHandler(adjustments)
+
+
+CreateAdjustmentHandlerDep = Annotated[
+    CreateAdjustmentHandler, Depends(get_create_adjustment_handler)
+]
+CancelAdjustmentHandlerDep = Annotated[
+    CancelAdjustmentHandler, Depends(get_cancel_adjustment_handler)
+]
+ListMyAdjustmentsHandlerDep = Annotated[
+    ListMyAdjustmentsHandler, Depends(get_list_my_adjustments_handler)
+]
+GetMyAdjustmentHandlerDep = Annotated[
+    GetMyAdjustmentHandler, Depends(get_get_my_adjustment_handler)
+]
+ApproveAdjustmentHandlerDep = Annotated[
+    ApproveAdjustmentHandler, Depends(get_approve_adjustment_handler)
+]
+RejectAdjustmentHandlerDep = Annotated[
+    RejectAdjustmentHandler, Depends(get_reject_adjustment_handler)
+]
+ListAllAdjustmentsHandlerDep = Annotated[
+    ListAllAdjustmentsHandler, Depends(get_list_all_adjustments_handler)
+]
+GetAdjustmentDetailHandlerDep = Annotated[
+    GetAdjustmentDetailHandler, Depends(get_get_adjustment_detail_handler)
+]
+GetPendingCountHandlerDep = Annotated[
+    GetPendingCountHandler, Depends(get_get_pending_count_handler)
 ]

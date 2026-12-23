@@ -10,6 +10,7 @@ def to_punch_dto(punch: Punch) -> PunchDto:
         type=punch.type,
         punched_at=punch.punched_at,
         work_date=punch.work_date,
+        origin=punch.origin,
     )
 
 

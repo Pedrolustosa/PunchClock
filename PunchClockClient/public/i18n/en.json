@@ -13,6 +13,8 @@
     "punch": "Clock in",
     "timesheet": "Timesheet",
     "hourBank": "Hour bank",
+    "adjustments": "Adjustments",
+    "approvals": "Approvals",
     "employees": "Employees",
     "schedules": "Schedules",
     "profile": "Profile",
@@ -144,7 +146,10 @@
     "loading": "Loading timesheet...",
     "loadError": "Could not load the timesheet.",
     "retry": "Try again",
-    "printTitle": "Timesheet for {{name}}, {{month}}"
+    "printTitle": "Timesheet for {{name}}, {{month}}",
+    "adjust": "Adjust",
+    "adjustedPunch": "Adjusted punch",
+    "adjustedLegend": "Marker indicates a punch created or changed by an approved adjustment."
   },
   "hourBank": {
     "title": "Hour bank",
@@ -196,6 +201,98 @@
       "invalidAmount": "Enter a duration between 1 minute and 100 hours.",
       "immutableHint": "Entries cannot be edited or deleted. To correct one, add an opposite entry."
     }
+  },
+  "adjustments": {
+    "title": "Adjustment requests",
+    "subtitle": "Request fixes for missed or wrong punches",
+    "new": "New request",
+    "filter": {
+      "all": "All"
+    },
+    "status": {
+      "Pending": "Pending",
+      "Approved": "Approved",
+      "Rejected": "Rejected",
+      "Cancelled": "Cancelled"
+    },
+    "kind": {
+      "Add": "Add punch",
+      "Change": "Change time",
+      "Remove": "Remove punch"
+    },
+    "columns": {
+      "date": "Day",
+      "kind": "Type",
+      "detail": "Detail",
+      "reason": "Reason",
+      "status": "Status",
+      "requestedOn": "Requested on"
+    },
+    "detail": {
+      "add": "{{type}} at {{time}}",
+      "change": "{{type}}: {{from}} → {{to}}",
+      "remove": "Remove {{type}} ({{time}})"
+    },
+    "cancel": "Cancel request",
+    "cancelConfirm": {
+      "title": "Cancel request",
+      "message": "This request will no longer apply. Do you want to continue?"
+    },
+    "cancelled": "Request cancelled.",
+    "empty": "No requests found.",
+    "loading": "Loading requests...",
+    "loadError": "Could not load the requests.",
+    "form": {
+      "title": "New adjustment request",
+      "date": "Day",
+      "kind": "What do you want to do?",
+      "punchType": "Punch type",
+      "time": "Time",
+      "newTime": "New time",
+      "targetPunch": "Punch to adjust",
+      "reason": "Reason",
+      "current": "Current punches of the day",
+      "after": "After the adjustment",
+      "noPunches": "There are no punches on this day to change or remove.",
+      "simulationHint": "Visual preview only. Final validation is done by the server.",
+      "duplicate": "There is already a pending request for this punch.",
+      "submit": "Submit request",
+      "submitting": "Submitting...",
+      "created": "Request submitted."
+    }
+  },
+  "approvals": {
+    "title": "Adjustment approvals",
+    "subtitle": "Review time correction requests",
+    "search": "Search by name or email",
+    "columns": {
+      "employee": "Employee"
+    },
+    "review": "Review",
+    "empty": "No requests found.",
+    "emptyPending": "No pending requests.",
+    "loadError": "Could not load the requests.",
+    "ownRequest": "You cannot decide your own request.",
+    "detail": {
+      "title": "Review request",
+      "before": "Before",
+      "after": "After",
+      "notApplicable": "Cannot approve: the day has changed since the request.",
+      "noPunches": "No punches",
+      "note": "Note",
+      "noteRequired": "Enter a note with at least 3 characters.",
+      "approve": "Approve",
+      "reject": "Reject",
+      "back": "Back to approvals"
+    },
+    "approveConfirm": {
+      "title": "Approve request",
+      "message": "The adjustment will be applied to the employee's punches and cannot be undone. Do you want to continue?"
+    },
+    "approved": "Request approved and adjustment applied.",
+    "rejected": "Request rejected.",
+    "decidedBy": "Decided by {{name}} on {{date}}",
+    "decisionNote": "Note: {{note}}"
   },
   "employees": {
     "title": "Employees",

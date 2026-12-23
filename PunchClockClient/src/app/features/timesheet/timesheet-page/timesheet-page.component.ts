@@ -1,9 +1,10 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Observable, Subject, catchError, map, of, switchMap } from 'rxjs';
+import { ADJUSTMENT_WINDOW_DAYS } from '../../../core/constants/adjustments';
 import { PUNCH_TYPES, PunchType } from '../../../core/models/punch.model';
 import { Timesheet, TimesheetDay } from '../../../core/models/timesheet.model';
 import { AuthService } from '../../../core/services/auth.service';
@@ -58,6 +59,20 @@ function monthOf(date: Date, timeZone?: string): string {
   return `${year}-${month}`;
 }
 
+function todayIn(timeZone?: string): string {
+  return new Intl.DateTimeFormat('en-CA', {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    timeZone,
+  }).format(new Date());
+}
+
+function shiftDays(date: string, days: number): string {
+  const [year, month, day] = date.split('-').map(Number);
+  return new Date(Date.UTC(year, month - 1, day + days)).toISOString().slice(0, 10);
+}
+
 function shiftMonth(month: string, delta: number): string {
   const [year, monthNumber] = month.split('-').map(Number);
   const shifted = new Date(Date.UTC(year, monthNumber - 1 + delta, 1));
@@ -66,7 +81,7 @@ function shiftMonth(month: string, delta: number): string {
 
 @Component({
   selector: 'app-timesheet-page',
-  imports: [NgTemplateOutlet, TranslatePipe],
+  imports: [NgTemplateOutlet, RouterLink, TranslatePipe],
   templateUrl: './timesheet-page.component.html',
   styleUrl: './timesheet-page.component.scss',
 })
@@ -100,6 +115,12 @@ export class TimesheetPageComponent {
     () => this.request().userId ?? this.currentUserId(),
   );
   protected readonly canGoNext = computed(() => this.selectedMonth() < this.currentMonth());
+  protected readonly isOwnTimesheet = computed(
+    () => this.timesheet()?.userId === this.currentUserId(),
+  );
+  private readonly adjustmentStart = computed(() =>
+    shiftDays(todayIn(this.timeZone()), -ADJUSTMENT_WINDOW_DAYS),
+  );
 
   protected readonly employeeOptions = computed<EmployeeOption[]>(() => {
     const options = this.employees();
@@ -132,6 +153,12 @@ export class TimesheetPageComponent {
     return this.monthFormatter().format(new Date(Date.UTC(year, monthNumber - 1, 1)));
   });
 
+  protected readonly hasAdjustedPunches = computed(
+    () =>
+      this.timesheet()?.days.some((day) =>
+        day.punches.some((punch) => punch.origin === 'Adjustment'),
+      ) ?? false,
+  );
   protected readonly totalWorked = computed(() =>
     formatMinutes((this.timesheet()?.totals.workedSeconds ?? 0) / 60),
   );
@@ -220,6 +247,10 @@ export class TimesheetPageComponent {
     return punch ? this.timeFormatter().format(new Date(punch.punchedAt)) : null;
   }
 
+  protected isAdjusted(day: TimesheetDay, type: PunchType): boolean {
+    return day.punches.some((item) => item.type === type && item.origin === 'Adjustment');
+  }
+
   protected punchedAt(day: TimesheetDay, type: PunchType): string | null {
     return day.punches.find((item) => item.type === type)?.punchedAt ?? null;
   }
@@ -262,6 +293,10 @@ export class TimesheetPageComponent {
       });
     }
     return items;
+  }
+
+  protected canAdjust(day: TimesheetDay): boolean {
+    return this.isOwnTimesheet() && !day.isFuture && day.date >= this.adjustmentStart();
   }
 
   protected statusOf(day: TimesheetDay): DayStatusBadge {

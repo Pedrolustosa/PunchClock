@@ -2,6 +2,7 @@ from dataclasses import dataclass
 from datetime import date, datetime
 from uuid import UUID
 
+from punch_clock.modules.punches.domain.punch_origin import PunchOrigin
 from punch_clock.modules.punches.domain.punch_type import PunchType
 
 
@@ -12,3 +13,4 @@ class Punch:
     type: PunchType
     punched_at: datetime
     work_date: date
+    origin: PunchOrigin = PunchOrigin.CLOCK

@@ -36,6 +36,33 @@
   font-weight: 500;
 }
 
+.adjusted-marker {
+  margin-left: 0.125rem;
+  font-weight: 700;
+  color: #4f46e5;
+  cursor: help;
+}
+
+.adjust-link {
+  color: #4f46e5;
+}
+
+.adjust-link:hover {
+  text-decoration: underline;
+}
+
+.adjust-highlight {
+  border-radius: 9999px;
+  background-color: #4f46e5;
+  padding: 0.125rem 0.625rem;
+  color: #fff;
+}
+
+.adjust-highlight:hover {
+  background-color: #4338ca;
+  text-decoration: none;
+}
+
 .off-day {
   background-color: #f8fafc;
 }
@@ -59,6 +86,7 @@
   }
 
   .toolbar,
+  .adjust-link,
   .screen-only,
   .sheet-cards {
     display: none !important;

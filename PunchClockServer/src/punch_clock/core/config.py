@@ -37,6 +37,7 @@ class Settings(BaseSettings):
     seed_admin_email: str = "admin@punchclock.dev"
     seed_admin_password: str = "Admin@123"
     work_time_zone: str = "America/Recife"
+    adjustment_window_days: int = Field(default=30, ge=1, le=365)
 
     @field_validator("work_time_zone")
     @classmethod

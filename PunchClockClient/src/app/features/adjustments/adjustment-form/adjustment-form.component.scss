@@ -1,0 +1,48 @@
+:host {
+  display: block;
+}
+
+fieldset {
+  border: 0;
+  min-width: 0;
+  padding: 0;
+}
+
+.kind-option {
+  display: flex;
+  cursor: pointer;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #cbd5e1;
+  border-radius: 0.5rem;
+  background-color: #fff;
+  padding: 0.625rem 0.875rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: #334155;
+  transition: background-color 0.15s, border-color 0.15s;
+}
+
+.kind-option:hover {
+  background-color: #f8fafc;
+}
+
+.kind-option:focus-within {
+  outline: 2px solid rgb(99 102 241 / 0.4);
+  outline-offset: 1px;
+}
+
+.kind-selected {
+  border-color: #6366f1;
+  background-color: #eef2ff;
+  color: #4338ca;
+}
+
+.kind-disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.kind-disabled:hover {
+  background-color: #fff;
+}
