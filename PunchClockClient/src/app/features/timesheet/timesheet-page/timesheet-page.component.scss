@@ -14,10 +14,16 @@
 
 .summary-value {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 1.875rem;
+  font-size: 1.25rem;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   line-height: 1.2;
+}
+
+@media (min-width: 640px) {
+  .summary-value {
+    font-size: 1.625rem;
+  }
 }
 
 .status-badge {
@@ -67,7 +73,8 @@
   }
 
   .summary {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.5rem;
   }
 
   .summary-card {
@@ -77,10 +84,12 @@
   }
 
   .summary-value {
-    font-size: 1.25rem;
+    font-size: 1.125rem;
   }
 
   h1,
+  .tolerance-hint,
+  .balance-cell,
   .print-title,
   .summary-value,
   .summary-card span,
@@ -96,7 +105,11 @@
   }
 
   table {
-    font-size: 0.75rem;
+    font-size: 0.6875rem;
+  }
+
+  .tolerance-hint svg {
+    display: none;
   }
 
   th,

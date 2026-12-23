@@ -9,7 +9,10 @@ from punch_clock.modules.schedules.application.ports.schedule_repository import 
     ScheduleRepository,
 )
 from punch_clock.modules.schedules.application.work_schedule import default_schedule
-from punch_clock.modules.timesheets.application.mappers import to_timesheet_response
+from punch_clock.modules.timesheets.application.mappers import (
+    to_timesheet_response,
+    to_workday_rules,
+)
 from punch_clock.modules.timesheets.application.responses.timesheet_response import (
     TimesheetResponse,
 )
@@ -55,5 +58,12 @@ class TimesheetService:
         for punch in punches:
             punches_by_date[punch.work_date].append(punch)
 
-        timesheet = build_timesheet(period, today, now, schedule, punches_by_date)
+        timesheet = build_timesheet(
+            period,
+            today,
+            now,
+            to_workday_rules(schedule),
+            punches_by_date,
+            self._time_zone.key,
+        )
         return to_timesheet_response(user.id, user.full_name, self._time_zone.key, timesheet)

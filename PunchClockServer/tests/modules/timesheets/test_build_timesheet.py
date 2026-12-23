@@ -6,11 +6,12 @@ from punch_clock.modules.punches.domain.punch_type import PunchType
 from punch_clock.modules.schedules.domain.default_schedule import default_schedule
 from punch_clock.modules.schedules.domain.weekday import Weekday
 from punch_clock.modules.schedules.domain.work_schedule import WorkSchedule
+from punch_clock.modules.timesheets.application.mappers import to_workday_rules
 from punch_clock.modules.timesheets.domain.build_timesheet import build_timesheet
 from punch_clock.modules.timesheets.domain.month_period import MonthPeriod
 from punch_clock.modules.timesheets.domain.timesheet import Timesheet
 from punch_clock.modules.timesheets.domain.timesheet_day import TimesheetDay
-from tests.modules.timesheets.helpers import NOW, TODAY, full_day, local_punch
+from tests.modules.timesheets.helpers import NOW, RECIFE, TODAY, full_day, local_punch
 
 USER_ID = uuid4()
 DECEMBER = MonthPeriod(2026, 12)
@@ -25,7 +26,7 @@ def build(
     by_date: dict[date, list[Punch]] = {}
     for punch in punches or []:
         by_date.setdefault(punch.work_date, []).append(punch)
-    return build_timesheet(period, TODAY, NOW, schedule, by_date)
+    return build_timesheet(period, TODAY, NOW, to_workday_rules(schedule), by_date, RECIFE.key)
 
 
 def day_of(timesheet: Timesheet, number: int) -> TimesheetDay:

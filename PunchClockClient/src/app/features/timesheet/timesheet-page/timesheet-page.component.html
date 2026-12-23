@@ -62,7 +62,7 @@
     </div>
   } @else if (timesheet(); as current) {
     <div class="transition-opacity" [class.opacity-60]="loading()" [attr.aria-busy]="loading()">
-      <div class="summary mb-6 grid gap-4 sm:grid-cols-3">
+      <div class="summary mb-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <div class="card summary-card">
           <span class="text-sm font-medium text-slate-500">{{ 'timesheet.summary.worked' | translate }}</span>
           <span class="summary-value text-slate-900">{{ totalWorked() }}</span>
@@ -77,18 +77,41 @@
             {{ current.totals.incompleteDays }}
           </span>
         </div>
+        <div class="card summary-card">
+          <span class="text-sm font-medium text-slate-500">{{ 'timesheet.summary.expected' | translate }}</span>
+          <span class="summary-value text-slate-900">{{ totalExpected() }}</span>
+        </div>
+        <div class="card summary-card">
+          <span class="text-sm font-medium text-slate-500">{{ 'timesheet.summary.balance' | translate }}</span>
+          <span class="summary-value" [class]="balanceClass(current.totals.balanceSeconds)">{{ totalBalance() }}</span>
+        </div>
+        <div class="card summary-card">
+          <span class="text-sm font-medium text-slate-500">{{ 'timesheet.summary.overtime' | translate }}</span>
+          <span class="summary-value text-slate-900">{{ totalOvertime() }}</span>
+        </div>
+        <div class="card summary-card">
+          <span class="text-sm font-medium text-slate-500">{{ 'timesheet.summary.deficit' | translate }}</span>
+          <span class="summary-value text-slate-900">{{ totalDeficit() }}</span>
+        </div>
+        <div class="card summary-card">
+          <span class="text-sm font-medium text-slate-500">{{ 'timesheet.summary.late' | translate }}</span>
+          <span class="summary-value text-slate-900">{{ totalLate() }}</span>
+        </div>
       </div>
 
       <div class="sheet-table hidden overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm lg:block">
         <table class="w-full text-left text-sm">
           <thead class="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
             <tr>
-              <th scope="col" class="px-4 py-3">{{ 'timesheet.columns.date' | translate }}</th>
+              <th scope="col" class="px-3 py-3">{{ 'timesheet.columns.date' | translate }}</th>
               @for (type of punchTypes; track type) {
-                <th scope="col" class="px-4 py-3">{{ columnKeys[type] | translate }}</th>
+                <th scope="col" class="px-3 py-3">{{ columnKeys[type] | translate }}</th>
               }
-              <th scope="col" class="px-4 py-3">{{ 'timesheet.columns.worked' | translate }}</th>
-              <th scope="col" class="px-4 py-3">{{ 'timesheet.columns.status' | translate }}</th>
+              <th scope="col" class="px-3 py-3">{{ 'timesheet.columns.worked' | translate }}</th>
+              <th scope="col" class="px-3 py-3">{{ 'timesheet.columns.expected' | translate }}</th>
+              <th scope="col" class="px-3 py-3">{{ 'timesheet.columns.balance' | translate }}</th>
+              <th scope="col" class="px-3 py-3">{{ 'timesheet.columns.deviation' | translate }}</th>
+              <th scope="col" class="px-3 py-3">{{ 'timesheet.columns.status' | translate }}</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-200">
@@ -99,12 +122,12 @@
                 [class.future-day]="day.isFuture"
                 [class.today-row]="day.isToday"
               >
-                <th scope="row" class="whitespace-nowrap px-4 py-2.5 text-left font-medium text-slate-900">
+                <th scope="row" class="whitespace-nowrap px-3 py-2.5 text-left font-medium text-slate-900">
                   <time [attr.datetime]="day.date">{{ dayLabel(day) }}</time>
                   <span class="ml-1.5 font-normal text-slate-500">{{ 'schedule.daysShort.' + day.weekday | translate }}</span>
                 </th>
                 @for (type of punchTypes; track type) {
-                  <td class="px-4 py-2.5 font-mono tabular-nums text-slate-700">
+                  <td class="px-3 py-2.5 font-mono tabular-nums text-slate-700">
                     @if (punchTime(day, type); as time) {
                       <time [attr.datetime]="punchedAt(day, type)">{{ time }}</time>
                     } @else {
@@ -112,8 +135,17 @@
                     }
                   </td>
                 }
-                <td class="whitespace-nowrap px-4 py-2.5 font-mono tabular-nums text-slate-900">{{ worked(day) ?? '—' }}</td>
-                <td class="px-4 py-2.5">
+                <td class="whitespace-nowrap px-3 py-2.5 font-mono tabular-nums text-slate-900">{{ worked(day) ?? '—' }}</td>
+                <td class="whitespace-nowrap px-3 py-2.5 font-mono tabular-nums text-slate-700">{{ expected(day) ?? '—' }}</td>
+                <td class="balance-cell whitespace-nowrap px-3 py-2.5 font-mono font-semibold tabular-nums" [class]="balanceClass(day.balanceSeconds)">{{ balance(day) ?? '—' }}</td>
+                <td class="px-3 py-2.5 text-xs text-slate-700">
+                  @for (deviation of deviations(day); track deviation.key) {
+                    <span class="block whitespace-nowrap">{{ deviation.key | translate: { duration: deviation.duration } }}</span>
+                  } @empty {
+                    <span class="text-slate-400">—</span>
+                  }
+                </td>
+                <td class="px-3 py-2.5">
                   <ng-container *ngTemplateOutlet="badge; context: { $implicit: day }" />
                 </td>
               </tr>
@@ -143,10 +175,36 @@
                 <dt class="text-xs text-slate-500">{{ 'timesheet.columns.worked' | translate }}</dt>
                 <dd class="font-mono font-semibold tabular-nums text-slate-900">{{ worked(day) ?? '—' }}</dd>
               </div>
+              <div>
+                <dt class="text-xs text-slate-500">{{ 'timesheet.columns.expected' | translate }}</dt>
+                <dd class="font-mono tabular-nums text-slate-800">{{ expected(day) ?? '—' }}</dd>
+              </div>
+              <div>
+                <dt class="text-xs text-slate-500">{{ 'timesheet.columns.balance' | translate }}</dt>
+                <dd class="font-mono font-semibold tabular-nums" [class]="balanceClass(day.balanceSeconds)">{{ balance(day) ?? '—' }}</dd>
+              </div>
+              <div class="col-span-2 sm:col-span-3">
+                <dt class="text-xs text-slate-500">{{ 'timesheet.columns.deviation' | translate }}</dt>
+                <dd class="text-slate-800">
+                  @for (deviation of deviations(day); track deviation.key) {
+                    <span class="block">{{ deviation.key | translate: { duration: deviation.duration } }}</span>
+                  } @empty {
+                    —
+                  }
+                </dd>
+              </div>
             </dl>
           </li>
         }
       </ul>
+
+      <p class="tolerance-hint mt-4 flex items-start gap-2 text-xs text-slate-500">
+        <svg class="mt-px h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 11v5M12 8h.01" />
+        </svg>
+        {{ 'timesheet.toleranceHint' | translate }}
+      </p>
     </div>
   }
 </div>

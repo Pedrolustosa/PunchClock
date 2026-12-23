@@ -3,35 +3,60 @@ from datetime import date, datetime, timedelta
 from operator import attrgetter
 
 from punch_clock.modules.punches.application.day_summary import Punch, PunchType, summarize_day
-from punch_clock.modules.schedules.application.work_schedule import Weekday, WorkSchedule
+from punch_clock.modules.schedules.application.work_schedule import Weekday
+from punch_clock.modules.timesheets.domain.balance_totals import BalanceTotals
+from punch_clock.modules.timesheets.domain.calculate_day import calculate_day
 from punch_clock.modules.timesheets.domain.month_period import MonthPeriod
 from punch_clock.modules.timesheets.domain.timesheet import Timesheet
 from punch_clock.modules.timesheets.domain.timesheet_day import TimesheetDay
+from punch_clock.modules.timesheets.domain.workday_rules import WorkdayRules
 
 
 def build_day(
     day: date,
     today: date,
     now: datetime,
-    schedule: WorkSchedule,
+    rules: WorkdayRules,
     punches: Sequence[Punch],
+    time_zone: str,
 ) -> TimesheetDay:
     ordered = tuple(sorted(punches, key=attrgetter("punched_at")))
     reference = now if day == today or not ordered else ordered[-1].punched_at
     summary = summarize_day(ordered, reference)
+    exit_at = next((punch.punched_at for punch in ordered if punch.type == PunchType.EXIT), None)
     is_past = day < today
     return TimesheetDay(
         day=day,
         weekday=Weekday.from_date(day),
-        is_work_day=schedule.is_work_day(day),
+        is_work_day=rules.is_work_day,
         is_today=day == today,
         is_future=day > today,
         punches=ordered,
         worked=summary.worked,
         lunch=summary.lunch,
-        is_incomplete=is_past
-        and bool(ordered)
-        and all(punch.type != PunchType.EXIT for punch in ordered),
+        is_incomplete=is_past and bool(ordered) and exit_at is None,
+        calculation=calculate_day(
+            rules,
+            int(summary.worked.total_seconds()),
+            summary.first_entry_at,
+            exit_at,
+            exit_at is not None,
+            time_zone,
+        ),
+    )
+
+
+def summarize_balance(days: Sequence[TimesheetDay]) -> BalanceTotals:
+    counted = [day.calculation for day in days if day.calculation.counts_for_balance]
+    balances = [calculation.balance_seconds for calculation in counted]
+    return BalanceTotals(
+        expected_seconds=sum(calculation.expected_seconds for calculation in counted),
+        balance_seconds=sum(balances),
+        overtime_seconds=sum(balance for balance in balances if balance > 0),
+        deficit_seconds=-sum(balance for balance in balances if balance < 0),
+        late_seconds=sum(calculation.late_seconds for calculation in counted),
+        early_leave_seconds=sum(calculation.early_leave_seconds for calculation in counted),
+        counted_days=len(counted),
     )
 
 
@@ -39,11 +64,20 @@ def build_timesheet(
     period: MonthPeriod,
     today: date,
     now: datetime,
-    schedule: WorkSchedule,
+    rules_by_weekday: Mapping[Weekday, WorkdayRules],
     punches_by_date: Mapping[date, Sequence[Punch]],
+    time_zone: str,
 ) -> Timesheet:
     days = tuple(
-        build_day(day, today, now, schedule, punches_by_date.get(day, ())) for day in period.days()
+        build_day(
+            day,
+            today,
+            now,
+            rules_by_weekday[Weekday.from_date(day)],
+            punches_by_date.get(day, ()),
+            time_zone,
+        )
+        for day in period.days()
     )
     return Timesheet(
         period=period,
@@ -51,4 +85,5 @@ def build_timesheet(
         worked=sum((day.worked for day in days), timedelta()),
         days_with_records=sum(1 for day in days if day.punches),
         incomplete_days=sum(1 for day in days if day.is_incomplete),
+        balance=summarize_balance(days),
     )

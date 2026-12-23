@@ -8,6 +8,7 @@ import { PUNCH_TYPES, PunchType } from '../../../core/models/punch.model';
 import { Timesheet, TimesheetDay } from '../../../core/models/timesheet.model';
 import { AuthService } from '../../../core/services/auth.service';
 import { LanguageCode, LanguageService } from '../../../core/services/language.service';
+import { formatSignedDuration } from '../../../core/utils/duration';
 import { resolveHttpErrorMessage } from '../../../core/utils/http-error';
 import { formatMinutes } from '../../../core/utils/minutes';
 import { ScheduleService } from '../../schedules/schedule.service';
@@ -32,6 +33,11 @@ type DayStatusBadge = 'incomplete' | 'noRecords' | 'today' | null;
 interface TimesheetRequest {
   month: string | null;
   userId: string | null;
+}
+
+interface Deviation {
+  key: string;
+  duration: string;
 }
 
 interface EmployeeOption {
@@ -129,6 +135,21 @@ export class TimesheetPageComponent {
   protected readonly totalWorked = computed(() =>
     formatMinutes((this.timesheet()?.totals.workedSeconds ?? 0) / 60),
   );
+  protected readonly totalExpected = computed(() =>
+    formatMinutes((this.timesheet()?.totals.expectedSeconds ?? 0) / 60),
+  );
+  protected readonly totalBalance = computed(() =>
+    formatSignedDuration(this.timesheet()?.totals.balanceSeconds ?? 0),
+  );
+  protected readonly totalOvertime = computed(() =>
+    formatMinutes((this.timesheet()?.totals.overtimeSeconds ?? 0) / 60),
+  );
+  protected readonly totalDeficit = computed(() =>
+    formatMinutes((this.timesheet()?.totals.deficitSeconds ?? 0) / 60),
+  );
+  protected readonly totalLate = computed(() =>
+    formatMinutes((this.timesheet()?.totals.lateSeconds ?? 0) / 60),
+  );
 
   constructor() {
     this.requests
@@ -209,6 +230,38 @@ export class TimesheetPageComponent {
 
   protected worked(day: TimesheetDay): string | null {
     return day.punches.length > 0 ? formatMinutes(day.workedSeconds / 60) : null;
+  }
+
+  protected expected(day: TimesheetDay): string | null {
+    return day.countsForBalance ? formatMinutes(day.expectedSeconds / 60) : null;
+  }
+
+  protected balance(day: TimesheetDay): string | null {
+    return day.countsForBalance ? formatSignedDuration(day.balanceSeconds) : null;
+  }
+
+  protected balanceClass(seconds: number): string {
+    if (Math.abs(seconds) < 60) {
+      return 'text-slate-900';
+    }
+    return seconds > 0 ? 'text-emerald-700' : 'text-red-700';
+  }
+
+  protected deviations(day: TimesheetDay): Deviation[] {
+    if (!day.countsForBalance) {
+      return [];
+    }
+    const items: Deviation[] = [];
+    if (day.lateSeconds > 0) {
+      items.push({ key: 'timesheet.deviation.late', duration: formatMinutes(day.lateSeconds / 60) });
+    }
+    if (day.earlyLeaveSeconds > 0) {
+      items.push({
+        key: 'timesheet.deviation.earlyLeave',
+        duration: formatMinutes(day.earlyLeaveSeconds / 60),
+      });
+    }
+    return items;
   }
 
   protected statusOf(day: TimesheetDay): DayStatusBadge {

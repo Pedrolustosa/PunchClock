@@ -15,3 +15,8 @@ class TimesheetDayDto(CamelModel):
     worked_seconds: int
     lunch_seconds: int
     is_incomplete: bool
+    expected_seconds: int
+    balance_seconds: int
+    late_seconds: int
+    early_leave_seconds: int
+    counts_for_balance: bool
