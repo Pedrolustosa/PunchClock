@@ -11,12 +11,24 @@ export interface TimesheetDay {
   workedSeconds: number;
   lunchSeconds: number;
   isIncomplete: boolean;
+  expectedSeconds: number;
+  balanceSeconds: number;
+  lateSeconds: number;
+  earlyLeaveSeconds: number;
+  countsForBalance: boolean;
 }
 
 export interface TimesheetTotals {
   workedSeconds: number;
   daysWithRecords: number;
   incompleteDays: number;
+  expectedSeconds: number;
+  balanceSeconds: number;
+  overtimeSeconds: number;
+  deficitSeconds: number;
+  lateSeconds: number;
+  earlyLeaveSeconds: number;
+  countedDays: number;
 }
 
 export interface Timesheet {

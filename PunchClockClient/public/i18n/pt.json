@@ -111,7 +111,12 @@
     "summary": {
       "worked": "Total trabalhado",
       "daysWithRecords": "Dias com registro",
-      "incompleteDays": "Dias incompletos"
+      "incompleteDays": "Dias incompletos",
+      "expected": "Previsto no mês",
+      "balance": "Saldo do mês",
+      "overtime": "Horas extras",
+      "deficit": "Horas em falta",
+      "late": "Atrasos"
     },
     "columns": {
       "date": "Data",
@@ -120,6 +125,9 @@
       "lunchEnd": "Retorno",
       "exit": "Saída",
       "worked": "Trabalhado",
+      "expected": "Previsto",
+      "balance": "Saldo",
+      "deviation": "Atraso / Saída antecipada",
       "status": "Situação"
     },
     "status": {
@@ -127,6 +135,11 @@
       "noRecords": "Sem registros",
       "today": "Hoje"
     },
+    "deviation": {
+      "late": "Atraso {{duration}}",
+      "earlyLeave": "Saída antecipada {{duration}}"
+    },
+    "toleranceHint": "Diferenças dentro da tolerância da jornada não geram saldo. Dias sem registros e dias incompletos não entram no saldo.",
     "loading": "Carregando espelho de ponto...",
     "loadError": "Não foi possível carregar o espelho de ponto.",
     "retry": "Tentar novamente",

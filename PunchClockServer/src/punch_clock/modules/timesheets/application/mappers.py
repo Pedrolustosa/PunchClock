@@ -1,6 +1,7 @@
 from uuid import UUID
 
 from punch_clock.modules.punches.application.mappers import to_punch_dto
+from punch_clock.modules.schedules.application.work_schedule import Weekday, WorkSchedule
 from punch_clock.modules.timesheets.application.dtos.timesheet_day_dto import TimesheetDayDto
 from punch_clock.modules.timesheets.application.dtos.timesheet_totals_dto import (
     TimesheetTotalsDto,
@@ -10,6 +11,20 @@ from punch_clock.modules.timesheets.application.responses.timesheet_response imp
 )
 from punch_clock.modules.timesheets.domain.timesheet import Timesheet
 from punch_clock.modules.timesheets.domain.timesheet_day import TimesheetDay
+from punch_clock.modules.timesheets.domain.workday_rules import WorkdayRules
+
+
+def to_workday_rules(schedule: WorkSchedule) -> dict[Weekday, WorkdayRules]:
+    return {
+        weekday: WorkdayRules(
+            is_work_day=weekday in schedule.work_days,
+            start_time=schedule.start_time,
+            end_time=schedule.end_time,
+            expected_seconds=schedule.daily_minutes * 60,
+            tolerance_seconds=schedule.tolerance_minutes * 60,
+        )
+        for weekday in Weekday
+    }
 
 
 def to_timesheet_day_dto(day: TimesheetDay) -> TimesheetDayDto:
@@ -23,6 +38,11 @@ def to_timesheet_day_dto(day: TimesheetDay) -> TimesheetDayDto:
         worked_seconds=int(day.worked.total_seconds()),
         lunch_seconds=int(day.lunch.total_seconds()),
         is_incomplete=day.is_incomplete,
+        expected_seconds=day.calculation.expected_seconds,
+        balance_seconds=day.calculation.balance_seconds,
+        late_seconds=day.calculation.late_seconds,
+        early_leave_seconds=day.calculation.early_leave_seconds,
+        counts_for_balance=day.calculation.counts_for_balance,
     )
 
 
@@ -39,5 +59,12 @@ def to_timesheet_response(
             worked_seconds=int(timesheet.worked.total_seconds()),
             days_with_records=timesheet.days_with_records,
             incomplete_days=timesheet.incomplete_days,
+            expected_seconds=timesheet.balance.expected_seconds,
+            balance_seconds=timesheet.balance.balance_seconds,
+            overtime_seconds=timesheet.balance.overtime_seconds,
+            deficit_seconds=timesheet.balance.deficit_seconds,
+            late_seconds=timesheet.balance.late_seconds,
+            early_leave_seconds=timesheet.balance.early_leave_seconds,
+            counted_days=timesheet.balance.counted_days,
         ),
     )
