@@ -1,0 +1,59 @@
+from collections import defaultdict
+from datetime import UTC, date
+from uuid import UUID
+from zoneinfo import ZoneInfo
+
+from punch_clock.modules.punches.application.day_summary import Punch
+from punch_clock.modules.punches.application.ports.punch_repository import PunchRepository
+from punch_clock.modules.schedules.application.ports.schedule_repository import (
+    ScheduleRepository,
+)
+from punch_clock.modules.schedules.application.work_schedule import default_schedule
+from punch_clock.modules.timesheets.application.mappers import to_timesheet_response
+from punch_clock.modules.timesheets.application.responses.timesheet_response import (
+    TimesheetResponse,
+)
+from punch_clock.modules.timesheets.domain.build_timesheet import build_timesheet
+from punch_clock.modules.timesheets.domain.exceptions import FutureMonthError
+from punch_clock.modules.timesheets.domain.month_period import MonthPeriod
+from punch_clock.modules.users.application.ports.user_repository import UserRepository
+from punch_clock.modules.users.domain.exceptions import UserNotFoundError
+from punch_clock.shared.clock import Clock
+
+
+class TimesheetService:
+    def __init__(
+        self,
+        users: UserRepository,
+        schedules: ScheduleRepository,
+        punches: PunchRepository,
+        clock: Clock,
+        time_zone: ZoneInfo,
+    ) -> None:
+        self._users = users
+        self._schedules = schedules
+        self._punches = punches
+        self._clock = clock
+        self._time_zone = time_zone
+
+    async def build(self, user_id: UUID, month: str | None) -> TimesheetResponse:
+        now = self._clock.now().astimezone(UTC)
+        today = now.astimezone(self._time_zone).date()
+        period = MonthPeriod.parse(month) if month else MonthPeriod.containing(today)
+        if period.first_day > today:
+            raise FutureMonthError()
+
+        user = await self._users.get_by_id(user_id)
+        if user is None:
+            raise UserNotFoundError()
+
+        schedule = await self._schedules.get_by_user_id(user.id) or default_schedule(user.id)
+        punches = await self._punches.list_by_user_and_period(
+            user.id, period.first_day, period.last_day
+        )
+        punches_by_date: defaultdict[date, list[Punch]] = defaultdict(list)
+        for punch in punches:
+            punches_by_date[punch.work_date].append(punch)
+
+        timesheet = build_timesheet(period, today, now, schedule, punches_by_date)
+        return to_timesheet_response(user.id, user.full_name, self._time_zone.key, timesheet)

@@ -1,0 +1,166 @@
+<div class="timesheet mx-auto max-w-6xl">
+  <div class="mb-6 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+    <div>
+      <h1 class="text-2xl font-semibold text-slate-900">{{ 'timesheet.title' | translate }}</h1>
+      <p class="screen-only mt-1 text-sm text-slate-500">{{ 'timesheet.subtitle' | translate }}</p>
+      @if (timesheet(); as current) {
+        <p class="print-title mt-1 text-sm font-medium text-slate-700">
+          {{ 'timesheet.printTitle' | translate: { name: current.fullName, month: monthLabel() } }}
+        </p>
+      }
+    </div>
+
+    <div class="toolbar flex flex-wrap items-end gap-3">
+      @if (isAdmin()) {
+        <div class="min-w-0 flex-1 sm:flex-none">
+          <label class="field-label" for="timesheetEmployee">{{ 'timesheet.employee' | translate }}</label>
+          <select id="timesheetEmployee" class="field-input sm:w-72" [value]="selectedUserId()" (change)="onEmployeeChange($event)">
+            @for (option of employeeOptions(); track option.id) {
+              <option [value]="option.id" [selected]="option.id === selectedUserId()">{{ option.label }}</option>
+            }
+          </select>
+        </div>
+      }
+
+      <div>
+        <label class="field-label" for="timesheetMonth">{{ 'timesheet.month' | translate }}</label>
+        <div class="flex items-center gap-2">
+          <button type="button" class="btn-secondary px-2.5" [attr.aria-label]="'timesheet.previousMonth' | translate" [title]="'timesheet.previousMonth' | translate" (click)="shiftMonth(-1)">
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M15 18l-6-6 6-6" />
+            </svg>
+          </button>
+          <input id="timesheetMonth" type="month" class="field-input w-44" [value]="selectedMonth()" [max]="currentMonth()" (change)="onMonthInput($event)" />
+          <button type="button" class="btn-secondary px-2.5" [attr.aria-label]="'timesheet.nextMonth' | translate" [title]="'timesheet.nextMonth' | translate" [disabled]="!canGoNext()" (click)="shiftMonth(1)">
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M9 18l6-6-6-6" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <button type="button" class="btn-secondary" [disabled]="!timesheet()" (click)="print()">
+        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M6 9V3h12v6" />
+          <rect x="6" y="14" width="12" height="7" rx="1" />
+          <path d="M6 18H4a1 1 0 01-1-1v-6a2 2 0 012-2h14a2 2 0 012 2v6a1 1 0 01-1 1h-2" />
+        </svg>
+        {{ 'timesheet.print' | translate }}
+      </button>
+    </div>
+  </div>
+
+  @if (loading() && !timesheet()) {
+    <div class="card text-sm text-slate-500" role="status">{{ 'timesheet.loading' | translate }}</div>
+  } @else if (loadError(); as message) {
+    <div class="card space-y-4">
+      <div class="alert alert-error" role="alert">
+        <p class="font-medium">{{ 'timesheet.loadError' | translate }}</p>
+        <p class="mt-1">{{ message }}</p>
+      </div>
+      <button type="button" class="btn-secondary" (click)="reload()">{{ 'timesheet.retry' | translate }}</button>
+    </div>
+  } @else if (timesheet(); as current) {
+    <div class="transition-opacity" [class.opacity-60]="loading()" [attr.aria-busy]="loading()">
+      <div class="summary mb-6 grid gap-4 sm:grid-cols-3">
+        <div class="card summary-card">
+          <span class="text-sm font-medium text-slate-500">{{ 'timesheet.summary.worked' | translate }}</span>
+          <span class="summary-value text-slate-900">{{ totalWorked() }}</span>
+        </div>
+        <div class="card summary-card">
+          <span class="text-sm font-medium text-slate-500">{{ 'timesheet.summary.daysWithRecords' | translate }}</span>
+          <span class="summary-value text-slate-900">{{ current.totals.daysWithRecords }}</span>
+        </div>
+        <div class="card summary-card">
+          <span class="text-sm font-medium text-slate-500">{{ 'timesheet.summary.incompleteDays' | translate }}</span>
+          <span class="summary-value" [class.text-amber-700]="current.totals.incompleteDays > 0" [class.text-slate-900]="current.totals.incompleteDays === 0">
+            {{ current.totals.incompleteDays }}
+          </span>
+        </div>
+      </div>
+
+      <div class="sheet-table hidden overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm lg:block">
+        <table class="w-full text-left text-sm">
+          <thead class="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
+            <tr>
+              <th scope="col" class="px-4 py-3">{{ 'timesheet.columns.date' | translate }}</th>
+              @for (type of punchTypes; track type) {
+                <th scope="col" class="px-4 py-3">{{ columnKeys[type] | translate }}</th>
+              }
+              <th scope="col" class="px-4 py-3">{{ 'timesheet.columns.worked' | translate }}</th>
+              <th scope="col" class="px-4 py-3">{{ 'timesheet.columns.status' | translate }}</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-200">
+            @for (day of current.days; track day.date) {
+              <tr
+                class="day-row"
+                [class.off-day]="!day.isWorkDay"
+                [class.future-day]="day.isFuture"
+                [class.today-row]="day.isToday"
+              >
+                <th scope="row" class="whitespace-nowrap px-4 py-2.5 text-left font-medium text-slate-900">
+                  <time [attr.datetime]="day.date">{{ dayLabel(day) }}</time>
+                  <span class="ml-1.5 font-normal text-slate-500">{{ 'schedule.daysShort.' + day.weekday | translate }}</span>
+                </th>
+                @for (type of punchTypes; track type) {
+                  <td class="px-4 py-2.5 font-mono tabular-nums text-slate-700">
+                    @if (punchTime(day, type); as time) {
+                      <time [attr.datetime]="punchedAt(day, type)">{{ time }}</time>
+                    } @else {
+                      <span class="text-slate-400">—</span>
+                    }
+                  </td>
+                }
+                <td class="whitespace-nowrap px-4 py-2.5 font-mono tabular-nums text-slate-900">{{ worked(day) ?? '—' }}</td>
+                <td class="px-4 py-2.5">
+                  <ng-container *ngTemplateOutlet="badge; context: { $implicit: day }" />
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <ul class="sheet-cards space-y-3 lg:hidden">
+        @for (day of current.days; track day.date) {
+          <li class="day-card card p-4 sm:p-5" [class.off-day]="!day.isWorkDay" [class.future-day]="day.isFuture" [class.today-row]="day.isToday">
+            <div class="flex items-center justify-between gap-3">
+              <p class="font-medium text-slate-900">
+                <time [attr.datetime]="day.date">{{ dayLabel(day) }}</time>
+                <span class="ml-1.5 font-normal text-slate-500">{{ 'schedule.daysShort.' + day.weekday | translate }}</span>
+              </p>
+              <ng-container *ngTemplateOutlet="badge; context: { $implicit: day }" />
+            </div>
+            <dl class="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-sm sm:grid-cols-5">
+              @for (type of punchTypes; track type) {
+                <div>
+                  <dt class="text-xs text-slate-500">{{ columnKeys[type] | translate }}</dt>
+                  <dd class="font-mono tabular-nums text-slate-800">{{ punchTime(day, type) ?? '—' }}</dd>
+                </div>
+              }
+              <div>
+                <dt class="text-xs text-slate-500">{{ 'timesheet.columns.worked' | translate }}</dt>
+                <dd class="font-mono font-semibold tabular-nums text-slate-900">{{ worked(day) ?? '—' }}</dd>
+              </div>
+            </dl>
+          </li>
+        }
+      </ul>
+    </div>
+  }
+</div>
+
+<ng-template #badge let-day>
+  @switch (statusOf(day)) {
+    @case ('incomplete') {
+      <span class="status-badge ring-1 ring-inset bg-amber-50 text-amber-800 ring-amber-300">{{ 'timesheet.status.incomplete' | translate }}</span>
+    }
+    @case ('today') {
+      <span class="status-badge ring-1 ring-inset bg-indigo-50 text-indigo-700 ring-indigo-300">{{ 'timesheet.status.today' | translate }}</span>
+    }
+    @case ('noRecords') {
+      <span class="status-badge ring-1 ring-inset bg-slate-100 text-slate-600 ring-slate-300">{{ 'timesheet.status.noRecords' | translate }}</span>
+    }
+  }
+</ng-template>

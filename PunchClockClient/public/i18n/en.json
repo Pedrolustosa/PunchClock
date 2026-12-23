@@ -11,6 +11,7 @@
   "nav": {
     "dashboard": "Dashboard",
     "punch": "Clock in",
+    "timesheet": "Timesheet",
     "employees": "Employees",
     "schedules": "Schedules",
     "profile": "Profile",
@@ -98,6 +99,38 @@
     "loading": "Loading your punches...",
     "loadError": "Could not load your punches.",
     "retry": "Try again"
+  },
+  "timesheet": {
+    "title": "Monthly timesheet",
+    "subtitle": "Records for each day of the month",
+    "employee": "Employee",
+    "month": "Month",
+    "previousMonth": "Previous month",
+    "nextMonth": "Next month",
+    "print": "Print",
+    "summary": {
+      "worked": "Total worked",
+      "daysWithRecords": "Days with records",
+      "incompleteDays": "Incomplete days"
+    },
+    "columns": {
+      "date": "Date",
+      "entry": "Entry",
+      "lunchStart": "Lunch out",
+      "lunchEnd": "Lunch back",
+      "exit": "Exit",
+      "worked": "Worked",
+      "status": "Status"
+    },
+    "status": {
+      "incomplete": "Incomplete",
+      "noRecords": "No records",
+      "today": "Today"
+    },
+    "loading": "Loading timesheet...",
+    "loadError": "Could not load the timesheet.",
+    "retry": "Try again",
+    "printTitle": "Timesheet for {{name}}, {{month}}"
   },
   "employees": {
     "title": "Employees",

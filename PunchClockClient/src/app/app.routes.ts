@@ -35,6 +35,13 @@ export const routes: Routes = [
           import('./features/punch/punch/punch.component').then((m) => m.PunchComponent),
       },
       {
+        path: 'timesheet',
+        loadComponent: () =>
+          import('./features/timesheet/timesheet-page/timesheet-page.component').then(
+            (m) => m.TimesheetPageComponent,
+          ),
+      },
+      {
         path: 'employees',
         canActivate: [roleGuard],
         data: { roles: ['Admin'] },

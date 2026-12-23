@@ -11,6 +11,7 @@
   "nav": {
     "dashboard": "Painel",
     "punch": "Bater ponto",
+    "timesheet": "Espelho de ponto",
     "employees": "Funcionários",
     "schedules": "Jornadas",
     "profile": "Perfil",
@@ -98,6 +99,38 @@
     "loading": "Carregando suas batidas...",
     "loadError": "Não foi possível carregar suas batidas.",
     "retry": "Tentar novamente"
+  },
+  "timesheet": {
+    "title": "Espelho de ponto",
+    "subtitle": "Registros de cada dia do mês",
+    "employee": "Funcionário",
+    "month": "Mês",
+    "previousMonth": "Mês anterior",
+    "nextMonth": "Próximo mês",
+    "print": "Imprimir",
+    "summary": {
+      "worked": "Total trabalhado",
+      "daysWithRecords": "Dias com registro",
+      "incompleteDays": "Dias incompletos"
+    },
+    "columns": {
+      "date": "Data",
+      "entry": "Entrada",
+      "lunchStart": "Saída almoço",
+      "lunchEnd": "Retorno",
+      "exit": "Saída",
+      "worked": "Trabalhado",
+      "status": "Situação"
+    },
+    "status": {
+      "incomplete": "Incompleto",
+      "noRecords": "Sem registros",
+      "today": "Hoje"
+    },
+    "loading": "Carregando espelho de ponto...",
+    "loadError": "Não foi possível carregar o espelho de ponto.",
+    "retry": "Tentar novamente",
+    "printTitle": "Espelho de ponto de {{name}} em {{month}}"
   },
   "employees": {
     "title": "Funcionários",
