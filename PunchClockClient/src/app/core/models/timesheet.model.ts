@@ -1,3 +1,4 @@
+import { DayAbsence } from './absence.model';
 import { Punch } from './punch.model';
 import { Weekday } from './schedule.model';
 
@@ -16,6 +17,8 @@ export interface TimesheetDay {
   lateSeconds: number;
   earlyLeaveSeconds: number;
   countsForBalance: boolean;
+  absence: DayAbsence | null;
+  isUnjustifiedAbsence: boolean;
 }
 
 export interface TimesheetTotals {
@@ -29,6 +32,8 @@ export interface TimesheetTotals {
   lateSeconds: number;
   earlyLeaveSeconds: number;
   countedDays: number;
+  absenceDays: number;
+  unjustifiedAbsenceDays: number;
 }
 
 export interface Timesheet {

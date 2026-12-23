@@ -2,6 +2,7 @@ from uuid import UUID
 
 from punch_clock.modules.punches.application.mappers import to_punch_dto
 from punch_clock.modules.schedules.application.work_schedule import Weekday, WorkSchedule
+from punch_clock.modules.timesheets.application.dtos.day_absence_dto import DayAbsenceDto
 from punch_clock.modules.timesheets.application.dtos.timesheet_day_dto import TimesheetDayDto
 from punch_clock.modules.timesheets.application.dtos.timesheet_totals_dto import (
     TimesheetTotalsDto,
@@ -43,6 +44,8 @@ def to_timesheet_day_dto(day: TimesheetDay) -> TimesheetDayDto:
         late_seconds=day.calculation.late_seconds,
         early_leave_seconds=day.calculation.early_leave_seconds,
         counts_for_balance=day.calculation.counts_for_balance,
+        absence=DayAbsenceDto(id=day.absence.id, kind=day.absence.kind) if day.absence else None,
+        is_unjustified_absence=day.calculation.is_unjustified_absence,
     )
 
 
@@ -58,6 +61,8 @@ def to_timesheet_totals_dto(timesheet: Timesheet) -> TimesheetTotalsDto:
         late_seconds=timesheet.balance.late_seconds,
         early_leave_seconds=timesheet.balance.early_leave_seconds,
         counted_days=timesheet.balance.counted_days,
+        absence_days=timesheet.absence_days,
+        unjustified_absence_days=timesheet.unjustified_absence_days,
     )
 
 

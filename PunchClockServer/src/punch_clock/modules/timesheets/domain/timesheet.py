@@ -14,3 +14,5 @@ class Timesheet:
     days_with_records: int
     incomplete_days: int
     balance: BalanceTotals
+    absence_days: int = 0
+    unjustified_absence_days: int = 0

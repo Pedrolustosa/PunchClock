@@ -12,3 +12,5 @@ class TimesheetTotalsDto(CamelModel):
     late_seconds: int
     early_leave_seconds: int
     counted_days: int
+    absence_days: int = 0
+    unjustified_absence_days: int = 0

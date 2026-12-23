@@ -97,7 +97,17 @@
           <span class="text-sm font-medium text-slate-500">{{ 'timesheet.summary.late' | translate }}</span>
           <span class="summary-value text-slate-900">{{ totalLate() }}</span>
         </div>
+        <div class="card summary-card unjustified-card">
+          <span class="text-sm font-medium text-slate-500">{{ 'timesheet.summary.unjustifiedAbsences' | translate }}</span>
+          <span class="summary-value" [class.text-red-700]="current.totals.unjustifiedAbsenceDays > 0" [class.text-slate-900]="current.totals.unjustifiedAbsenceDays === 0">
+            {{ current.totals.unjustifiedAbsenceDays }}
+          </span>
+        </div>
       </div>
+
+      @if (current.totals.absenceDays > 0) {
+        <p class="absence-days -mt-3 mb-6 text-sm text-slate-500">{{ 'timesheet.absenceDays' | translate: { count: current.totals.absenceDays } }}</p>
+      }
 
       <div class="sheet-table hidden overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm lg:block">
         <table class="w-full text-left text-sm">
@@ -121,6 +131,8 @@
                 [class.off-day]="!day.isWorkDay"
                 [class.future-day]="day.isFuture"
                 [class.today-row]="day.isToday"
+                [class.excused-day]="isExcused(day)"
+                [class.absence-day]="day.isUnjustifiedAbsence"
               >
                 <th scope="row" class="whitespace-nowrap px-3 py-2.5 text-left font-medium text-slate-900">
                   <time [attr.datetime]="day.date">{{ dayLabel(day) }}</time>
@@ -159,7 +171,7 @@
 
       <ul class="sheet-cards space-y-3 lg:hidden">
         @for (day of current.days; track day.date) {
-          <li class="day-card card p-4 sm:p-5" [class.off-day]="!day.isWorkDay" [class.future-day]="day.isFuture" [class.today-row]="day.isToday">
+          <li class="day-card card p-4 sm:p-5" [class.off-day]="!day.isWorkDay" [class.future-day]="day.isFuture" [class.today-row]="day.isToday" [class.excused-day]="isExcused(day)" [class.absence-day]="day.isUnjustifiedAbsence">
             <div class="flex items-center justify-between gap-3">
               <p class="font-medium text-slate-900">
                 <time [attr.datetime]="day.date">{{ dayLabel(day) }}</time>
@@ -236,9 +248,22 @@
     @case ('today') {
       <span class="status-badge ring-1 ring-inset bg-indigo-50 text-indigo-700 ring-indigo-300">{{ 'timesheet.status.today' | translate }}</span>
     }
+    @case ('unjustifiedAbsence') {
+      <span class="status-badge unjustified-badge ring-1 ring-inset bg-red-600 text-white ring-red-700">{{ 'timesheet.status.unjustifiedAbsence' | translate }}</span>
+    }
     @case ('noRecords') {
       <span class="status-badge ring-1 ring-inset bg-slate-100 text-slate-600 ring-slate-300">{{ 'timesheet.status.noRecords' | translate }}</span>
     }
+  }
+  @if (day.absence; as absence) {
+    <span class="status-badge absence-badge ring-1 ring-inset" [class]="absenceClass(day)">{{ 'absences.kind.' + absence.kind | translate }}</span>
+  }
+  @if (canRegisterAbsence(day)) {
+    <a
+      routerLink="/absences/new"
+      [queryParams]="{ userId: timesheet()?.userId }"
+      class="register-absence-link ml-2 whitespace-nowrap text-xs font-medium print:hidden"
+    >{{ 'timesheet.registerAbsence' | translate }}</a>
   }
   @if (canAdjust(day)) {
     <a

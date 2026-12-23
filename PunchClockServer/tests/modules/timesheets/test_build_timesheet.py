@@ -98,6 +98,24 @@ def test_past_day_without_punches_is_empty_and_not_incomplete() -> None:
     assert day.worked == timedelta()
     assert day.is_incomplete is False
     assert day.is_future is False
+    assert day.calculation.counts_for_balance is False
+    assert day.calculation.is_unjustified_absence is False
+
+
+def test_past_workday_without_punches_after_first_punch_is_an_absence() -> None:
+    timesheet = build_timesheet(
+        DECEMBER,
+        TODAY,
+        NOW,
+        to_workday_rules(SCHEDULE),
+        {},
+        RECIFE.key,
+        first_punch_date=date(2026, 12, 1),
+    )
+
+    assert day_of(timesheet, 16).calculation.is_unjustified_absence is True
+    assert day_of(timesheet, 16).calculation.counts_for_balance is True
+    assert day_of(timesheet, 16).is_incomplete is False
 
 
 def test_today_without_exit_uses_now_and_is_not_incomplete() -> None:

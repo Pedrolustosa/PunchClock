@@ -1,0 +1,90 @@
+<div class="mx-auto max-w-3xl">
+  <a routerLink="/absences" class="mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-indigo-600 hover:text-indigo-500">
+    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M15 18l-6-6 6-6" />
+    </svg>
+    {{ 'absences.title' | translate }}
+  </a>
+
+  <h1 class="mb-6 text-2xl font-semibold text-slate-900">{{ 'absences.form.title' | translate }}</h1>
+
+  <form [formGroup]="form" (ngSubmit)="submit()" novalidate class="card space-y-6">
+    @if (saveError(); as message) {
+      <div class="alert alert-error save-error" role="alert">{{ message }}</div>
+    }
+
+    <div>
+      <label class="field-label" for="absenceEmployee">{{ 'absences.form.employee' | translate }}</label>
+      <select id="absenceEmployee" class="field-input" formControlName="userId" [attr.aria-busy]="loadingEmployees()">
+        <option value="" disabled>{{ loadingEmployees() ? '…' : '—' }}</option>
+        @for (employee of employees(); track employee.id) {
+          <option [value]="employee.id">{{ employee.fullName }} ({{ employee.email }})</option>
+        }
+      </select>
+      @if (employeesError(); as message) {
+        <div class="mt-2 flex items-center gap-3">
+          <p class="field-error" role="alert">{{ message }}</p>
+          <button type="button" class="btn-secondary px-3 py-1.5" (click)="loadEmployees()">{{ 'employees.retry' | translate }}</button>
+        </div>
+      }
+      @if (errorOf('userId'); as error) {
+        <p class="field-error">{{ error.key | translate: error.params }}</p>
+      }
+    </div>
+
+    <div>
+      <label class="field-label" for="absenceKindInput">{{ 'absences.form.kind' | translate }}</label>
+      <select id="absenceKindInput" class="field-input sm:w-72" formControlName="kind">
+        @for (kind of kinds; track kind) {
+          <option [value]="kind">{{ 'absences.kind.' + kind | translate }}</option>
+        }
+      </select>
+      <p class="kind-hint mt-1.5 text-sm text-slate-500">{{ 'absences.kindHint.' + kind() | translate }}</p>
+    </div>
+
+    <div class="grid gap-5 sm:grid-cols-2">
+      <div>
+        <label class="field-label" for="absenceStart">{{ 'absences.form.startDate' | translate }}</label>
+        <input id="absenceStart" type="date" class="field-input" formControlName="startDate" />
+        @if (errorOf('startDate'); as error) {
+          <p class="field-error">{{ error.key | translate: error.params }}</p>
+        }
+      </div>
+      <div>
+        <label class="field-label" for="absenceEnd">{{ 'absences.form.endDate' | translate }}</label>
+        <input id="absenceEnd" type="date" class="field-input" formControlName="endDate" [min]="startDate()" />
+        @if (errorOf('endDate'); as error) {
+          <p class="field-error">{{ error.key | translate: error.params }}</p>
+        }
+      </div>
+      <div class="sm:col-span-2">
+        @if (totalDays(); as count) {
+          <p class="total-days text-sm font-medium" [class.text-slate-700]="!tooLong()" [class.text-red-600]="tooLong()" aria-live="polite">
+            {{ 'absences.form.totalDays' | translate: { count } }}
+          </p>
+        }
+        @if (tooLong()) {
+          <p class="too-long field-error" role="alert">{{ 'absences.form.tooLong' | translate }}</p>
+        }
+      </div>
+    </div>
+
+    <div>
+      <div class="flex items-baseline justify-between gap-3">
+        <label class="field-label" for="absenceNote">{{ 'absences.form.note' | translate }}</label>
+        <span class="note-counter text-xs tabular-nums" [class.text-red-600]="noteCount() > maxNoteLength" [class.text-slate-500]="noteCount() <= maxNoteLength" aria-live="polite">{{ noteCount() }}/{{ maxNoteLength }}</span>
+      </div>
+      <textarea id="absenceNote" rows="3" class="field-input" formControlName="note"></textarea>
+      @if (errorOf('note'); as error) {
+        <p class="field-error">{{ error.key | translate: error.params }}</p>
+      }
+    </div>
+
+    <div class="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+      <a routerLink="/absences" class="btn-secondary">{{ 'common.cancel' | translate }}</a>
+      <button type="submit" class="save-absence btn-primary sm:w-auto" [disabled]="saving()">
+        {{ (saving() ? 'absences.form.saving' : 'absences.form.save') | translate }}
+      </button>
+    </div>
+  </form>
+</div>

@@ -4,6 +4,8 @@ from datetime import UTC, date, datetime, timedelta
 from typing import Any, Protocol
 from uuid import UUID, uuid4
 
+from punch_clock.modules.absences.domain.absence import Absence
+from punch_clock.modules.absences.domain.absence_kind import AbsenceKind
 from punch_clock.modules.adjustments.domain.adjustment_kind import AdjustmentKind
 from punch_clock.modules.adjustments.domain.adjustment_request import AdjustmentRequest
 from punch_clock.modules.adjustments.domain.adjustment_status import AdjustmentStatus
@@ -395,6 +397,80 @@ class InMemoryAdjustmentRepository:
             if request.user_id == user_id and (status is None or request.status == status)
         ]
         matching.sort(key=lambda request: (request.created_at, str(request.id)), reverse=True)
+        start = (page - 1) * page_size
+        return matching[start : start + page_size], len(matching)
+
+
+class InMemoryAbsenceRepository:
+    def __init__(
+        self,
+        absences: list[Absence] | None = None,
+        users: InMemoryUserRepository | None = None,
+    ) -> None:
+        self.absences: dict[UUID, Absence] = {absence.id: absence for absence in absences or []}
+        self.users = users or InMemoryUserRepository()
+        self.overlap_queries: list[tuple[UUID, date, date]] = []
+
+    async def add(self, absence: Absence) -> None:
+        self.absences[absence.id] = absence
+
+    async def get_by_id(self, absence_id: UUID) -> Absence | None:
+        return self.absences.get(absence_id)
+
+    async def delete(self, absence: Absence) -> None:
+        self.absences.pop(absence.id, None)
+
+    def _overlapping(self, user_id: UUID, start: date, end: date) -> list[Absence]:
+        return [
+            absence
+            for absence in self.absences.values()
+            if absence.user_id == user_id
+            and absence.start_date <= end
+            and absence.end_date >= start
+        ]
+
+    async def exists_overlap(self, user_id: UUID, start: date, end: date) -> bool:
+        return bool(self._overlapping(user_id, start, end))
+
+    async def list_overlapping(self, user_id: UUID, start: date, end: date) -> list[Absence]:
+        self.overlap_queries.append((user_id, start, end))
+        return sorted(
+            self._overlapping(user_id, start, end), key=lambda absence: absence.start_date
+        )
+
+    async def search(
+        self,
+        user_id: UUID | None,
+        kind: AbsenceKind | None,
+        date_from: date | None,
+        date_to: date | None,
+        search: str | None,
+        page: int,
+        page_size: int,
+    ) -> tuple[list[Absence], int]:
+        term = (search or "").casefold()
+
+        def matches(absence: Absence) -> bool:
+            if user_id is not None and absence.user_id != user_id:
+                return False
+            if kind is not None and absence.kind != kind:
+                return False
+            if date_from is not None and absence.end_date < date_from:
+                return False
+            if date_to is not None and absence.start_date > date_to:
+                return False
+            if term:
+                owner = self.users.users.get(absence.user_id)
+                return owner is not None and (
+                    term in owner.full_name.casefold() or term in owner.email.casefold()
+                )
+            return True
+
+        matching = sorted(
+            (absence for absence in self.absences.values() if matches(absence)),
+            key=lambda absence: (absence.start_date, absence.created_at),
+            reverse=True,
+        )
         start = (page - 1) * page_size
         return matching[start : start + page_size], len(matching)
 

@@ -3,6 +3,7 @@ from sqlalchemy import create_engine, pool
 
 from punch_clock.core.config import get_settings
 from punch_clock.core.database import Base, UtcDateTime
+from punch_clock.modules.absences.infrastructure import models as absences_models
 from punch_clock.modules.adjustments.infrastructure import models as adjustments_models
 from punch_clock.modules.auth.infrastructure import models as auth_models
 from punch_clock.modules.hour_bank.infrastructure import models as hour_bank_models
@@ -12,6 +13,7 @@ from punch_clock.modules.schedules.infrastructure import models as schedules_mod
 from punch_clock.modules.users.infrastructure import models as users_models
 
 MODEL_MODULES = (
+    absences_models,
     adjustments_models,
     auth_models,
     hour_bank_models,
