@@ -124,6 +124,7 @@ class FakeSessionRevoker:
 class InMemoryPunchRepository:
     def __init__(self, punches: list[Punch] | None = None) -> None:
         self.punches: dict[UUID, Punch] = {punch.id: punch for punch in punches or []}
+        self.period_queries: list[tuple[UUID, date, date]] = []
 
     async def add(self, punch: Punch) -> None:
         if any(
@@ -140,6 +141,17 @@ class InMemoryPunchRepository:
             punch
             for punch in self.punches.values()
             if punch.user_id == user_id and punch.work_date == work_date
+        ]
+        return sorted(matching, key=lambda punch: punch.punched_at)
+
+    async def list_by_user_and_period(
+        self, user_id: UUID, start_date: date, end_date: date
+    ) -> list[Punch]:
+        self.period_queries.append((user_id, start_date, end_date))
+        matching = [
+            punch
+            for punch in self.punches.values()
+            if punch.user_id == user_id and start_date <= punch.work_date <= end_date
         ]
         return sorted(matching, key=lambda punch: punch.punched_at)
 

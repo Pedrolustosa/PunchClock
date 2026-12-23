@@ -1,0 +1,251 @@
+import { NgTemplateOutlet } from '@angular/common';
+import { Component, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router } from '@angular/router';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { Observable, Subject, catchError, map, of, switchMap } from 'rxjs';
+import { PUNCH_TYPES, PunchType } from '../../../core/models/punch.model';
+import { Timesheet, TimesheetDay } from '../../../core/models/timesheet.model';
+import { AuthService } from '../../../core/services/auth.service';
+import { LanguageCode, LanguageService } from '../../../core/services/language.service';
+import { resolveHttpErrorMessage } from '../../../core/utils/http-error';
+import { formatMinutes } from '../../../core/utils/minutes';
+import { ScheduleService } from '../../schedules/schedule.service';
+import { TimesheetService } from '../timesheet.service';
+
+const LOCALES: Record<LanguageCode, string> = {
+  pt: 'pt-BR',
+  en: 'en-US',
+};
+
+const COLUMN_KEYS: Record<PunchType, string> = {
+  Entry: 'timesheet.columns.entry',
+  LunchStart: 'timesheet.columns.lunchStart',
+  LunchEnd: 'timesheet.columns.lunchEnd',
+  Exit: 'timesheet.columns.exit',
+};
+
+const MONTH_PATTERN = /^\d{4}-(0[1-9]|1[0-2])$/;
+
+type DayStatusBadge = 'incomplete' | 'noRecords' | 'today' | null;
+
+interface TimesheetRequest {
+  month: string | null;
+  userId: string | null;
+}
+
+interface EmployeeOption {
+  id: string;
+  label: string;
+}
+
+type LoadResult = { timesheet: Timesheet } | { error: unknown };
+
+function monthOf(date: Date, timeZone?: string): string {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    year: 'numeric',
+    month: '2-digit',
+    timeZone,
+  }).formatToParts(date);
+  const year = parts.find((part) => part.type === 'year')?.value ?? '';
+  const month = parts.find((part) => part.type === 'month')?.value ?? '';
+  return `${year}-${month}`;
+}
+
+function shiftMonth(month: string, delta: number): string {
+  const [year, monthNumber] = month.split('-').map(Number);
+  const shifted = new Date(Date.UTC(year, monthNumber - 1 + delta, 1));
+  return `${shifted.getUTCFullYear()}-${String(shifted.getUTCMonth() + 1).padStart(2, '0')}`;
+}
+
+@Component({
+  selector: 'app-timesheet-page',
+  imports: [NgTemplateOutlet, TranslatePipe],
+  templateUrl: './timesheet-page.component.html',
+  styleUrl: './timesheet-page.component.scss',
+})
+export class TimesheetPageComponent {
+  private readonly timesheetService = inject(TimesheetService);
+  private readonly scheduleService = inject(ScheduleService);
+  private readonly authService = inject(AuthService);
+  private readonly languageService = inject(LanguageService);
+  private readonly translate = inject(TranslateService);
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+  private readonly requests = new Subject<TimesheetRequest>();
+
+  protected readonly punchTypes = PUNCH_TYPES;
+  protected readonly columnKeys = COLUMN_KEYS;
+  protected readonly timesheet = signal<Timesheet | null>(null);
+  protected readonly loading = signal(true);
+  protected readonly loadError = signal<string | null>(null);
+  protected readonly request = signal<TimesheetRequest>({ month: null, userId: null });
+  protected readonly employees = signal<EmployeeOption[]>([]);
+
+  private readonly timeZone = signal<string | undefined>(undefined);
+
+  protected readonly currentUserId = computed(() => this.authService.currentUser()?.id ?? '');
+  protected readonly isAdmin = computed(
+    () => this.authService.currentUser()?.roles.includes('Admin') ?? false,
+  );
+  protected readonly currentMonth = computed(() => monthOf(new Date(), this.timeZone()));
+  protected readonly selectedMonth = computed(() => this.request().month ?? this.currentMonth());
+  protected readonly selectedUserId = computed(
+    () => this.request().userId ?? this.currentUserId(),
+  );
+  protected readonly canGoNext = computed(() => this.selectedMonth() < this.currentMonth());
+
+  protected readonly employeeOptions = computed<EmployeeOption[]>(() => {
+    const options = this.employees();
+    const timesheet = this.timesheet();
+    if (!timesheet || options.some((option) => option.id === timesheet.userId)) {
+      return options;
+    }
+    return [...options, { id: timesheet.userId, label: timesheet.fullName }];
+  });
+
+  private readonly locale = computed(() => LOCALES[this.languageService.currentLanguage()]);
+  private readonly timeFormatter = computed(
+    () => new Intl.DateTimeFormat(this.locale(), { hour: '2-digit', minute: '2-digit' }),
+  );
+  private readonly dayFormatter = computed(
+    () =>
+      new Intl.DateTimeFormat(this.locale(), { day: '2-digit', month: '2-digit', timeZone: 'UTC' }),
+  );
+  private readonly monthFormatter = computed(
+    () =>
+      new Intl.DateTimeFormat(this.locale(), { month: 'long', year: 'numeric', timeZone: 'UTC' }),
+  );
+
+  protected readonly monthLabel = computed(() => {
+    const month = this.timesheet()?.month ?? this.selectedMonth();
+    if (!MONTH_PATTERN.test(month)) {
+      return month;
+    }
+    const [year, monthNumber] = month.split('-').map(Number);
+    return this.monthFormatter().format(new Date(Date.UTC(year, monthNumber - 1, 1)));
+  });
+
+  protected readonly totalWorked = computed(() =>
+    formatMinutes((this.timesheet()?.totals.workedSeconds ?? 0) / 60),
+  );
+
+  constructor() {
+    this.requests
+      .pipe(
+        switchMap((request) =>
+          this.load(request).pipe(
+            map((timesheet): LoadResult => ({ timesheet })),
+            catchError((error: unknown) => of<LoadResult>({ error })),
+          ),
+        ),
+        takeUntilDestroyed(),
+      )
+      .subscribe((result) => this.applyResult(result));
+
+    this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((query) => {
+      this.request.set({
+        month: query.get('month') || null,
+        userId: this.isAdmin() ? query.get('userId') || null : null,
+      });
+      this.reload();
+    });
+
+    if (this.isAdmin()) {
+      this.scheduleService
+        .loadAll()
+        .pipe(takeUntilDestroyed())
+        .subscribe({
+          next: (items) =>
+            this.employees.set(
+              items.map(({ user }) => ({ id: user.id, label: `${user.fullName} — ${user.email}` })),
+            ),
+          error: () => this.employees.set([]),
+        });
+    }
+  }
+
+  protected reload(): void {
+    this.loading.set(true);
+    this.loadError.set(null);
+    this.requests.next(this.request());
+  }
+
+  protected goToMonth(month: string): void {
+    if (MONTH_PATTERN.test(month) && month <= this.currentMonth()) {
+      this.navigate({ month });
+    }
+  }
+
+  protected shiftMonth(delta: number): void {
+    this.goToMonth(shiftMonth(this.selectedMonth(), delta));
+  }
+
+  protected onMonthInput(event: Event): void {
+    this.goToMonth((event.target as HTMLInputElement).value);
+  }
+
+  protected onEmployeeChange(event: Event): void {
+    const userId = (event.target as HTMLSelectElement).value;
+    this.navigate({ userId: userId === this.currentUserId() ? null : userId });
+  }
+
+  protected print(): void {
+    window.print();
+  }
+
+  protected punchTime(day: TimesheetDay, type: PunchType): string | null {
+    const punch = day.punches.find((item) => item.type === type);
+    return punch ? this.timeFormatter().format(new Date(punch.punchedAt)) : null;
+  }
+
+  protected punchedAt(day: TimesheetDay, type: PunchType): string | null {
+    return day.punches.find((item) => item.type === type)?.punchedAt ?? null;
+  }
+
+  protected dayLabel(day: TimesheetDay): string {
+    return this.dayFormatter().format(new Date(day.date));
+  }
+
+  protected worked(day: TimesheetDay): string | null {
+    return day.punches.length > 0 ? formatMinutes(day.workedSeconds / 60) : null;
+  }
+
+  protected statusOf(day: TimesheetDay): DayStatusBadge {
+    if (day.isIncomplete) {
+      return 'incomplete';
+    }
+    if (day.isToday) {
+      return 'today';
+    }
+    if (!day.isFuture && day.isWorkDay && day.punches.length === 0) {
+      return 'noRecords';
+    }
+    return null;
+  }
+
+  private load(request: TimesheetRequest): Observable<Timesheet> {
+    return request.userId && request.userId !== this.currentUserId()
+      ? this.timesheetService.loadEmployee(request.userId, request.month)
+      : this.timesheetService.loadMine(request.month);
+  }
+
+  private navigate(changes: Partial<TimesheetRequest>): void {
+    const next = { ...this.request(), ...changes };
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { month: next.month, userId: next.userId },
+    });
+  }
+
+  private applyResult(result: LoadResult): void {
+    this.loading.set(false);
+    if ('error' in result) {
+      this.timesheet.set(null);
+      this.loadError.set(resolveHttpErrorMessage(result.error, this.translate));
+      return;
+    }
+    this.timeZone.set(result.timesheet.timeZone);
+    this.timesheet.set(result.timesheet);
+  }
+}

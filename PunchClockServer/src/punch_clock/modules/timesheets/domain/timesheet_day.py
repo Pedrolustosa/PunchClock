@@ -1,0 +1,18 @@
+from dataclasses import dataclass
+from datetime import date, timedelta
+
+from punch_clock.modules.punches.application.day_summary import Punch
+from punch_clock.modules.schedules.application.work_schedule import Weekday
+
+
+@dataclass(frozen=True, slots=True)
+class TimesheetDay:
+    day: date
+    weekday: Weekday
+    is_work_day: bool
+    is_today: bool
+    is_future: bool
+    punches: tuple[Punch, ...]
+    worked: timedelta
+    lunch: timedelta
+    is_incomplete: bool

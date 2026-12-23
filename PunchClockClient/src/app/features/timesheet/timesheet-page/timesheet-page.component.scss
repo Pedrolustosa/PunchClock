@@ -1,0 +1,127 @@
+:host {
+  display: block;
+}
+
+.print-title::first-letter {
+  text-transform: uppercase;
+}
+
+.summary-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.summary-value {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 1.875rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+  border-radius: 9999px;
+  padding: 0.125rem 0.625rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.off-day {
+  background-color: #f8fafc;
+}
+
+.today-row {
+  background-color: #eef2ff;
+}
+
+.future-day {
+  opacity: 0.5;
+}
+
+@media print {
+  :host {
+    color: #000;
+    background: #fff;
+  }
+
+  .timesheet {
+    max-width: none;
+  }
+
+  .toolbar,
+  .screen-only,
+  .sheet-cards {
+    display: none !important;
+  }
+
+  .sheet-table {
+    display: block !important;
+    overflow: visible;
+    border-color: #000;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .summary {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .summary-card {
+    border-color: #000;
+    box-shadow: none;
+    padding: 0.75rem;
+  }
+
+  .summary-value {
+    font-size: 1.25rem;
+  }
+
+  h1,
+  .print-title,
+  .summary-value,
+  .summary-card span,
+  table,
+  th,
+  td,
+  span {
+    color: #000 !important;
+  }
+
+  thead {
+    background: #fff;
+  }
+
+  table {
+    font-size: 0.75rem;
+  }
+
+  th,
+  td {
+    padding: 0.25rem 0.5rem !important;
+  }
+
+  tr {
+    break-inside: avoid;
+  }
+
+  .off-day,
+  .today-row {
+    background-color: #f1f5f9;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .future-day {
+    opacity: 0.6;
+  }
+
+  .status-badge {
+    box-shadow: none;
+    border: 1px solid #000;
+    background: #fff;
+  }
+}

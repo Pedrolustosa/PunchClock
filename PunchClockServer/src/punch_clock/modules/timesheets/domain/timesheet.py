@@ -1,0 +1,14 @@
+from dataclasses import dataclass
+from datetime import timedelta
+
+from punch_clock.modules.timesheets.domain.month_period import MonthPeriod
+from punch_clock.modules.timesheets.domain.timesheet_day import TimesheetDay
+
+
+@dataclass(frozen=True, slots=True)
+class Timesheet:
+    period: MonthPeriod
+    days: tuple[TimesheetDay, ...]
+    worked: timedelta
+    days_with_records: int
+    incomplete_days: int

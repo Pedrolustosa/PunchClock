@@ -51,6 +51,13 @@ from punch_clock.modules.schedules.application.ports.schedule_repository import 
 from punch_clock.modules.schedules.infrastructure.schedule_repository import (
     SqlAlchemyScheduleRepository,
 )
+from punch_clock.modules.timesheets.application.handlers.get_employee_timesheet_handler import (
+    GetEmployeeTimesheetHandler,
+)
+from punch_clock.modules.timesheets.application.handlers.get_my_timesheet_handler import (
+    GetMyTimesheetHandler,
+)
+from punch_clock.modules.timesheets.application.timesheet_service import TimesheetService
 from punch_clock.modules.users.application.handlers.assign_role_handler import AssignRoleHandler
 from punch_clock.modules.users.application.handlers.create_employee_handler import (
     CreateEmployeeHandler,
@@ -264,6 +271,19 @@ def get_get_today_punches_handler(
     return GetTodayPunchesHandler(punches, clock, time_zone)
 
 
+def get_timesheet_service(
+    users: UserRepositoryDep,
+    schedules: ScheduleRepositoryDep,
+    punches: PunchRepositoryDep,
+    clock: ClockDep,
+    time_zone: WorkTimeZoneDep,
+) -> TimesheetService:
+    return TimesheetService(users, schedules, punches, clock, time_zone)
+
+
+TimesheetServiceDep = Annotated[TimesheetService, Depends(get_timesheet_service)]
+
+
 def get_get_my_schedule_handler(schedules: ScheduleRepositoryDep) -> GetMyScheduleHandler:
     return GetMyScheduleHandler(schedules)
 
@@ -317,3 +337,19 @@ GetEmployeeScheduleHandlerDep = Annotated[
 ]
 ListSchedulesHandlerDep = Annotated[ListSchedulesHandler, Depends(get_list_schedules_handler)]
 UpsertScheduleHandlerDep = Annotated[UpsertScheduleHandler, Depends(get_upsert_schedule_handler)]
+
+
+def get_get_my_timesheet_handler(timesheets: TimesheetServiceDep) -> GetMyTimesheetHandler:
+    return GetMyTimesheetHandler(timesheets)
+
+
+def get_get_employee_timesheet_handler(
+    timesheets: TimesheetServiceDep,
+) -> GetEmployeeTimesheetHandler:
+    return GetEmployeeTimesheetHandler(timesheets)
+
+
+GetMyTimesheetHandlerDep = Annotated[GetMyTimesheetHandler, Depends(get_get_my_timesheet_handler)]
+GetEmployeeTimesheetHandlerDep = Annotated[
+    GetEmployeeTimesheetHandler, Depends(get_get_employee_timesheet_handler)
+]

@@ -46,3 +46,17 @@ class SqlAlchemyPunchRepository:
             .order_by(PunchModel.punched_at)
         )
         return [to_entity(model) for model in result.scalars()]
+
+    async def list_by_user_and_period(
+        self, user_id: UUID, start_date: date, end_date: date
+    ) -> list[Punch]:
+        result = await self._session.execute(
+            select(PunchModel)
+            .where(
+                PunchModel.user_id == user_id,
+                PunchModel.work_date >= start_date,
+                PunchModel.work_date <= end_date,
+            )
+            .order_by(PunchModel.punched_at)
+        )
+        return [to_entity(model) for model in result.scalars()]
