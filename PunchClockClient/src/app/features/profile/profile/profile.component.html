@@ -69,6 +69,28 @@
         </div>
       </section>
 
+      <section class="space-y-4 border-t border-slate-200 pt-6" aria-live="polite">
+        <h2 class="text-base font-semibold text-slate-900">{{ 'profile.schedule.title' | translate }}</h2>
+        @if (scheduleLoading()) {
+          <p class="text-sm text-slate-500" role="status">{{ 'schedule.loading' | translate }}</p>
+        } @else if (scheduleError(); as message) {
+          <div class="alert alert-error space-y-3" role="alert">
+            <div>
+              <p class="font-medium">{{ 'profile.schedule.loadError' | translate }}</p>
+              <p class="mt-1">{{ message }}</p>
+            </div>
+            <button type="button" class="btn-secondary" (click)="loadSchedule()">
+              {{ 'profile.retry' | translate }}
+            </button>
+          </div>
+        } @else if (schedule(); as mySchedule) {
+          <app-schedule-summary [schedule]="mySchedule" />
+          @if (mySchedule.isDefault) {
+            <p class="text-xs text-slate-500">{{ 'profile.schedule.defaultHint' | translate }}</p>
+          }
+        }
+      </section>
+
       <section class="space-y-5 border-t border-slate-200 pt-6">
         <div class="flex items-center justify-between gap-3">
           <h2 class="text-base font-semibold text-slate-900">{{ 'profile.security' | translate }}</h2>

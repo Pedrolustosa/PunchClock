@@ -39,6 +39,10 @@ class SqlAlchemyUserRepository:
         model = result.scalar_one_or_none()
         return to_entity(model) if model else None
 
+    async def list_all(self) -> list[User]:
+        result = await self._session.execute(select(UserModel).order_by(UserModel.full_name))
+        return [to_entity(model) for model in result.scalars()]
+
     async def add(self, user: User) -> None:
         model = UserModel(
             id=user.id,

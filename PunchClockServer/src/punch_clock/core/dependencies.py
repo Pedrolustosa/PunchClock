@@ -28,13 +28,29 @@ from punch_clock.modules.punches.application.handlers.get_today_punches_handler 
 from punch_clock.modules.punches.application.handlers.register_punch_handler import (
     RegisterPunchHandler,
 )
-from punch_clock.modules.punches.application.ports.clock import Clock
 from punch_clock.modules.punches.application.ports.punch_repository import PunchRepository
 from punch_clock.modules.punches.infrastructure.punch_repository import SqlAlchemyPunchRepository
-from punch_clock.modules.punches.infrastructure.system_clock import SystemClock
 from punch_clock.modules.roles.application.handlers.list_roles_handler import ListRolesHandler
 from punch_clock.modules.roles.application.ports.role_repository import RoleRepository
 from punch_clock.modules.roles.infrastructure.role_repository import SqlAlchemyRoleRepository
+from punch_clock.modules.schedules.application.handlers.get_employee_schedule_handler import (
+    GetEmployeeScheduleHandler,
+)
+from punch_clock.modules.schedules.application.handlers.get_my_schedule_handler import (
+    GetMyScheduleHandler,
+)
+from punch_clock.modules.schedules.application.handlers.list_schedules_handler import (
+    ListSchedulesHandler,
+)
+from punch_clock.modules.schedules.application.handlers.upsert_schedule_handler import (
+    UpsertScheduleHandler,
+)
+from punch_clock.modules.schedules.application.ports.schedule_repository import (
+    ScheduleRepository,
+)
+from punch_clock.modules.schedules.infrastructure.schedule_repository import (
+    SqlAlchemyScheduleRepository,
+)
 from punch_clock.modules.users.application.handlers.assign_role_handler import AssignRoleHandler
 from punch_clock.modules.users.application.handlers.get_profile_handler import GetProfileHandler
 from punch_clock.modules.users.application.handlers.remove_role_handler import RemoveRoleHandler
@@ -43,6 +59,7 @@ from punch_clock.modules.users.application.handlers.update_profile_handler impor
 )
 from punch_clock.modules.users.application.ports.user_repository import UserRepository
 from punch_clock.modules.users.infrastructure.user_repository import SqlAlchemyUserRepository
+from punch_clock.shared.clock import Clock, SystemClock
 from punch_clock.shared.unit_of_work import UnitOfWork
 
 SettingsDep = Annotated[Settings, Depends(get_settings)]
@@ -77,6 +94,10 @@ def get_punch_repository(session: SessionDep) -> PunchRepository:
     return SqlAlchemyPunchRepository(session)
 
 
+def get_schedule_repository(session: SessionDep) -> ScheduleRepository:
+    return SqlAlchemyScheduleRepository(session)
+
+
 def get_clock() -> Clock:
     return SystemClock()
 
@@ -92,6 +113,7 @@ RefreshTokenRepositoryDep = Annotated[RefreshTokenRepository, Depends(get_refres
 PasswordHasherDep = Annotated[PasswordHasher, Depends(get_password_hasher)]
 TokenServiceDep = Annotated[TokenService, Depends(get_token_service)]
 PunchRepositoryDep = Annotated[PunchRepository, Depends(get_punch_repository)]
+ScheduleRepositoryDep = Annotated[ScheduleRepository, Depends(get_schedule_repository)]
 ClockDep = Annotated[Clock, Depends(get_clock)]
 WorkTimeZoneDep = Annotated[ZoneInfo, Depends(get_work_time_zone)]
 
@@ -180,6 +202,33 @@ def get_get_today_punches_handler(
     return GetTodayPunchesHandler(punches, clock, time_zone)
 
 
+def get_get_my_schedule_handler(schedules: ScheduleRepositoryDep) -> GetMyScheduleHandler:
+    return GetMyScheduleHandler(schedules)
+
+
+def get_get_employee_schedule_handler(
+    users: UserRepositoryDep,
+    schedules: ScheduleRepositoryDep,
+) -> GetEmployeeScheduleHandler:
+    return GetEmployeeScheduleHandler(users, schedules)
+
+
+def get_list_schedules_handler(
+    users: UserRepositoryDep,
+    schedules: ScheduleRepositoryDep,
+) -> ListSchedulesHandler:
+    return ListSchedulesHandler(users, schedules)
+
+
+def get_upsert_schedule_handler(
+    users: UserRepositoryDep,
+    schedules: ScheduleRepositoryDep,
+    clock: ClockDep,
+    unit_of_work: UnitOfWorkDep,
+) -> UpsertScheduleHandler:
+    return UpsertScheduleHandler(users, schedules, clock, unit_of_work)
+
+
 RegisterHandlerDep = Annotated[RegisterHandler, Depends(get_register_handler)]
 LoginHandlerDep = Annotated[LoginHandler, Depends(get_login_handler)]
 RefreshTokenHandlerDep = Annotated[RefreshTokenHandler, Depends(get_refresh_token_handler)]
@@ -193,3 +242,9 @@ RegisterPunchHandlerDep = Annotated[RegisterPunchHandler, Depends(get_register_p
 GetTodayPunchesHandlerDep = Annotated[
     GetTodayPunchesHandler, Depends(get_get_today_punches_handler)
 ]
+GetMyScheduleHandlerDep = Annotated[GetMyScheduleHandler, Depends(get_get_my_schedule_handler)]
+GetEmployeeScheduleHandlerDep = Annotated[
+    GetEmployeeScheduleHandler, Depends(get_get_employee_schedule_handler)
+]
+ListSchedulesHandlerDep = Annotated[ListSchedulesHandler, Depends(get_list_schedules_handler)]
+UpsertScheduleHandlerDep = Annotated[UpsertScheduleHandler, Depends(get_upsert_schedule_handler)]

@@ -11,6 +11,7 @@ from punch_clock.core.initializer import initialize_database
 from punch_clock.modules.auth.api.router import router as auth_router
 from punch_clock.modules.punches.api.router import router as punches_router
 from punch_clock.modules.roles.api.router import router as roles_router
+from punch_clock.modules.schedules.api.router import router as schedules_router
 from punch_clock.modules.users.api.router import router as users_router
 
 
@@ -41,6 +42,7 @@ def create_app() -> FastAPI:
     app.include_router(users_router)
     app.include_router(roles_router)
     app.include_router(punches_router)
+    app.include_router(schedules_router)
     return app
 
 

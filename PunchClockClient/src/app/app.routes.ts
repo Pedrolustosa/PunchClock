@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './core/guards/auth.guard';
 import { guestGuard } from './core/guards/guest.guard';
+import { roleGuard } from './core/guards/role.guard';
 
 export const routes: Routes = [
   {
@@ -32,6 +33,24 @@ export const routes: Routes = [
         path: 'punch',
         loadComponent: () =>
           import('./features/punch/punch/punch.component').then((m) => m.PunchComponent),
+      },
+      {
+        path: 'schedules',
+        canActivate: [roleGuard],
+        data: { roles: ['Admin'] },
+        loadComponent: () =>
+          import('./features/schedules/schedule-list/schedule-list.component').then(
+            (m) => m.ScheduleListComponent,
+          ),
+      },
+      {
+        path: 'schedules/:userId',
+        canActivate: [roleGuard],
+        data: { roles: ['Admin'] },
+        loadComponent: () =>
+          import('./features/schedules/schedule-edit/schedule-edit.component').then(
+            (m) => m.ScheduleEditComponent,
+          ),
       },
       {
         path: 'profile',

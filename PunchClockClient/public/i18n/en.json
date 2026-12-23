@@ -11,6 +11,7 @@
   "nav": {
     "dashboard": "Dashboard",
     "punch": "Clock in",
+    "schedules": "Schedules",
     "profile": "Profile",
     "openMenu": "Open menu",
     "closeMenu": "Close menu",
@@ -93,6 +94,59 @@
     "loadError": "Could not load your punches.",
     "retry": "Try again"
   },
+  "schedule": {
+    "title": "Work schedules",
+    "subtitle": "Set each employee's expected working hours",
+    "employee": "Employee",
+    "schedule": "Schedule",
+    "edit": "Edit",
+    "default": "Default",
+    "empty": "No employees found.",
+    "loading": "Loading schedules...",
+    "loadError": "Could not load the schedules.",
+    "retry": "Try again",
+    "summary": {
+      "time": "Hours",
+      "timeValue": "{{start}} to {{end}}",
+      "lunch": "Lunch",
+      "tolerance": "Tolerance",
+      "minutes": "{{minutes}} min",
+      "days": "Days",
+      "daily": "Daily load"
+    },
+    "days": {
+      "Monday": "Monday",
+      "Tuesday": "Tuesday",
+      "Wednesday": "Wednesday",
+      "Thursday": "Thursday",
+      "Friday": "Friday",
+      "Saturday": "Saturday",
+      "Sunday": "Sunday"
+    },
+    "daysShort": {
+      "Monday": "Mon",
+      "Tuesday": "Tue",
+      "Wednesday": "Wed",
+      "Thursday": "Thu",
+      "Friday": "Fri",
+      "Saturday": "Sat",
+      "Sunday": "Sun"
+    },
+    "form": {
+      "title": "Edit schedule",
+      "startTime": "Expected start",
+      "endTime": "Expected end",
+      "lunchMinutes": "Lunch time (minutes)",
+      "toleranceMinutes": "Tolerance (minutes)",
+      "workDays": "Work days",
+      "dailyLoad": "Daily workload",
+      "defaultNotice": "This employee uses the default schedule. Saving creates a custom one.",
+      "save": "Save schedule",
+      "saving": "Saving...",
+      "saved": "Schedule saved successfully.",
+      "back": "Back to schedules"
+    }
+  },
   "profile": {
     "title": "Profile",
     "subtitle": "Manage your personal information and password",
@@ -114,7 +168,12 @@
     "confirmNewPassword": "Confirm new password",
     "save": "Save changes",
     "saving": "Saving...",
-    "updateSuccess": "Profile updated successfully."
+    "updateSuccess": "Profile updated successfully.",
+    "schedule": {
+      "title": "My schedule",
+      "defaultHint": "Default schedule. Ask an administrator to adjust it.",
+      "loadError": "Could not load your schedule."
+    }
   },
   "validation": {
     "required": "This field is required.",
@@ -125,7 +184,12 @@
     "passwordUppercase": "Include at least one uppercase letter.",
     "passwordLowercase": "Include at least one lowercase letter.",
     "passwordNumber": "Include at least one number.",
-    "passwordMismatch": "Passwords do not match."
+    "passwordMismatch": "Passwords do not match.",
+    "min": "The minimum value is {{min}}.",
+    "max": "The maximum value is {{max}}.",
+    "endAfterStart": "The end time must be after the start time.",
+    "lunchTooLong": "Lunch must be shorter than the time between start and end.",
+    "minDays": "Select at least one day."
   },
   "errors": {
     "http": {

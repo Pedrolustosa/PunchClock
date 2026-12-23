@@ -9,6 +9,7 @@ from punch_clock.modules.auth.domain.refresh_token import RefreshToken
 from punch_clock.modules.punches.domain.exceptions import PunchAlreadyRegisteredError
 from punch_clock.modules.punches.domain.punch import Punch
 from punch_clock.modules.roles.domain.role import Role
+from punch_clock.modules.schedules.domain.work_schedule import WorkSchedule
 from punch_clock.modules.users.domain.user import User
 from punch_clock.modules.users.domain.user_role import UserRole
 
@@ -22,6 +23,9 @@ class InMemoryUserRepository:
 
     async def get_by_email(self, email: str) -> User | None:
         return next((user for user in self.users.values() if user.email == email), None)
+
+    async def list_all(self) -> list[User]:
+        return sorted(self.users.values(), key=lambda user: user.full_name)
 
     async def add(self, user: User) -> None:
         self.users[user.id] = user
@@ -84,6 +88,22 @@ class InMemoryPunchRepository:
         return sorted(matching, key=lambda punch: punch.punched_at)
 
 
+class InMemoryScheduleRepository:
+    def __init__(self, schedules: list[WorkSchedule] | None = None) -> None:
+        self.schedules: dict[UUID, WorkSchedule] = {
+            schedule.user_id: schedule for schedule in schedules or []
+        }
+
+    async def get_by_user_id(self, user_id: UUID) -> WorkSchedule | None:
+        return self.schedules.get(user_id)
+
+    async def list_all(self) -> list[WorkSchedule]:
+        return list(self.schedules.values())
+
+    async def save(self, schedule: WorkSchedule) -> None:
+        self.schedules[schedule.user_id] = schedule
+
+
 class FixedClock:
     def __init__(self, current: datetime) -> None:
         self.current = current
@@ -131,10 +151,11 @@ def make_user(
     email: str = "john@punchclock.dev",
     password: str = "Secret123",
     roles: tuple[UserRole, ...] = (UserRole.USER,),
+    full_name: str = "John Doe",
 ) -> User:
     return User(
         id=uuid4(),
-        full_name="John Doe",
+        full_name=full_name,
         email=email,
         phone_number="+55 81 99999-0000",
         password_hash=f"hashed:{password}",

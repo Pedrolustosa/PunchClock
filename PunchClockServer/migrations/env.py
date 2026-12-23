@@ -6,9 +6,10 @@ from punch_clock.core.database import Base, UtcDateTime
 from punch_clock.modules.auth.infrastructure import models as auth_models
 from punch_clock.modules.punches.infrastructure import models as punches_models
 from punch_clock.modules.roles.infrastructure import models as roles_models
+from punch_clock.modules.schedules.infrastructure import models as schedules_models
 from punch_clock.modules.users.infrastructure import models as users_models
 
-MODEL_MODULES = (auth_models, punches_models, roles_models, users_models)
+MODEL_MODULES = (auth_models, punches_models, roles_models, schedules_models, users_models)
 
 target_metadata = Base.metadata
 sync_url = get_settings().database_url.replace("sqlite+aiosqlite", "sqlite")
