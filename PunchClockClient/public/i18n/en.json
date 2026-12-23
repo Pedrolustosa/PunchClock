@@ -12,6 +12,7 @@
     "dashboard": "Dashboard",
     "punch": "Clock in",
     "timesheet": "Timesheet",
+    "hourBank": "Hour bank",
     "employees": "Employees",
     "schedules": "Schedules",
     "profile": "Profile",
@@ -144,6 +145,57 @@
     "loadError": "Could not load the timesheet.",
     "retry": "Try again",
     "printTitle": "Timesheet for {{name}}, {{month}}"
+  },
+  "hourBank": {
+    "title": "Hour bank",
+    "subtitle": "Accumulated balance of overtime and missing hours",
+    "employee": "Employee",
+    "currentBalance": "Current balance",
+    "since": "Since {{month}}",
+    "calculated": "Calculated balance",
+    "adjustments": "Manual adjustments",
+    "months": {
+      "title": "Monthly evolution",
+      "month": "Month",
+      "calculated": "Calculated",
+      "adjustments": "Adjustments",
+      "balance": "Month balance",
+      "cumulative": "Cumulative",
+      "viewTimesheet": "View timesheet"
+    },
+    "entries": {
+      "title": "Manual entries",
+      "date": "Date",
+      "type": "Type",
+      "amount": "Amount",
+      "reason": "Reason",
+      "createdBy": "Entered by",
+      "empty": "No manual entries."
+    },
+    "kind": {
+      "Credit": "Credit",
+      "Debit": "Debit"
+    },
+    "empty": "There are no hour bank records yet.",
+    "loading": "Loading hour bank...",
+    "loadError": "Could not load the hour bank.",
+    "retry": "Try again",
+    "form": {
+      "new": "New entry",
+      "title": "New manual entry",
+      "kind": "Type",
+      "hours": "Hours",
+      "minutes": "Minutes",
+      "date": "Date",
+      "reason": "Reason",
+      "reasonCounter": "{{count}}/200",
+      "preview": "The balance will change from {{from}} to {{to}}.",
+      "save": "Save entry",
+      "saving": "Saving...",
+      "saved": "Entry recorded.",
+      "invalidAmount": "Enter a duration between 1 minute and 100 hours.",
+      "immutableHint": "Entries cannot be edited or deleted. To correct one, add an opposite entry."
+    }
   },
   "employees": {
     "title": "Employees",

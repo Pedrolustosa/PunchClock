@@ -1,7 +1,7 @@
 from datetime import date
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -60,3 +60,9 @@ class SqlAlchemyPunchRepository:
             .order_by(PunchModel.punched_at)
         )
         return [to_entity(model) for model in result.scalars()]
+
+    async def get_first_work_date(self, user_id: UUID) -> date | None:
+        result = await self._session.execute(
+            select(func.min(PunchModel.work_date)).where(PunchModel.user_id == user_id)
+        )
+        return result.scalar_one_or_none()

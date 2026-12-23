@@ -1,0 +1,141 @@
+<div class="mx-auto max-w-6xl">
+  <div class="mb-6 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+    <div>
+      <h1 class="text-2xl font-semibold text-slate-900">{{ 'hourBank.title' | translate }}</h1>
+      <p class="mt-1 text-sm text-slate-500">{{ 'hourBank.subtitle' | translate }}</p>
+    </div>
+
+    @if (isAdmin()) {
+      <div class="flex flex-wrap items-end gap-3">
+        <div class="min-w-0 flex-1 sm:flex-none">
+          <label class="field-label" for="hourBankEmployee">{{ 'hourBank.employee' | translate }}</label>
+          <select id="hourBankEmployee" class="field-input sm:w-72" [value]="selectedUserId()" (change)="onEmployeeChange($event)">
+            @for (option of employeeOptions(); track option.id) {
+              <option [value]="option.id" [selected]="option.id === selectedUserId()">{{ option.label }}</option>
+            }
+          </select>
+        </div>
+        <button type="button" class="btn-primary new-entry sm:w-auto" [disabled]="!bank() || loading()" (click)="openForm()">
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <path d="M12 5v14M5 12h14" />
+          </svg>
+          {{ 'hourBank.form.new' | translate }}
+        </button>
+      </div>
+    }
+  </div>
+
+  @if (savedMessage()) {
+    <div class="alert alert-success mb-4" role="status">{{ 'hourBank.form.saved' | translate }}</div>
+  }
+
+  @if (loading() && !bank()) {
+    <div class="card text-sm text-slate-500" role="status">{{ 'hourBank.loading' | translate }}</div>
+  } @else if (loadError(); as message) {
+    <div class="card space-y-4">
+      <div class="alert alert-error" role="alert">
+        <p class="font-medium">{{ 'hourBank.loadError' | translate }}</p>
+        <p class="mt-1">{{ message }}</p>
+      </div>
+      <button type="button" class="btn-secondary" (click)="reload()">{{ 'hourBank.retry' | translate }}</button>
+    </div>
+  } @else if (bank(); as current) {
+    <div class="transition-opacity" [class.opacity-60]="loading()" [attr.aria-busy]="loading()">
+      <div class="mb-6 grid gap-3 sm:gap-4 lg:grid-cols-3">
+        <div class="card balance-card lg:row-span-2" [class]="balanceCardClass(current.balanceSeconds)">
+          <span class="text-sm font-medium text-slate-600">{{ 'hourBank.currentBalance' | translate }}</span>
+          <span class="balance-value current-balance" [class]="toneClass(current.balanceSeconds)">{{ balance() }}</span>
+          @if (sinceLabel(); as since) {
+            <span class="since-label text-sm text-slate-500">{{ 'hourBank.since' | translate: { month: since } }}</span>
+          }
+          <span class="text-sm text-slate-500">{{ current.fullName }}</span>
+        </div>
+        <div class="card summary-card">
+          <span class="text-sm font-medium text-slate-500">{{ 'hourBank.calculated' | translate }}</span>
+          <span class="summary-value calculated-total" [class]="toneClass(current.calculatedSeconds)">{{ calculated() }}</span>
+        </div>
+        <div class="card summary-card">
+          <span class="text-sm font-medium text-slate-500">{{ 'hourBank.adjustments' | translate }}</span>
+          <span class="summary-value adjustments-total" [class]="toneClass(current.adjustmentsSeconds)">{{ adjustments() }}</span>
+        </div>
+      </div>
+
+      @if (isEmpty()) {
+        <div class="card empty-state text-center text-sm text-slate-500">{{ 'hourBank.empty' | translate }}</div>
+      } @else {
+        <section class="mb-8" aria-labelledby="hourBankMonthsTitle">
+          <h2 id="hourBankMonthsTitle" class="mb-3 text-lg font-semibold text-slate-900">{{ 'hourBank.months.title' | translate }}</h2>
+          <div class="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
+            <table class="months-table w-full text-left text-sm">
+              <thead class="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                <tr>
+                  <th scope="col" class="px-4 py-3">{{ 'hourBank.months.month' | translate }}</th>
+                  <th scope="col" class="px-4 py-3 text-right">{{ 'hourBank.months.calculated' | translate }}</th>
+                  <th scope="col" class="px-4 py-3 text-right">{{ 'hourBank.months.adjustments' | translate }}</th>
+                  <th scope="col" class="px-4 py-3 text-right">{{ 'hourBank.months.balance' | translate }}</th>
+                  <th scope="col" class="px-4 py-3 text-right">{{ 'hourBank.months.cumulative' | translate }}</th>
+                  <th scope="col" class="px-4 py-3"><span class="sr-only">{{ 'hourBank.months.viewTimesheet' | translate }}</span></th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-200">
+                @for (month of monthsNewestFirst(); track month.month) {
+                  <tr class="month-row" [attr.data-month]="month.month">
+                    <th scope="row" class="month-label whitespace-nowrap px-4 py-2.5 font-medium text-slate-900">{{ monthLabel(month.month) }}</th>
+                    <td class="calculated whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums" [class]="toneClass(month.calculatedSeconds)">{{ signed(month.calculatedSeconds) }}</td>
+                    <td class="adjustments whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums" [class]="toneClass(month.adjustmentsSeconds)">{{ signed(month.adjustmentsSeconds) }}</td>
+                    <td class="month-balance whitespace-nowrap px-4 py-2.5 text-right font-mono font-semibold tabular-nums" [class]="toneClass(month.balanceSeconds)">{{ signed(month.balanceSeconds) }}</td>
+                    <td class="cumulative whitespace-nowrap px-4 py-2.5 text-right font-mono font-semibold tabular-nums" [class]="toneClass(month.cumulativeSeconds)">{{ signed(month.cumulativeSeconds) }}</td>
+                    <td class="whitespace-nowrap px-4 py-2.5 text-right">
+                      <a routerLink="/timesheet" [queryParams]="timesheetParams(current, month)" class="view-timesheet text-sm font-medium text-indigo-600 hover:text-indigo-500">{{ 'hourBank.months.viewTimesheet' | translate }}</a>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section aria-labelledby="hourBankEntriesTitle">
+          <h2 id="hourBankEntriesTitle" class="mb-3 text-lg font-semibold text-slate-900">{{ 'hourBank.entries.title' | translate }}</h2>
+          @if (current.entries.length === 0) {
+            <div class="card entries-empty text-sm text-slate-500">{{ 'hourBank.entries.empty' | translate }}</div>
+          } @else {
+            <ul class="entries-list divide-y divide-slate-200 rounded-2xl border border-slate-200 bg-white shadow-sm">
+              @for (entry of current.entries; track entry.id) {
+                <li class="entry-item grid gap-x-4 gap-y-1 px-4 py-3 text-sm sm:grid-cols-[7rem_6rem_7rem_1fr_12rem] sm:items-center">
+                  <span class="text-slate-700">
+                    <span class="sr-only">{{ 'hourBank.entries.date' | translate }}: </span>
+                    <time [attr.datetime]="entry.workDate">{{ dateLabel(entry.workDate) }}</time>
+                  </span>
+                  <span>
+                    <span class="sr-only">{{ 'hourBank.entries.type' | translate }}: </span>
+                    <span class="kind-badge ring-1 ring-inset" [class.kind-credit]="entry.kind === 'Credit'" [class.kind-debit]="entry.kind === 'Debit'">{{ 'hourBank.kind.' + entry.kind | translate }}</span>
+                  </span>
+                  <span class="entry-amount font-mono font-semibold tabular-nums" [class]="toneClass(entry.signedSeconds)" [title]="amount(entry.minutes)">
+                    <span class="sr-only">{{ 'hourBank.entries.amount' | translate }}: </span>{{ signed(entry.signedSeconds) }}
+                  </span>
+                  <span class="entry-reason break-words text-slate-800">
+                    <span class="sr-only">{{ 'hourBank.entries.reason' | translate }}: </span>{{ entry.reason }}
+                  </span>
+                  <span class="entry-creator text-xs text-slate-500 sm:text-right">
+                    {{ 'hourBank.entries.createdBy' | translate }}: {{ entry.createdByName ?? '—' }}
+                  </span>
+                </li>
+              }
+            </ul>
+          }
+        </section>
+      }
+    </div>
+
+    @if (formOpen() && isAdmin()) {
+      <app-entry-form
+        [userId]="current.userId"
+        [currentBalanceSeconds]="current.balanceSeconds"
+        [timeZone]="current.timeZone"
+        (saved)="onSaved()"
+        (cancelled)="closeForm()"
+      />
+    }
+  }
+</div>

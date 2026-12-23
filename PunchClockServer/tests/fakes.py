@@ -6,10 +6,15 @@ from punch_clock.modules.auth.application.dtos.authenticated_user import Authent
 from punch_clock.modules.auth.application.dtos.issued_refresh_token import IssuedRefreshToken
 from punch_clock.modules.auth.domain.exceptions import InvalidAccessTokenError
 from punch_clock.modules.auth.domain.refresh_token import RefreshToken
+from punch_clock.modules.hour_bank.domain.hour_bank_entry import HourBankEntry
 from punch_clock.modules.punches.domain.exceptions import PunchAlreadyRegisteredError
 from punch_clock.modules.punches.domain.punch import Punch
 from punch_clock.modules.roles.domain.role import Role
 from punch_clock.modules.schedules.domain.work_schedule import WorkSchedule
+from punch_clock.modules.timesheets.application.dtos.timesheet_totals_dto import (
+    TimesheetTotalsDto,
+)
+from punch_clock.modules.timesheets.application.month_period import MonthPeriod
 from punch_clock.modules.users.domain.employee_status import EmployeeStatus
 from punch_clock.modules.users.domain.user import User
 from punch_clock.modules.users.domain.user_role import UserRole
@@ -155,6 +160,10 @@ class InMemoryPunchRepository:
         ]
         return sorted(matching, key=lambda punch: punch.punched_at)
 
+    async def get_first_work_date(self, user_id: UUID) -> date | None:
+        dates = [punch.work_date for punch in self.punches.values() if punch.user_id == user_id]
+        return min(dates, default=None)
+
 
 class InMemoryScheduleRepository:
     def __init__(self, schedules: list[WorkSchedule] | None = None) -> None:
@@ -170,6 +179,40 @@ class InMemoryScheduleRepository:
 
     async def save(self, schedule: WorkSchedule) -> None:
         self.schedules[schedule.user_id] = schedule
+
+
+class InMemoryHourBankEntryRepository:
+    def __init__(self, entries: list[HourBankEntry] | None = None) -> None:
+        self.entries: dict[UUID, HourBankEntry] = {entry.id: entry for entry in entries or []}
+
+    async def add(self, entry: HourBankEntry) -> None:
+        self.entries[entry.id] = entry
+
+    async def list_by_user(self, user_id: UUID) -> list[HourBankEntry]:
+        matching = [entry for entry in self.entries.values() if entry.user_id == user_id]
+        return sorted(matching, key=lambda entry: (entry.work_date, entry.created_at), reverse=True)
+
+
+class FakeMonthTotalsProvider:
+    def __init__(self, balances: dict[MonthPeriod, int] | None = None) -> None:
+        self.balances = balances or {}
+        self.calls: list[tuple[UUID, MonthPeriod]] = []
+
+    async def month_totals(self, user_id: UUID, period: MonthPeriod) -> TimesheetTotalsDto:
+        self.calls.append((user_id, period))
+        balance = self.balances.get(period, 0)
+        return TimesheetTotalsDto(
+            worked_seconds=0,
+            days_with_records=0,
+            incomplete_days=0,
+            expected_seconds=0,
+            balance_seconds=balance,
+            overtime_seconds=max(balance, 0),
+            deficit_seconds=max(-balance, 0),
+            late_seconds=0,
+            early_leave_seconds=0,
+            counted_days=0,
+        )
 
 
 class FixedClock:

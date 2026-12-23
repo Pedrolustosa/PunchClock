@@ -1,0 +1,85 @@
+:host {
+  display: block;
+}
+
+.balance-card,
+.summary-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.balance-card {
+  justify-content: center;
+  border-width: 1px;
+}
+
+.balance-positive {
+  border-color: #a7f3d0;
+  background-color: #ecfdf5;
+}
+
+.balance-negative {
+  border-color: #fecaca;
+  background-color: #fef2f2;
+}
+
+.balance-neutral {
+  background-color: #fff;
+}
+
+.balance-value,
+.summary-value {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+.balance-value {
+  font-size: 2.25rem;
+}
+
+.summary-value {
+  font-size: 1.375rem;
+}
+
+@media (min-width: 640px) {
+  .balance-value {
+    font-size: 3rem;
+  }
+
+  .summary-value {
+    font-size: 1.625rem;
+  }
+}
+
+.since-label::first-letter {
+  text-transform: uppercase;
+}
+
+.month-label::first-letter {
+  text-transform: uppercase;
+}
+
+.kind-badge {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+  border-radius: 9999px;
+  padding: 0.125rem 0.625rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.kind-credit {
+  background-color: #ecfdf5;
+  color: #047857;
+  --tw-ring-color: #6ee7b7;
+}
+
+.kind-debit {
+  background-color: #fef2f2;
+  color: #b91c1c;
+  --tw-ring-color: #fca5a5;
+}

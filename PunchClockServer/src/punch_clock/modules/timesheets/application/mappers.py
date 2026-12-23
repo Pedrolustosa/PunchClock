@@ -46,6 +46,21 @@ def to_timesheet_day_dto(day: TimesheetDay) -> TimesheetDayDto:
     )
 
 
+def to_timesheet_totals_dto(timesheet: Timesheet) -> TimesheetTotalsDto:
+    return TimesheetTotalsDto(
+        worked_seconds=int(timesheet.worked.total_seconds()),
+        days_with_records=timesheet.days_with_records,
+        incomplete_days=timesheet.incomplete_days,
+        expected_seconds=timesheet.balance.expected_seconds,
+        balance_seconds=timesheet.balance.balance_seconds,
+        overtime_seconds=timesheet.balance.overtime_seconds,
+        deficit_seconds=timesheet.balance.deficit_seconds,
+        late_seconds=timesheet.balance.late_seconds,
+        early_leave_seconds=timesheet.balance.early_leave_seconds,
+        counted_days=timesheet.balance.counted_days,
+    )
+
+
 def to_timesheet_response(
     user_id: UUID, full_name: str, time_zone: str, timesheet: Timesheet
 ) -> TimesheetResponse:
@@ -55,16 +70,5 @@ def to_timesheet_response(
         month=str(timesheet.period),
         time_zone=time_zone,
         days=[to_timesheet_day_dto(day) for day in timesheet.days],
-        totals=TimesheetTotalsDto(
-            worked_seconds=int(timesheet.worked.total_seconds()),
-            days_with_records=timesheet.days_with_records,
-            incomplete_days=timesheet.incomplete_days,
-            expected_seconds=timesheet.balance.expected_seconds,
-            balance_seconds=timesheet.balance.balance_seconds,
-            overtime_seconds=timesheet.balance.overtime_seconds,
-            deficit_seconds=timesheet.balance.deficit_seconds,
-            late_seconds=timesheet.balance.late_seconds,
-            early_leave_seconds=timesheet.balance.early_leave_seconds,
-            counted_days=timesheet.balance.counted_days,
-        ),
+        totals=to_timesheet_totals_dto(timesheet),
     )

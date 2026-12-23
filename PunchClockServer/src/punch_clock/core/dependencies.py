@@ -22,6 +22,18 @@ from punch_clock.modules.auth.infrastructure.jwt_token_service import JwtTokenSe
 from punch_clock.modules.auth.infrastructure.refresh_token_repository import (
     SqlAlchemyRefreshTokenRepository,
 )
+from punch_clock.modules.hour_bank.application.handlers.create_hour_bank_entry_handler import (
+    CreateHourBankEntryHandler,
+)
+from punch_clock.modules.hour_bank.application.handlers.get_hour_bank_handler import (
+    GetHourBankHandler,
+)
+from punch_clock.modules.hour_bank.application.ports.hour_bank_entry_repository import (
+    HourBankEntryRepository,
+)
+from punch_clock.modules.hour_bank.infrastructure.hour_bank_entry_repository import (
+    SqlAlchemyHourBankEntryRepository,
+)
 from punch_clock.modules.punches.application.handlers.get_today_punches_handler import (
     GetTodayPunchesHandler,
 )
@@ -352,4 +364,40 @@ def get_get_employee_timesheet_handler(
 GetMyTimesheetHandlerDep = Annotated[GetMyTimesheetHandler, Depends(get_get_my_timesheet_handler)]
 GetEmployeeTimesheetHandlerDep = Annotated[
     GetEmployeeTimesheetHandler, Depends(get_get_employee_timesheet_handler)
+]
+
+
+def get_hour_bank_entry_repository(session: SessionDep) -> HourBankEntryRepository:
+    return SqlAlchemyHourBankEntryRepository(session)
+
+
+HourBankEntryRepositoryDep = Annotated[
+    HourBankEntryRepository, Depends(get_hour_bank_entry_repository)
+]
+
+
+def get_get_hour_bank_handler(
+    users: UserRepositoryDep,
+    punches: PunchRepositoryDep,
+    entries: HourBankEntryRepositoryDep,
+    timesheets: TimesheetServiceDep,
+    clock: ClockDep,
+    time_zone: WorkTimeZoneDep,
+) -> GetHourBankHandler:
+    return GetHourBankHandler(users, punches, entries, timesheets, clock, time_zone)
+
+
+def get_create_hour_bank_entry_handler(
+    users: UserRepositoryDep,
+    entries: HourBankEntryRepositoryDep,
+    clock: ClockDep,
+    time_zone: WorkTimeZoneDep,
+    unit_of_work: UnitOfWorkDep,
+) -> CreateHourBankEntryHandler:
+    return CreateHourBankEntryHandler(users, entries, clock, time_zone, unit_of_work)
+
+
+GetHourBankHandlerDep = Annotated[GetHourBankHandler, Depends(get_get_hour_bank_handler)]
+CreateHourBankEntryHandlerDep = Annotated[
+    CreateHourBankEntryHandler, Depends(get_create_hour_bank_entry_handler)
 ]

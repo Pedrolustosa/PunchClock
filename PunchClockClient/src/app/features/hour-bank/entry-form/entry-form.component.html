@@ -1,0 +1,83 @@
+<div class="fixed inset-0 z-50 flex items-center justify-center p-4">
+  <div class="absolute inset-0 bg-slate-900/50" aria-hidden="true" (click)="cancel()"></div>
+  <div
+    class="relative max-h-full w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-6 shadow-xl"
+    role="dialog"
+    aria-modal="true"
+    [attr.aria-labelledby]="titleId"
+    [attr.aria-describedby]="hintId"
+  >
+    <div class="flex items-start justify-between gap-4">
+      <h2 [id]="titleId" class="text-lg font-semibold text-slate-900">{{ 'hourBank.form.title' | translate }}</h2>
+      <button type="button" class="rounded-md p-1.5 text-slate-500 hover:bg-slate-100" [attr.aria-label]="'common.cancel' | translate" [disabled]="saving()" (click)="cancel()">
+        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path d="M6 6l12 12M18 6L6 18" />
+        </svg>
+      </button>
+    </div>
+    <p [id]="hintId" class="mt-1 text-sm text-slate-500">{{ 'hourBank.form.immutableHint' | translate }}</p>
+
+    <form [formGroup]="form" (ngSubmit)="submit()" novalidate class="mt-5 space-y-5">
+      @if (saveError(); as message) {
+        <div class="alert alert-error" role="alert">{{ message }}</div>
+      }
+
+      <div>
+        <label class="field-label" for="entryKind">{{ 'hourBank.form.kind' | translate }}</label>
+        <select #firstField id="entryKind" class="field-input" formControlName="kind">
+          @for (kind of kinds; track kind) {
+            <option [value]="kind">{{ 'hourBank.kind.' + kind | translate }}</option>
+          }
+        </select>
+      </div>
+
+      <fieldset>
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label class="field-label" for="entryHours">{{ 'hourBank.form.hours' | translate }}</label>
+            <input id="entryHours" type="number" inputmode="numeric" min="0" max="100" step="1" class="field-input" formControlName="hours" [attr.aria-invalid]="amountInvalid()" />
+          </div>
+          <div>
+            <label class="field-label" for="entryMinutes">{{ 'hourBank.form.minutes' | translate }}</label>
+            <input id="entryMinutes" type="number" inputmode="numeric" min="0" max="59" step="1" class="field-input" formControlName="minutes" [attr.aria-invalid]="amountInvalid()" />
+          </div>
+        </div>
+        @if (amountInvalid()) {
+          <p class="field-error amount-error">{{ 'hourBank.form.invalidAmount' | translate }}</p>
+        }
+      </fieldset>
+
+      <div>
+        <label class="field-label" for="entryDate">{{ 'hourBank.form.date' | translate }}</label>
+        <input id="entryDate" type="date" class="field-input" formControlName="workDate" [max]="today()" />
+        @if (errorOf('workDate'); as error) {
+          <p class="field-error">{{ error.key | translate: error.params }}</p>
+        }
+      </div>
+
+      <div>
+        <div class="flex items-baseline justify-between gap-3">
+          <label class="field-label" for="entryReason">{{ 'hourBank.form.reason' | translate }}</label>
+          <span class="reason-counter text-xs tabular-nums" [class.text-red-600]="reasonCount() > maxReasonLength" [class.text-slate-500]="reasonCount() <= maxReasonLength" aria-live="polite">
+            {{ 'hourBank.form.reasonCounter' | translate: { count: reasonCount() } }}
+          </span>
+        </div>
+        <textarea id="entryReason" rows="3" class="field-input" formControlName="reason"></textarea>
+        @if (errorOf('reason'); as error) {
+          <p class="field-error">{{ error.key | translate: error.params }}</p>
+        }
+      </div>
+
+      <p class="preview rounded-lg bg-slate-50 px-3 py-2.5 text-sm text-slate-700" aria-live="polite">
+        {{ 'hourBank.form.preview' | translate: preview() }}
+      </p>
+
+      <div class="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+        <button type="button" class="btn-secondary" [disabled]="saving()" (click)="cancel()">{{ 'common.cancel' | translate }}</button>
+        <button type="submit" class="btn-primary sm:w-auto" [disabled]="saving()">
+          {{ (saving() ? 'hourBank.form.saving' : 'hourBank.form.save') | translate }}
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
