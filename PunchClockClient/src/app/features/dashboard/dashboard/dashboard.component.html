@@ -1,0 +1,102 @@
+<div class="mx-auto max-w-4xl">
+  <div class="mb-6">
+    <h1 class="text-2xl font-semibold text-slate-900">{{ 'dashboard.title' | translate }}</h1>
+    <p class="mt-1 text-sm text-slate-500">{{ 'dashboard.subtitle' | translate }}</p>
+    @if (today()) {
+      <p class="mt-2 text-sm font-medium text-slate-700 first-letter:uppercase">{{ workDate() }}</p>
+    }
+  </div>
+
+  @if (loading()) {
+    <div class="card text-sm text-slate-500" role="status">{{ 'dashboard.loading' | translate }}</div>
+  } @else if (loadError(); as message) {
+    <div class="card space-y-4">
+      <div class="alert alert-error" role="alert">
+        <p class="font-medium">{{ 'dashboard.loadError' | translate }}</p>
+        <p class="mt-1">{{ message }}</p>
+      </div>
+      <button type="button" class="btn-secondary" (click)="loadToday()">
+        {{ 'dashboard.retry' | translate }}
+      </button>
+    </div>
+  } @else if (today(); as day) {
+    <div class="space-y-6">
+      <section class="card flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div class="space-y-2">
+          <span class="inline-flex items-center gap-2 rounded-full px-3 py-1 text-sm font-semibold ring-1 ring-inset {{ statusBadge() }}">
+            <span class="h-2 w-2 rounded-full {{ statusDot() }}" [class.animate-pulse]="status() === 'Working' || status() === 'OnLunch'" aria-hidden="true"></span>
+            {{ 'dashboard.status.' + status() | translate }}
+          </span>
+          @if (status() === 'NotStarted') {
+            <p class="text-sm text-slate-500">{{ 'dashboard.notStartedHint' | translate }}</p>
+          }
+          @if (status() === 'Finished') {
+            <p class="text-sm text-slate-600">{{ 'dashboard.finishedMessage' | translate: { time: worked() } }}</p>
+          }
+        </div>
+        @if (status() !== 'Finished') {
+          <a routerLink="/punch" class="btn-primary sm:w-auto">
+            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" />
+              <path d="M12 7v5l3 2" />
+            </svg>
+            {{ 'dashboard.goToPunch' | translate }}
+          </a>
+        }
+      </section>
+
+      <section class="grid gap-4 sm:grid-cols-3">
+        <div class="card stat-card">
+          <p class="text-sm font-medium text-slate-500">{{ 'dashboard.worked' | translate }}</p>
+          <p class="stat-value" [class.text-emerald-700]="status() === 'Working'">{{ worked() }}</p>
+        </div>
+        <div class="card stat-card">
+          <p class="text-sm font-medium text-slate-500">{{ 'dashboard.lunch' | translate }}</p>
+          <p class="stat-value" [class.text-amber-700]="status() === 'OnLunch'">{{ lunch() }}</p>
+        </div>
+        <div class="card stat-card">
+          <p class="text-sm font-medium text-slate-500">{{ 'dashboard.firstEntry' | translate }}</p>
+          <p class="stat-value">{{ firstEntry() ?? '—' }}</p>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2 class="mb-5 text-base font-semibold text-slate-900">{{ 'dashboard.timeline' | translate }}</h2>
+        <ol class="grid gap-3 sm:grid-cols-4">
+          @for (step of timeline(); track step.type) {
+            <li
+              class="rounded-xl border p-4"
+              [class.border-indigo-300]="step.next"
+              [class.bg-indigo-50]="step.next"
+              [class.border-slate-200]="!step.next"
+              [attr.aria-current]="step.next ? 'step' : null"
+            >
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-sm font-medium text-slate-700">{{ 'punch.types.' + step.type | translate }}</span>
+                @if (step.punchedAt) {
+                  <svg class="h-5 w-5 text-emerald-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M5 13l4 4L19 7" />
+                  </svg>
+                }
+              </div>
+              <p class="mt-2 font-mono text-lg tabular-nums text-slate-900">
+                @if (step.punchedAt; as punchedAt) {
+                  <time [attr.datetime]="punchedAt">{{ formatTime(punchedAt) }}</time>
+                } @else {
+                  —
+                }
+              </p>
+              @if (step.next) {
+                <span class="mt-2 inline-block rounded-full bg-indigo-600 px-2.5 py-0.5 text-xs font-semibold text-white">
+                  {{ 'dashboard.next' | translate }}
+                </span>
+              } @else if (!step.punchedAt && status() !== 'Finished') {
+                <span class="mt-2 inline-block text-xs text-slate-400">{{ 'dashboard.pending' | translate }}</span>
+              }
+            </li>
+          }
+        </ol>
+      </section>
+    </div>
+  }
+</div>

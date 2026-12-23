@@ -22,6 +22,13 @@ export const routes: Routes = [
       import('./layout/main-layout/main-layout.component').then((m) => m.MainLayoutComponent),
     children: [
       {
+        path: 'dashboard',
+        loadComponent: () =>
+          import('./features/dashboard/dashboard/dashboard.component').then(
+            (m) => m.DashboardComponent,
+          ),
+      },
+      {
         path: 'punch',
         loadComponent: () =>
           import('./features/punch/punch/punch.component').then((m) => m.PunchComponent),
@@ -31,7 +38,7 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/profile/profile/profile.component').then((m) => m.ProfileComponent),
       },
-      { path: '', pathMatch: 'full', redirectTo: 'punch' },
+      { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
     ],
   },
   { path: '**', redirectTo: 'login' },

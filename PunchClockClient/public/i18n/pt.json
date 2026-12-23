@@ -9,6 +9,7 @@
     "User": "Usuário"
   },
   "nav": {
+    "dashboard": "Painel",
     "punch": "Bater ponto",
     "profile": "Perfil",
     "openMenu": "Abrir menu",
@@ -52,6 +53,28 @@
       "haveAccount": "Já tem uma conta?",
       "signIn": "Entrar"
     }
+  },
+  "dashboard": {
+    "title": "Painel do dia",
+    "subtitle": "Acompanhe sua jornada em tempo real",
+    "status": {
+      "NotStarted": "Jornada não iniciada",
+      "Working": "Trabalhando",
+      "OnLunch": "No almoço",
+      "Finished": "Jornada encerrada"
+    },
+    "notStartedHint": "Registre sua entrada para iniciar a jornada.",
+    "worked": "Trabalhado hoje",
+    "lunch": "Tempo de almoço",
+    "firstEntry": "Primeira entrada",
+    "timeline": "Linha do tempo",
+    "next": "Próxima",
+    "pending": "Pendente",
+    "goToPunch": "Bater ponto",
+    "finishedMessage": "Jornada encerrada. Você trabalhou {{time}} hoje.",
+    "loading": "Carregando seu painel...",
+    "loadError": "Não foi possível carregar seu painel.",
+    "retry": "Tentar novamente"
   },
   "punch": {
     "title": "Bater ponto",
