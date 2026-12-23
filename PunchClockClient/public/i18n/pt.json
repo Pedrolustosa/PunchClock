@@ -15,6 +15,7 @@
     "hourBank": "Banco de horas",
     "adjustments": "Ajustes",
     "approvals": "Aprovações",
+    "absences": "Ausências",
     "employees": "Funcionários",
     "schedules": "Jornadas",
     "profile": "Perfil",
@@ -119,7 +120,8 @@
       "balance": "Saldo do mês",
       "overtime": "Horas extras",
       "deficit": "Horas em falta",
-      "late": "Atrasos"
+      "late": "Atrasos",
+      "unjustifiedAbsences": "Faltas"
     },
     "columns": {
       "date": "Data",
@@ -136,20 +138,23 @@
     "status": {
       "incomplete": "Incompleto",
       "noRecords": "Sem registros",
-      "today": "Hoje"
+      "today": "Hoje",
+      "unjustifiedAbsence": "Falta"
     },
     "deviation": {
       "late": "Atraso {{duration}}",
       "earlyLeave": "Saída antecipada {{duration}}"
     },
-    "toleranceHint": "Diferenças dentro da tolerância da jornada não geram saldo. Dias sem registros e dias incompletos não entram no saldo.",
+    "toleranceHint": "Diferenças dentro da tolerância da jornada não geram saldo. Dias úteis sem batidas e sem ausência registrada contam como falta. Dias incompletos não entram no saldo.",
     "loading": "Carregando espelho de ponto...",
     "loadError": "Não foi possível carregar o espelho de ponto.",
     "retry": "Tentar novamente",
     "printTitle": "Espelho de ponto de {{name}} em {{month}}",
     "adjust": "Ajustar",
     "adjustedPunch": "Batida ajustada",
-    "adjustedLegend": "Marcador indica batida criada ou alterada por ajuste aprovado."
+    "adjustedLegend": "Marcador indica batida criada ou alterada por ajuste aprovado.",
+    "absenceDays": "{{count}} dia(s) de ausência registrados",
+    "registerAbsence": "Registrar ausência"
   },
   "hourBank": {
     "title": "Banco de horas",
@@ -293,6 +298,64 @@
     "rejected": "Solicitação rejeitada.",
     "decidedBy": "Decidida por {{name}} em {{date}}",
     "decisionNote": "Observação: {{note}}"
+  },
+  "absences": {
+    "title": "Ausências e abonos",
+    "titleMine": "Minhas ausências",
+    "subtitle": "Férias, atestados, faltas justificadas e folgas compensadas",
+    "new": "Nova ausência",
+    "search": "Buscar por nome ou e-mail",
+    "kind": {
+      "Vacation": "Férias",
+      "MedicalCertificate": "Atestado",
+      "JustifiedAbsence": "Falta justificada",
+      "Compensation": "Folga compensada"
+    },
+    "kindHint": {
+      "Vacation": "Abona os dias do período.",
+      "MedicalCertificate": "Abona os dias do período.",
+      "JustifiedAbsence": "Abona os dias do período.",
+      "Compensation": "Desconta do banco de horas o previsto de cada dia útil do período."
+    },
+    "filter": {
+      "kind": "Tipo",
+      "allKinds": "Todos",
+      "from": "De",
+      "to": "Até"
+    },
+    "columns": {
+      "employee": "Funcionário",
+      "kind": "Tipo",
+      "period": "Período",
+      "days": "Dias",
+      "note": "Observação",
+      "actions": "Ações"
+    },
+    "period": "{{start}} a {{end}}",
+    "days": "{{count}} dia(s)",
+    "remove": "Remover",
+    "removeConfirm": {
+      "title": "Remover ausência",
+      "message": "Os dias deste período voltam a ser calculados normalmente. Deseja continuar?"
+    },
+    "removed": "Ausência removida.",
+    "empty": "Nenhuma ausência encontrada.",
+    "loading": "Carregando ausências...",
+    "loadError": "Não foi possível carregar as ausências.",
+    "form": {
+      "title": "Nova ausência",
+      "employee": "Funcionário",
+      "kind": "Tipo",
+      "startDate": "Data inicial",
+      "endDate": "Data final",
+      "note": "Observação",
+      "totalDays": "{{count}} dia(s) no período",
+      "tooLong": "O período não pode passar de 60 dias.",
+      "overlap": "Este funcionário já tem uma ausência em parte deste período.",
+      "save": "Salvar ausência",
+      "saving": "Salvando...",
+      "saved": "Ausência registrada."
+    }
   },
   "employees": {
     "title": "Funcionários",

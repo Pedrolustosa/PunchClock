@@ -5,6 +5,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Observable, Subject, catchError, map, of, switchMap } from 'rxjs';
 import { ADJUSTMENT_WINDOW_DAYS } from '../../../core/constants/adjustments';
+import { ABSENCE_KIND_CLASSES } from '../../../core/models/absence.model';
 import { PUNCH_TYPES, PunchType } from '../../../core/models/punch.model';
 import { Timesheet, TimesheetDay } from '../../../core/models/timesheet.model';
 import { AuthService } from '../../../core/services/auth.service';
@@ -29,7 +30,7 @@ const COLUMN_KEYS: Record<PunchType, string> = {
 
 const MONTH_PATTERN = /^\d{4}-(0[1-9]|1[0-2])$/;
 
-type DayStatusBadge = 'incomplete' | 'noRecords' | 'today' | null;
+type DayStatusBadge = 'incomplete' | 'noRecords' | 'today' | 'unjustifiedAbsence' | null;
 
 interface TimesheetRequest {
   month: string | null;
@@ -299,6 +300,18 @@ export class TimesheetPageComponent {
     return this.isOwnTimesheet() && !day.isFuture && day.date >= this.adjustmentStart();
   }
 
+  protected absenceClass(day: TimesheetDay): string {
+    return day.absence ? ABSENCE_KIND_CLASSES[day.absence.kind] : '';
+  }
+
+  protected isExcused(day: TimesheetDay): boolean {
+    return !!day.absence && day.absence.kind !== 'Compensation';
+  }
+
+  protected canRegisterAbsence(day: TimesheetDay): boolean {
+    return this.isAdmin() && day.isUnjustifiedAbsence;
+  }
+
   protected statusOf(day: TimesheetDay): DayStatusBadge {
     if (day.isIncomplete) {
       return 'incomplete';
@@ -306,7 +319,10 @@ export class TimesheetPageComponent {
     if (day.isToday) {
       return 'today';
     }
-    if (!day.isFuture && day.isWorkDay && day.punches.length === 0) {
+    if (day.isUnjustifiedAbsence) {
+      return 'unjustifiedAbsence';
+    }
+    if (!day.isFuture && day.isWorkDay && day.punches.length === 0 && !day.absence) {
       return 'noRecords';
     }
     return null;

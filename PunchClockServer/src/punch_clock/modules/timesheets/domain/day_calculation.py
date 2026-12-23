@@ -8,3 +8,4 @@ class DayCalculation:
     balance_seconds: int
     late_seconds: int
     early_leave_seconds: int
+    is_unjustified_absence: bool = False

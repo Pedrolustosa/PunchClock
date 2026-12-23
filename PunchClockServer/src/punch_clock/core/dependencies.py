@@ -6,6 +6,22 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from punch_clock.core.config import Settings, get_settings
 from punch_clock.core.database import SqlAlchemyUnitOfWork, get_session
+from punch_clock.modules.absences.application.handlers.create_absence_handler import (
+    CreateAbsenceHandler,
+)
+from punch_clock.modules.absences.application.handlers.delete_absence_handler import (
+    DeleteAbsenceHandler,
+)
+from punch_clock.modules.absences.application.handlers.list_absences_handler import (
+    ListAbsencesHandler,
+)
+from punch_clock.modules.absences.application.handlers.list_my_absences_handler import (
+    ListMyAbsencesHandler,
+)
+from punch_clock.modules.absences.application.ports.absence_repository import AbsenceRepository
+from punch_clock.modules.absences.infrastructure.absence_repository import (
+    SqlAlchemyAbsenceRepository,
+)
 from punch_clock.modules.adjustments.application.handlers.approve_adjustment_handler import (
     ApproveAdjustmentHandler,
 )
@@ -318,14 +334,22 @@ def get_get_today_punches_handler(
     return GetTodayPunchesHandler(punches, clock, time_zone)
 
 
+def get_absence_repository(session: SessionDep) -> AbsenceRepository:
+    return SqlAlchemyAbsenceRepository(session)
+
+
+AbsenceRepositoryDep = Annotated[AbsenceRepository, Depends(get_absence_repository)]
+
+
 def get_timesheet_service(
     users: UserRepositoryDep,
     schedules: ScheduleRepositoryDep,
     punches: PunchRepositoryDep,
     clock: ClockDep,
     time_zone: WorkTimeZoneDep,
+    absences: AbsenceRepositoryDep,
 ) -> TimesheetService:
-    return TimesheetService(users, schedules, punches, clock, time_zone)
+    return TimesheetService(users, schedules, punches, clock, time_zone, absences)
 
 
 TimesheetServiceDep = Annotated[TimesheetService, Depends(get_timesheet_service)]
@@ -558,3 +582,40 @@ GetAdjustmentDetailHandlerDep = Annotated[
 GetPendingCountHandlerDep = Annotated[
     GetPendingCountHandler, Depends(get_get_pending_count_handler)
 ]
+
+
+def get_create_absence_handler(
+    users: UserRepositoryDep,
+    absences: AbsenceRepositoryDep,
+    clock: ClockDep,
+    time_zone: WorkTimeZoneDep,
+    unit_of_work: UnitOfWorkDep,
+) -> CreateAbsenceHandler:
+    return CreateAbsenceHandler(users, absences, clock, time_zone, unit_of_work)
+
+
+def get_delete_absence_handler(
+    absences: AbsenceRepositoryDep,
+    unit_of_work: UnitOfWorkDep,
+) -> DeleteAbsenceHandler:
+    return DeleteAbsenceHandler(absences, unit_of_work)
+
+
+def get_list_absences_handler(
+    absences: AbsenceRepositoryDep,
+    users: UserRepositoryDep,
+) -> ListAbsencesHandler:
+    return ListAbsencesHandler(absences, users)
+
+
+def get_list_my_absences_handler(
+    absences: AbsenceRepositoryDep,
+    users: UserRepositoryDep,
+) -> ListMyAbsencesHandler:
+    return ListMyAbsencesHandler(absences, users)
+
+
+CreateAbsenceHandlerDep = Annotated[CreateAbsenceHandler, Depends(get_create_absence_handler)]
+DeleteAbsenceHandlerDep = Annotated[DeleteAbsenceHandler, Depends(get_delete_absence_handler)]
+ListAbsencesHandlerDep = Annotated[ListAbsencesHandler, Depends(get_list_absences_handler)]
+ListMyAbsencesHandlerDep = Annotated[ListMyAbsencesHandler, Depends(get_list_my_absences_handler)]

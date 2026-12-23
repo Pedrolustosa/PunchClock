@@ -18,11 +18,19 @@ USER_ID = uuid4()
 RULES = to_workday_rules(default_schedule(USER_ID))
 
 
-def build(punches: list[Punch]) -> Timesheet:
+def build(punches: list[Punch], first_punch_date: date | None = None) -> Timesheet:
     by_date: dict[date, list[Punch]] = {}
     for punch in punches:
         by_date.setdefault(punch.work_date, []).append(punch)
-    return build_timesheet(MonthPeriod(2026, 12), TODAY, NOW, RULES, by_date, RECIFE.key)
+    return build_timesheet(
+        MonthPeriod(2026, 12),
+        TODAY,
+        NOW,
+        RULES,
+        by_date,
+        RECIFE.key,
+        first_punch_date=first_punch_date,
+    )
 
 
 def day_of(timesheet: Timesheet, number: int) -> TimesheetDay:
@@ -56,6 +64,18 @@ def test_days_that_do_not_count_are_zeroed() -> None:
         assert calculation.late_seconds == 0
         assert calculation.early_leave_seconds == 0
     assert timesheet.balance.counted_days == 0
+
+
+def test_past_workday_without_punches_follows_the_first_punch_date() -> None:
+    before_first = build([], first_punch_date=date(2026, 12, 19))
+    after_first = build([], first_punch_date=date(2026, 12, 1))
+
+    assert day_of(before_first, 18).calculation.counts_for_balance is False
+    assert day_of(after_first, 18).calculation.counts_for_balance is True
+    assert day_of(after_first, 18).calculation.is_unjustified_absence is True
+    assert day_of(after_first, 18).calculation.balance_seconds == -28800
+    assert day_of(after_first, 20).calculation.counts_for_balance is False
+    assert day_of(after_first, 23).calculation.counts_for_balance is False
 
 
 def test_today_with_exit_counts() -> None:

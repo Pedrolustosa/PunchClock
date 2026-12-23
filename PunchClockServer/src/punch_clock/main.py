@@ -8,6 +8,7 @@ from punch_clock.core.config import get_settings
 from punch_clock.core.database import get_engine
 from punch_clock.core.errors import register_exception_handlers
 from punch_clock.core.initializer import initialize_database
+from punch_clock.modules.absences.api.router import router as absences_router
 from punch_clock.modules.adjustments.api.router import router as adjustments_router
 from punch_clock.modules.auth.api.router import router as auth_router
 from punch_clock.modules.hour_bank.api.router import router as hour_bank_router
@@ -51,6 +52,7 @@ def create_app() -> FastAPI:
     app.include_router(timesheets_router)
     app.include_router(hour_bank_router)
     app.include_router(adjustments_router)
+    app.include_router(absences_router)
     return app
 
 

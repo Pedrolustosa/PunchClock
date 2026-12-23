@@ -15,6 +15,7 @@
     "hourBank": "Hour bank",
     "adjustments": "Adjustments",
     "approvals": "Approvals",
+    "absences": "Absences",
     "employees": "Employees",
     "schedules": "Schedules",
     "profile": "Profile",
@@ -119,7 +120,8 @@
       "balance": "Month balance",
       "overtime": "Overtime",
       "deficit": "Missing hours",
-      "late": "Late arrivals"
+      "late": "Late arrivals",
+      "unjustifiedAbsences": "Absences"
     },
     "columns": {
       "date": "Date",
@@ -136,20 +138,23 @@
     "status": {
       "incomplete": "Incomplete",
       "noRecords": "No records",
-      "today": "Today"
+      "today": "Today",
+      "unjustifiedAbsence": "Absent"
     },
     "deviation": {
       "late": "Late {{duration}}",
       "earlyLeave": "Early leave {{duration}}"
     },
-    "toleranceHint": "Differences within the schedule tolerance do not generate balance. Days without records and incomplete days are not counted.",
+    "toleranceHint": "Differences within the schedule tolerance do not generate balance. Workdays with no punches and no recorded absence count as absences. Incomplete days are not counted.",
     "loading": "Loading timesheet...",
     "loadError": "Could not load the timesheet.",
     "retry": "Try again",
     "printTitle": "Timesheet for {{name}}, {{month}}",
     "adjust": "Adjust",
     "adjustedPunch": "Adjusted punch",
-    "adjustedLegend": "Marker indicates a punch created or changed by an approved adjustment."
+    "adjustedLegend": "Marker indicates a punch created or changed by an approved adjustment.",
+    "absenceDays": "{{count}} recorded absence day(s)",
+    "registerAbsence": "Record absence"
   },
   "hourBank": {
     "title": "Hour bank",
@@ -293,6 +298,64 @@
     "rejected": "Request rejected.",
     "decidedBy": "Decided by {{name}} on {{date}}",
     "decisionNote": "Note: {{note}}"
+  },
+  "absences": {
+    "title": "Absences and excused days",
+    "titleMine": "My absences",
+    "subtitle": "Vacations, medical certificates, excused absences and compensated days off",
+    "new": "New absence",
+    "search": "Search by name or email",
+    "kind": {
+      "Vacation": "Vacation",
+      "MedicalCertificate": "Medical certificate",
+      "JustifiedAbsence": "Excused absence",
+      "Compensation": "Compensated day off"
+    },
+    "kindHint": {
+      "Vacation": "Excuses the days in the period.",
+      "MedicalCertificate": "Excuses the days in the period.",
+      "JustifiedAbsence": "Excuses the days in the period.",
+      "Compensation": "Deducts the expected hours of each workday in the period from the hour bank."
+    },
+    "filter": {
+      "kind": "Type",
+      "allKinds": "All",
+      "from": "From",
+      "to": "To"
+    },
+    "columns": {
+      "employee": "Employee",
+      "kind": "Type",
+      "period": "Period",
+      "days": "Days",
+      "note": "Note",
+      "actions": "Actions"
+    },
+    "period": "{{start}} to {{end}}",
+    "days": "{{count}} day(s)",
+    "remove": "Remove",
+    "removeConfirm": {
+      "title": "Remove absence",
+      "message": "The days in this period will be calculated normally again. Do you want to continue?"
+    },
+    "removed": "Absence removed.",
+    "empty": "No absences found.",
+    "loading": "Loading absences...",
+    "loadError": "Could not load the absences.",
+    "form": {
+      "title": "New absence",
+      "employee": "Employee",
+      "kind": "Type",
+      "startDate": "Start date",
+      "endDate": "End date",
+      "note": "Note",
+      "totalDays": "{{count}} day(s) in the period",
+      "tooLong": "The period cannot exceed 60 days.",
+      "overlap": "This employee already has an absence in part of this period.",
+      "save": "Save absence",
+      "saving": "Saving...",
+      "saved": "Absence recorded."
+    }
   },
   "employees": {
     "title": "Employees",

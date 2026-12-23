@@ -81,6 +81,22 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'absences/new',
+        canActivate: [roleGuard],
+        data: { roles: ['Admin'] },
+        loadComponent: () =>
+          import('./features/absences/absence-form/absence-form.component').then(
+            (m) => m.AbsenceFormComponent,
+          ),
+      },
+      {
+        path: 'absences',
+        loadComponent: () =>
+          import('./features/absences/absence-list/absence-list.component').then(
+            (m) => m.AbsenceListComponent,
+          ),
+      },
+      {
         path: 'employees',
         canActivate: [roleGuard],
         data: { roles: ['Admin'] },

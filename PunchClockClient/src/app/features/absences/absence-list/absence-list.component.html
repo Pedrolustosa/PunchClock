@@ -1,0 +1,175 @@
+<div class="mx-auto max-w-6xl">
+  <div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+    <div>
+      <h1 class="text-2xl font-semibold text-slate-900">{{ (isAdmin() ? 'absences.title' : 'absences.titleMine') | translate }}</h1>
+      <p class="mt-1 text-sm text-slate-500">{{ 'absences.subtitle' | translate }}</p>
+    </div>
+    @if (isAdmin()) {
+      <a routerLink="/absences/new" class="new-absence btn-primary sm:w-auto">{{ 'absences.new' | translate }}</a>
+    }
+  </div>
+
+  <div class="mb-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
+    @if (isAdmin()) {
+      <div class="min-w-0 flex-1 sm:max-w-sm">
+        <label class="field-label" for="absenceSearch">{{ 'absences.search' | translate }}</label>
+        <input id="absenceSearch" type="search" class="field-input" autocomplete="off" [formControl]="searchControl" [placeholder]="'absences.search' | translate" />
+      </div>
+    }
+    <div>
+      <label class="field-label" for="absenceKind">{{ 'absences.filter.kind' | translate }}</label>
+      <select id="absenceKind" class="field-input sm:w-52" (change)="onKindChange($event)">
+        <option value="" [selected]="!params().kind">{{ 'absences.filter.allKinds' | translate }}</option>
+        @for (kind of kinds; track kind) {
+          <option [value]="kind" [selected]="params().kind === kind">{{ 'absences.kind.' + kind | translate }}</option>
+        }
+      </select>
+    </div>
+    <div>
+      <label class="field-label" for="absenceFrom">{{ 'absences.filter.from' | translate }}</label>
+      <input id="absenceFrom" type="date" class="field-input sm:w-44" [value]="params().dateFrom ?? ''" (change)="onFromChange($event)" />
+    </div>
+    <div>
+      <label class="field-label" for="absenceTo">{{ 'absences.filter.to' | translate }}</label>
+      <input id="absenceTo" type="date" class="field-input sm:w-44" [value]="params().dateTo ?? ''" [min]="params().dateFrom ?? ''" (change)="onToChange($event)" />
+    </div>
+  </div>
+
+  @if (notice(); as key) {
+    <div class="alert alert-success mb-4" role="status">{{ key | translate }}</div>
+  }
+  @if (actionError(); as message) {
+    <div class="alert alert-error mb-4" role="alert">{{ message }}</div>
+  }
+
+  @if (loading() && !result()) {
+    <div class="card text-sm text-slate-500" role="status">{{ 'absences.loading' | translate }}</div>
+  } @else if (loadError(); as message) {
+    <div class="card space-y-4">
+      <div class="alert alert-error" role="alert">
+        <p class="font-medium">{{ 'absences.loadError' | translate }}</p>
+        <p class="mt-1">{{ message }}</p>
+      </div>
+      <button type="button" class="btn-secondary" (click)="load()">{{ 'employees.retry' | translate }}</button>
+    </div>
+  } @else if (result(); as page) {
+    @if (page.items.length === 0) {
+      <div class="card empty-state text-sm text-slate-500" [class.opacity-60]="loading()">{{ 'absences.empty' | translate }}</div>
+    } @else {
+      <div class="transition-opacity" [class.opacity-60]="loading()" [attr.aria-busy]="loading()">
+        <div class="hidden overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm lg:block">
+          <table class="absence-table w-full text-left text-sm">
+            <thead class="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
+              <tr>
+                @if (isAdmin()) {
+                  <th scope="col" class="px-4 py-3">{{ 'absences.columns.employee' | translate }}</th>
+                }
+                <th scope="col" class="px-4 py-3">{{ 'absences.columns.kind' | translate }}</th>
+                <th scope="col" class="px-4 py-3">{{ 'absences.columns.period' | translate }}</th>
+                <th scope="col" class="px-4 py-3">{{ 'absences.columns.days' | translate }}</th>
+                <th scope="col" class="px-4 py-3">{{ 'absences.columns.note' | translate }}</th>
+                @if (isAdmin()) {
+                  <th scope="col" class="px-4 py-3 text-right">{{ 'absences.columns.actions' | translate }}</th>
+                }
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-200">
+              @for (item of page.items; track item.id) {
+                <tr class="absence-row align-top" [attr.data-id]="item.id">
+                  @if (isAdmin()) {
+                    <td class="px-4 py-3">
+                      <p class="employee-name font-medium text-slate-900">{{ item.employee.fullName }}</p>
+                      <p class="text-xs text-slate-500">{{ item.employee.email }}</p>
+                    </td>
+                  }
+                  <td class="px-4 py-3">
+                    <ng-container *ngTemplateOutlet="badge; context: { $implicit: item }" />
+                  </td>
+                  <td class="period whitespace-nowrap px-4 py-3 text-slate-900" [title]="periodTitle(item)">{{ periodLabel(item) }}</td>
+                  <td class="days whitespace-nowrap px-4 py-3 tabular-nums text-slate-700">{{ 'absences.days' | translate: { count: item.totalDays } }}</td>
+                  <td class="note max-w-xs px-4 py-3 break-words text-slate-700">{{ item.note ?? '—' }}</td>
+                  @if (isAdmin()) {
+                    <td class="px-4 py-3 text-right">
+                      <ng-container *ngTemplateOutlet="removeButton; context: { $implicit: item }" />
+                    </td>
+                  }
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        <ul class="space-y-3 lg:hidden">
+          @for (item of page.items; track item.id) {
+            <li class="absence-card card space-y-3 p-4 sm:p-5">
+              <div class="flex items-start justify-between gap-3">
+                <div class="min-w-0">
+                  @if (isAdmin()) {
+                    <p class="employee-name truncate font-medium text-slate-900">{{ item.employee.fullName }}</p>
+                    <p class="truncate text-xs text-slate-500">{{ item.employee.email }}</p>
+                  } @else {
+                    <p class="font-medium text-slate-900" [title]="periodTitle(item)">{{ periodLabel(item) }}</p>
+                  }
+                </div>
+                <ng-container *ngTemplateOutlet="badge; context: { $implicit: item }" />
+              </div>
+              @if (isAdmin()) {
+                <p class="text-sm text-slate-900" [title]="periodTitle(item)">{{ periodLabel(item) }}</p>
+              }
+              <p class="text-sm text-slate-600">{{ 'absences.days' | translate: { count: item.totalDays } }}</p>
+              @if (item.note) {
+                <p class="break-words text-sm text-slate-700">
+                  <span class="sr-only">{{ 'absences.columns.note' | translate }}: </span>{{ item.note }}
+                </p>
+              }
+              @if (isAdmin()) {
+                <div class="flex justify-end">
+                  <ng-container *ngTemplateOutlet="removeButton; context: { $implicit: item }" />
+                </div>
+              }
+            </li>
+          }
+        </ul>
+      </div>
+    }
+
+    <nav class="mt-4 flex items-center justify-center gap-3 sm:justify-end" [attr.aria-label]="'employees.pagination.page' | translate: { page: params().page, total: totalPages() }">
+      <button type="button" class="btn-secondary page-previous" [disabled]="loading() || params().page <= 1" (click)="goToPage(params().page - 1)">
+        {{ 'employees.pagination.previous' | translate }}
+      </button>
+      <span class="page-label text-sm font-medium text-slate-700" aria-live="polite">
+        {{ 'employees.pagination.page' | translate: { page: params().page, total: totalPages() } }}
+      </span>
+      <button type="button" class="btn-secondary page-next" [disabled]="loading() || params().page >= totalPages()" (click)="goToPage(params().page + 1)">
+        {{ 'employees.pagination.next' | translate }}
+      </button>
+    </nav>
+  }
+</div>
+
+<ng-template #badge let-item>
+  <span class="kind-badge ring-1 ring-inset" [class]="kindClass(item)">{{ 'absences.kind.' + item.kind | translate }}</span>
+</ng-template>
+
+<ng-template #removeButton let-item>
+  <button
+    type="button"
+    class="remove-absence btn-secondary px-3 py-1.5 text-red-700 hover:bg-red-50"
+    [disabled]="removingId() === item.id"
+    (click)="askRemoval(item)"
+  >
+    {{ 'absences.remove' | translate }}
+  </button>
+</ng-template>
+
+@if (pendingRemoval(); as item) {
+  <app-confirm-dialog
+    [title]="'absences.removeConfirm.title' | translate"
+    [message]="'absences.removeConfirm.message' | translate"
+    [confirmLabel]="'absences.remove' | translate"
+    [cancelLabel]="'common.cancel' | translate"
+    [busy]="removingId() === item.id"
+    (confirmed)="confirmRemoval()"
+    (cancelled)="closeRemoval()"
+  />
+}

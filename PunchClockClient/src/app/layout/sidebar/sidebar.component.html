@@ -105,6 +105,18 @@
           }
         </a>
       }
+      <a
+        routerLink="/absences"
+        routerLinkActive="bg-indigo-50 text-indigo-700"
+        class="absences-link flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-600 transition hover:bg-slate-100"
+      >
+        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="4" width="18" height="17" rx="2" />
+          <path d="M16 2v4M8 2v4M3 10h18" />
+          <path d="M9 14l6 4M15 14l-6 4" />
+        </svg>
+        {{ 'nav.absences' | translate }}
+      </a>
       @if (isAdmin()) {
         <a
           routerLink="/employees"

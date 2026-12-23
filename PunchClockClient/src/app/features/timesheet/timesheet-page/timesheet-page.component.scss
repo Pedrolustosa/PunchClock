@@ -75,6 +75,23 @@
   opacity: 0.5;
 }
 
+.excused-day {
+  opacity: 0.65;
+}
+
+.absence-day {
+  background-color: #fef2f2;
+  box-shadow: inset 3px 0 0 #dc2626;
+}
+
+.register-absence-link {
+  color: #b91c1c;
+}
+
+.register-absence-link:hover {
+  text-decoration: underline;
+}
+
 @media print {
   :host {
     color: #000;
@@ -87,6 +104,7 @@
 
   .toolbar,
   .adjust-link,
+  .register-absence-link,
   .screen-only,
   .sheet-cards {
     display: none !important;
