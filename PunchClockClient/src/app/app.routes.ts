@@ -49,6 +49,20 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'adjustments/new',
+        loadComponent: () =>
+          import('./features/adjustments/adjustment-form/adjustment-form.component').then(
+            (m) => m.AdjustmentFormComponent,
+          ),
+      },
+      {
+        path: 'adjustments',
+        loadComponent: () =>
+          import('./features/adjustments/adjustment-list/adjustment-list.component').then(
+            (m) => m.AdjustmentListComponent,
+          ),
+      },
+      {
         path: 'employees',
         canActivate: [roleGuard],
         data: { roles: ['Admin'] },

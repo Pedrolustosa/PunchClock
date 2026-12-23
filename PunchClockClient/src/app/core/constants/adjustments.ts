@@ -1,0 +1,1 @@
+export const ADJUSTMENT_WINDOW_DAYS = 30;

@@ -76,6 +76,17 @@
         </svg>
         {{ 'nav.hourBank' | translate }}
       </a>
+      <a
+        routerLink="/adjustments"
+        routerLinkActive="bg-indigo-50 text-indigo-700"
+        class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-600 transition hover:bg-slate-100"
+      >
+        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 20h9" />
+          <path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z" />
+        </svg>
+        {{ 'nav.adjustments' | translate }}
+      </a>
       @if (isAdmin()) {
         <a
           routerLink="/employees"

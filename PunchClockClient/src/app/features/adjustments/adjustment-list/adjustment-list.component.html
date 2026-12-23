@@ -1,0 +1,149 @@
+<div class="mx-auto max-w-6xl">
+  <div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+    <div>
+      <h1 class="text-2xl font-semibold text-slate-900">{{ 'adjustments.title' | translate }}</h1>
+      <p class="mt-1 text-sm text-slate-500">{{ 'adjustments.subtitle' | translate }}</p>
+    </div>
+    <a routerLink="/adjustments/new" class="btn-primary new-adjustment sm:w-auto">
+      <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+        <path d="M12 5v14M5 12h14" />
+      </svg>
+      {{ 'adjustments.new' | translate }}
+    </a>
+  </div>
+
+  <div class="mb-4 flex items-center gap-2">
+    <label class="text-sm font-medium text-slate-700" for="adjustmentStatus">{{ 'adjustments.columns.status' | translate }}</label>
+    <select id="adjustmentStatus" class="field-input sm:w-48" (change)="onStatusChange($event)">
+      <option value="" [selected]="params().status === null">{{ 'adjustments.filter.all' | translate }}</option>
+      @for (status of statuses; track status) {
+        <option [value]="status" [selected]="params().status === status">{{ 'adjustments.status.' + status | translate }}</option>
+      }
+    </select>
+  </div>
+
+  @if (notice(); as key) {
+    <div class="alert alert-success mb-4" role="status">{{ key | translate }}</div>
+  }
+  @if (actionError(); as message) {
+    <div class="alert alert-error mb-4" role="alert">{{ message }}</div>
+  }
+
+  @if (loading() && !result()) {
+    <div class="card text-sm text-slate-500" role="status">{{ 'adjustments.loading' | translate }}</div>
+  } @else if (loadError(); as message) {
+    <div class="card space-y-4">
+      <div class="alert alert-error" role="alert">
+        <p class="font-medium">{{ 'adjustments.loadError' | translate }}</p>
+        <p class="mt-1">{{ message }}</p>
+      </div>
+      <button type="button" class="btn-secondary" (click)="load()">{{ 'employees.retry' | translate }}</button>
+    </div>
+  } @else if (result(); as page) {
+    @if (page.items.length === 0) {
+      <div class="card empty-state text-sm text-slate-500" [class.opacity-60]="loading()">{{ 'adjustments.empty' | translate }}</div>
+    } @else {
+      <div class="transition-opacity" [class.opacity-60]="loading()" [attr.aria-busy]="loading()">
+        <div class="hidden overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm lg:block">
+          <table class="adjustments-table w-full text-left text-sm">
+            <thead class="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
+              <tr>
+                <th scope="col" class="px-4 py-3">{{ 'adjustments.columns.date' | translate }}</th>
+                <th scope="col" class="px-4 py-3">{{ 'adjustments.columns.kind' | translate }}</th>
+                <th scope="col" class="px-4 py-3">{{ 'adjustments.columns.detail' | translate }}</th>
+                <th scope="col" class="px-4 py-3">{{ 'adjustments.columns.reason' | translate }}</th>
+                <th scope="col" class="px-4 py-3">{{ 'adjustments.columns.status' | translate }}</th>
+                <th scope="col" class="px-4 py-3">{{ 'adjustments.columns.requestedOn' | translate }}</th>
+                <th scope="col" class="px-4 py-3"><span class="sr-only">{{ 'adjustments.cancel' | translate }}</span></th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-200">
+              @for (item of page.items; track item.id) {
+                <tr class="adjustment-row align-top" [attr.data-id]="item.id">
+                  <td class="whitespace-nowrap px-4 py-3 font-medium text-slate-900">
+                    <time [attr.datetime]="item.workDate">{{ dateLabel(item.workDate) }}</time>
+                  </td>
+                  <td class="kind whitespace-nowrap px-4 py-3 text-slate-700">{{ 'adjustments.kind.' + item.kind | translate }}</td>
+                  <td class="detail whitespace-nowrap px-4 py-3 font-medium text-slate-900">{{ detail(item) }}</td>
+                  <td class="reason px-4 py-3 break-words text-slate-700">{{ item.reason }}</td>
+                  <td class="px-4 py-3">
+                    <ng-container *ngTemplateOutlet="badge; context: { $implicit: item }" />
+                  </td>
+                  <td class="whitespace-nowrap px-4 py-3 text-slate-500">{{ requestedOn(item) }}</td>
+                  <td class="px-4 py-3 text-right">
+                    <ng-container *ngTemplateOutlet="actions; context: { $implicit: item }" />
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        <ul class="space-y-3 lg:hidden">
+          @for (item of page.items; track item.id) {
+            <li class="adjustment-card card space-y-3 p-4 sm:p-5">
+              <div class="flex items-start justify-between gap-3">
+                <div class="min-w-0">
+                  <p class="font-medium text-slate-900">
+                    <time [attr.datetime]="item.workDate">{{ dateLabel(item.workDate) }}</time>
+                    <span class="ml-1.5 font-normal text-slate-500">{{ 'adjustments.kind.' + item.kind | translate }}</span>
+                  </p>
+                  <p class="mt-1 text-sm font-medium text-slate-800">{{ detail(item) }}</p>
+                </div>
+                <ng-container *ngTemplateOutlet="badge; context: { $implicit: item }" />
+              </div>
+              <p class="break-words text-sm text-slate-700">
+                <span class="sr-only">{{ 'adjustments.columns.reason' | translate }}: </span>{{ item.reason }}
+              </p>
+              <div class="flex items-center justify-between gap-3">
+                <p class="text-xs text-slate-500">{{ 'adjustments.columns.requestedOn' | translate }}: {{ requestedOn(item) }}</p>
+                <ng-container *ngTemplateOutlet="actions; context: { $implicit: item }" />
+              </div>
+            </li>
+          }
+        </ul>
+      </div>
+    }
+
+    <nav class="mt-4 flex items-center justify-center gap-3 sm:justify-end" [attr.aria-label]="'employees.pagination.page' | translate: { page: params().page, total: totalPages() }">
+      <button type="button" class="btn-secondary page-previous" [disabled]="loading() || params().page <= 1" (click)="goToPage(params().page - 1)">
+        {{ 'employees.pagination.previous' | translate }}
+      </button>
+      <span class="page-label text-sm font-medium text-slate-700" aria-live="polite">
+        {{ 'employees.pagination.page' | translate: { page: params().page, total: totalPages() } }}
+      </span>
+      <button type="button" class="btn-secondary page-next" [disabled]="loading() || params().page >= totalPages()" (click)="goToPage(params().page + 1)">
+        {{ 'employees.pagination.next' | translate }}
+      </button>
+    </nav>
+  }
+</div>
+
+<ng-template #badge let-item>
+  <span class="status-badge ring-1 ring-inset" [class]="statusClass(item)">{{ 'adjustments.status.' + item.status | translate }}</span>
+</ng-template>
+
+<ng-template #actions let-item>
+  @if (item.status === 'Pending') {
+    <button
+      type="button"
+      class="cancel-adjustment btn-secondary px-3 py-1.5 text-red-700 hover:bg-red-50"
+      [disabled]="cancellingId() === item.id"
+      (click)="askCancel(item)"
+    >
+      {{ 'adjustments.cancel' | translate }}
+    </button>
+  }
+</ng-template>
+
+@if (pendingCancel(); as item) {
+  <app-confirm-dialog
+    [title]="'adjustments.cancelConfirm.title' | translate"
+    [message]="'adjustments.cancelConfirm.message' | translate"
+    [confirmLabel]="'adjustments.cancel' | translate"
+    [cancelLabel]="'common.cancel' | translate"
+    [busy]="cancellingId() === item.id"
+    (confirmed)="confirmCancel()"
+    (cancelled)="closeCancel()"
+  />
+}

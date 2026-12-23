@@ -6,6 +6,24 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from punch_clock.core.config import Settings, get_settings
 from punch_clock.core.database import SqlAlchemyUnitOfWork, get_session
+from punch_clock.modules.adjustments.application.handlers.cancel_adjustment_handler import (
+    CancelAdjustmentHandler,
+)
+from punch_clock.modules.adjustments.application.handlers.create_adjustment_handler import (
+    CreateAdjustmentHandler,
+)
+from punch_clock.modules.adjustments.application.handlers.get_my_adjustment_handler import (
+    GetMyAdjustmentHandler,
+)
+from punch_clock.modules.adjustments.application.handlers.list_my_adjustments_handler import (
+    ListMyAdjustmentsHandler,
+)
+from punch_clock.modules.adjustments.application.ports.adjustment_repository import (
+    AdjustmentRepository,
+)
+from punch_clock.modules.adjustments.infrastructure.adjustment_repository import (
+    SqlAlchemyAdjustmentRepository,
+)
 from punch_clock.modules.auth.application.handlers.login_handler import LoginHandler
 from punch_clock.modules.auth.application.handlers.logout_handler import LogoutHandler
 from punch_clock.modules.auth.application.handlers.refresh_token_handler import (
@@ -400,4 +418,61 @@ def get_create_hour_bank_entry_handler(
 GetHourBankHandlerDep = Annotated[GetHourBankHandler, Depends(get_get_hour_bank_handler)]
 CreateHourBankEntryHandlerDep = Annotated[
     CreateHourBankEntryHandler, Depends(get_create_hour_bank_entry_handler)
+]
+
+
+def get_adjustment_repository(session: SessionDep) -> AdjustmentRepository:
+    return SqlAlchemyAdjustmentRepository(session)
+
+
+AdjustmentRepositoryDep = Annotated[AdjustmentRepository, Depends(get_adjustment_repository)]
+
+
+def get_create_adjustment_handler(
+    adjustments: AdjustmentRepositoryDep,
+    punches: PunchRepositoryDep,
+    clock: ClockDep,
+    time_zone: WorkTimeZoneDep,
+    settings: SettingsDep,
+    unit_of_work: UnitOfWorkDep,
+) -> CreateAdjustmentHandler:
+    return CreateAdjustmentHandler(
+        adjustments, punches, clock, time_zone, settings.adjustment_window_days, unit_of_work
+    )
+
+
+def get_cancel_adjustment_handler(
+    adjustments: AdjustmentRepositoryDep,
+    punches: PunchRepositoryDep,
+    clock: ClockDep,
+    unit_of_work: UnitOfWorkDep,
+) -> CancelAdjustmentHandler:
+    return CancelAdjustmentHandler(adjustments, punches, clock, unit_of_work)
+
+
+def get_list_my_adjustments_handler(
+    adjustments: AdjustmentRepositoryDep,
+    punches: PunchRepositoryDep,
+) -> ListMyAdjustmentsHandler:
+    return ListMyAdjustmentsHandler(adjustments, punches)
+
+
+def get_get_my_adjustment_handler(
+    adjustments: AdjustmentRepositoryDep,
+    punches: PunchRepositoryDep,
+) -> GetMyAdjustmentHandler:
+    return GetMyAdjustmentHandler(adjustments, punches)
+
+
+CreateAdjustmentHandlerDep = Annotated[
+    CreateAdjustmentHandler, Depends(get_create_adjustment_handler)
+]
+CancelAdjustmentHandlerDep = Annotated[
+    CancelAdjustmentHandler, Depends(get_cancel_adjustment_handler)
+]
+ListMyAdjustmentsHandlerDep = Annotated[
+    ListMyAdjustmentsHandler, Depends(get_list_my_adjustments_handler)
+]
+GetMyAdjustmentHandlerDep = Annotated[
+    GetMyAdjustmentHandler, Depends(get_get_my_adjustment_handler)
 ]

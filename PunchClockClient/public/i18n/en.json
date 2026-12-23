@@ -13,6 +13,7 @@
     "punch": "Clock in",
     "timesheet": "Timesheet",
     "hourBank": "Hour bank",
+    "adjustments": "Adjustments",
     "employees": "Employees",
     "schedules": "Schedules",
     "profile": "Profile",
@@ -144,7 +145,8 @@
     "loading": "Loading timesheet...",
     "loadError": "Could not load the timesheet.",
     "retry": "Try again",
-    "printTitle": "Timesheet for {{name}}, {{month}}"
+    "printTitle": "Timesheet for {{name}}, {{month}}",
+    "adjust": "Adjust"
   },
   "hourBank": {
     "title": "Hour bank",
@@ -195,6 +197,65 @@
       "saved": "Entry recorded.",
       "invalidAmount": "Enter a duration between 1 minute and 100 hours.",
       "immutableHint": "Entries cannot be edited or deleted. To correct one, add an opposite entry."
+    }
+  },
+  "adjustments": {
+    "title": "Adjustment requests",
+    "subtitle": "Request fixes for missed or wrong punches",
+    "new": "New request",
+    "filter": {
+      "all": "All"
+    },
+    "status": {
+      "Pending": "Pending",
+      "Approved": "Approved",
+      "Rejected": "Rejected",
+      "Cancelled": "Cancelled"
+    },
+    "kind": {
+      "Add": "Add punch",
+      "Change": "Change time",
+      "Remove": "Remove punch"
+    },
+    "columns": {
+      "date": "Day",
+      "kind": "Type",
+      "detail": "Detail",
+      "reason": "Reason",
+      "status": "Status",
+      "requestedOn": "Requested on"
+    },
+    "detail": {
+      "add": "{{type}} at {{time}}",
+      "change": "{{type}}: {{from}} → {{to}}",
+      "remove": "Remove {{type}} ({{time}})"
+    },
+    "cancel": "Cancel request",
+    "cancelConfirm": {
+      "title": "Cancel request",
+      "message": "This request will no longer apply. Do you want to continue?"
+    },
+    "cancelled": "Request cancelled.",
+    "empty": "No requests found.",
+    "loading": "Loading requests...",
+    "loadError": "Could not load the requests.",
+    "form": {
+      "title": "New adjustment request",
+      "date": "Day",
+      "kind": "What do you want to do?",
+      "punchType": "Punch type",
+      "time": "Time",
+      "newTime": "New time",
+      "targetPunch": "Punch to adjust",
+      "reason": "Reason",
+      "current": "Current punches of the day",
+      "after": "After the adjustment",
+      "noPunches": "There are no punches on this day to change or remove.",
+      "simulationHint": "Visual preview only. Final validation is done by the server.",
+      "duplicate": "There is already a pending request for this punch.",
+      "submit": "Submit request",
+      "submitting": "Submitting...",
+      "created": "Request submitted."
     }
   },
   "employees": {

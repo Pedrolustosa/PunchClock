@@ -1,3 +1,4 @@
+from collections.abc import Collection
 from datetime import date
 from uuid import UUID
 
@@ -38,6 +39,18 @@ class SqlAlchemyPunchRepository:
             await self._session.flush()
         except IntegrityError as error:
             raise PunchAlreadyRegisteredError() from error
+
+    async def get_by_id(self, punch_id: UUID) -> Punch | None:
+        model = await self._session.get(PunchModel, punch_id)
+        return to_entity(model) if model else None
+
+    async def list_by_ids(self, punch_ids: Collection[UUID]) -> list[Punch]:
+        if not punch_ids:
+            return []
+        result = await self._session.execute(
+            select(PunchModel).where(PunchModel.id.in_(list(punch_ids)))
+        )
+        return [to_entity(model) for model in result.scalars()]
 
     async def list_by_user_and_date(self, user_id: UUID, work_date: date) -> list[Punch]:
         result = await self._session.execute(

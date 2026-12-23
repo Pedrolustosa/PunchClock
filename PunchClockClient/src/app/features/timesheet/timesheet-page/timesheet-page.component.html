@@ -221,4 +221,12 @@
       <span class="status-badge ring-1 ring-inset bg-slate-100 text-slate-600 ring-slate-300">{{ 'timesheet.status.noRecords' | translate }}</span>
     }
   }
+  @if (canAdjust(day)) {
+    <a
+      routerLink="/adjustments/new"
+      [queryParams]="{ date: day.date }"
+      class="adjust-link ml-2 whitespace-nowrap text-xs font-medium print:hidden"
+      [class.adjust-highlight]="day.isIncomplete"
+    >{{ 'timesheet.adjust' | translate }}</a>
+  }
 </ng-template>

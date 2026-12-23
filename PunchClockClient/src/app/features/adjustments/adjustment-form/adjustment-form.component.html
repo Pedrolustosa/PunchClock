@@ -1,0 +1,135 @@
+<div class="mx-auto max-w-3xl">
+  <a routerLink="/adjustments" class="mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-indigo-600 hover:text-indigo-500">
+    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M15 18l-6-6 6-6" />
+    </svg>
+    {{ 'adjustments.title' | translate }}
+  </a>
+
+  <h1 class="mb-6 text-2xl font-semibold text-slate-900">{{ 'adjustments.form.title' | translate }}</h1>
+
+  <form [formGroup]="form" (ngSubmit)="submit()" novalidate class="card space-y-6">
+    @if (saveError(); as message) {
+      <div class="alert alert-error save-error" role="alert">{{ message }}</div>
+    }
+
+    <div>
+      <label class="field-label" for="adjustmentDate">{{ 'adjustments.form.date' | translate }}</label>
+      <input id="adjustmentDate" type="date" class="field-input sm:w-56" formControlName="workDate" [min]="minDate()" [max]="maxDate()" />
+      @if (errorOf('workDate'); as error) {
+        <p class="field-error">{{ error.key | translate: error.params }}</p>
+      }
+    </div>
+
+    <fieldset>
+      <legend class="field-label">{{ 'adjustments.form.kind' | translate }}</legend>
+      <div class="grid gap-2 sm:grid-cols-3">
+        @for (kind of kinds; track kind) {
+          <label class="kind-option" [class.kind-selected]="kind === this.kind()" [class.kind-disabled]="isKindDisabled(kind)">
+            <input type="radio" class="sr-only" formControlName="kind" [value]="kind" [attr.disabled]="isKindDisabled(kind) ? true : null" [attr.data-kind]="kind" />
+            <span>{{ 'adjustments.kind.' + kind | translate }}</span>
+          </label>
+        }
+      </div>
+      @if (!loadingDay() && !hasPunches()) {
+        <p class="no-punches mt-2 text-sm text-amber-700">{{ 'adjustments.form.noPunches' | translate }}</p>
+      }
+      @if (dayError(); as message) {
+        <p class="field-error" role="alert">{{ message }}</p>
+      }
+    </fieldset>
+
+    @switch (kind()) {
+      @case ('Add') {
+        <div class="grid gap-5 sm:grid-cols-2">
+          <div>
+            <label class="field-label" for="adjustmentPunchType">{{ 'adjustments.form.punchType' | translate }}</label>
+            <select id="adjustmentPunchType" class="field-input" formControlName="punchType">
+              <option value="" disabled>—</option>
+              @for (type of punchTypes; track type) {
+                <option [value]="type">{{ typeKeys[type] | translate }}</option>
+              }
+            </select>
+            @if (errorOf('punchType'); as error) {
+              <p class="field-error">{{ error.key | translate: error.params }}</p>
+            }
+          </div>
+          <div>
+            <label class="field-label" for="adjustmentTime">{{ 'adjustments.form.time' | translate }}</label>
+            <input id="adjustmentTime" type="time" class="field-input" formControlName="time" />
+            @if (errorOf('time'); as error) {
+              <p class="field-error">{{ error.key | translate: error.params }}</p>
+            }
+          </div>
+        </div>
+      }
+      @default {
+        <div class="grid gap-5 sm:grid-cols-2">
+          <div [class.sm:col-span-2]="kind() === 'Remove'">
+            <label class="field-label" for="adjustmentTarget">{{ 'adjustments.form.targetPunch' | translate }}</label>
+            <select id="adjustmentTarget" class="field-input" [value]="form.controls.targetId.value" (change)="selectTarget($event)" (blur)="form.controls.targetId.markAsTouched()">
+              <option value="" [selected]="!form.controls.targetId.value" disabled>—</option>
+              @for (punch of dayPunches(); track punch.id) {
+                <option [value]="punch.id" [selected]="punch.id === form.controls.targetId.value">{{ typeLabel(punch.type) }} — {{ formatTime(punch.punchedAt) }}</option>
+              }
+            </select>
+            @if (errorOf('targetId'); as error) {
+              <p class="field-error">{{ error.key | translate: error.params }}</p>
+            }
+          </div>
+          @if (kind() === 'Change') {
+            <div>
+              <label class="field-label" for="adjustmentNewTime">{{ 'adjustments.form.newTime' | translate }}</label>
+              <input id="adjustmentNewTime" type="time" class="field-input" formControlName="newTime" />
+              @if (errorOf('newTime'); as error) {
+                <p class="field-error">{{ error.key | translate: error.params }}</p>
+              }
+            </div>
+          }
+        </div>
+      }
+    }
+
+    <div class="grid gap-4 sm:grid-cols-2">
+      <section class="day-preview rounded-xl border border-slate-200 p-4" aria-labelledby="adjustmentBefore">
+        <h2 id="adjustmentBefore" class="text-sm font-semibold text-slate-700">{{ 'adjustments.form.current' | translate }}</h2>
+        <ul class="before-list mt-2 space-y-1 text-sm">
+          @for (punch of before(); track punch.key) {
+            <li class="flex justify-between gap-3"><span class="text-slate-600">{{ typeKeys[punch.type] | translate }}</span><span class="font-mono tabular-nums text-slate-900">{{ punch.time }}</span></li>
+          } @empty {
+            <li class="text-slate-400">—</li>
+          }
+        </ul>
+      </section>
+      <section class="day-preview rounded-xl border border-indigo-200 bg-indigo-50/40 p-4" aria-labelledby="adjustmentAfter">
+        <h2 id="adjustmentAfter" class="text-sm font-semibold text-slate-700">{{ 'adjustments.form.after' | translate }}</h2>
+        <ul class="after-list mt-2 space-y-1 text-sm">
+          @for (punch of after(); track punch.key) {
+            <li class="flex justify-between gap-3" [class.font-semibold]="punch.changed" [class.text-indigo-700]="punch.changed"><span>{{ typeKeys[punch.type] | translate }}</span><span class="font-mono tabular-nums">{{ punch.time }}</span></li>
+          } @empty {
+            <li class="text-slate-400">—</li>
+          }
+        </ul>
+      </section>
+      <p class="text-xs text-slate-500 sm:col-span-2">{{ 'adjustments.form.simulationHint' | translate }}</p>
+    </div>
+
+    <div>
+      <div class="flex items-baseline justify-between gap-3">
+        <label class="field-label" for="adjustmentReason">{{ 'adjustments.form.reason' | translate }}</label>
+        <span class="reason-counter text-xs tabular-nums" [class.text-red-600]="reasonCount() > maxReasonLength" [class.text-slate-500]="reasonCount() <= maxReasonLength" aria-live="polite">{{ reasonCount() }}/{{ maxReasonLength }}</span>
+      </div>
+      <textarea id="adjustmentReason" rows="3" class="field-input" formControlName="reason"></textarea>
+      @if (errorOf('reason'); as error) {
+        <p class="field-error">{{ error.key | translate: error.params }}</p>
+      }
+    </div>
+
+    <div class="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+      <a routerLink="/adjustments" class="btn-secondary">{{ 'common.cancel' | translate }}</a>
+      <button type="submit" class="btn-primary sm:w-auto" [disabled]="saving()">
+        {{ (saving() ? 'adjustments.form.submitting' : 'adjustments.form.submit') | translate }}
+      </button>
+    </div>
+  </form>
+</div>

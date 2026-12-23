@@ -1,7 +1,11 @@
+from collections.abc import Collection
 from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
 from uuid import UUID, uuid4
 
+from punch_clock.modules.adjustments.domain.adjustment_kind import AdjustmentKind
+from punch_clock.modules.adjustments.domain.adjustment_request import AdjustmentRequest
+from punch_clock.modules.adjustments.domain.adjustment_status import AdjustmentStatus
 from punch_clock.modules.auth.application.dtos.authenticated_user import AuthenticatedUser
 from punch_clock.modules.auth.application.dtos.issued_refresh_token import IssuedRefreshToken
 from punch_clock.modules.auth.domain.exceptions import InvalidAccessTokenError
@@ -9,6 +13,7 @@ from punch_clock.modules.auth.domain.refresh_token import RefreshToken
 from punch_clock.modules.hour_bank.domain.hour_bank_entry import HourBankEntry
 from punch_clock.modules.punches.domain.exceptions import PunchAlreadyRegisteredError
 from punch_clock.modules.punches.domain.punch import Punch
+from punch_clock.modules.punches.domain.punch_type import PunchType
 from punch_clock.modules.roles.domain.role import Role
 from punch_clock.modules.schedules.domain.work_schedule import WorkSchedule
 from punch_clock.modules.timesheets.application.dtos.timesheet_totals_dto import (
@@ -130,6 +135,7 @@ class InMemoryPunchRepository:
     def __init__(self, punches: list[Punch] | None = None) -> None:
         self.punches: dict[UUID, Punch] = {punch.id: punch for punch in punches or []}
         self.period_queries: list[tuple[UUID, date, date]] = []
+        self.id_queries: list[set[UUID]] = []
 
     async def add(self, punch: Punch) -> None:
         if any(
@@ -140,6 +146,13 @@ class InMemoryPunchRepository:
         ):
             raise PunchAlreadyRegisteredError()
         self.punches[punch.id] = punch
+
+    async def get_by_id(self, punch_id: UUID) -> Punch | None:
+        return self.punches.get(punch_id)
+
+    async def list_by_ids(self, punch_ids: Collection[UUID]) -> list[Punch]:
+        self.id_queries.append(set(punch_ids))
+        return [punch for punch in self.punches.values() if punch.id in punch_ids]
 
     async def list_by_user_and_date(self, user_id: UUID, work_date: date) -> list[Punch]:
         matching = [
@@ -213,6 +226,63 @@ class FakeMonthTotalsProvider:
             early_leave_seconds=0,
             counted_days=0,
         )
+
+
+class InMemoryAdjustmentRepository:
+    def __init__(self, requests: list[AdjustmentRequest] | None = None) -> None:
+        self.requests: dict[UUID, AdjustmentRequest] = {
+            request.id: request for request in requests or []
+        }
+
+    async def add(self, request: AdjustmentRequest) -> None:
+        self.requests[request.id] = request
+
+    async def update(self, request: AdjustmentRequest) -> None:
+        self.requests[request.id] = request
+
+    async def get_by_id_for_user(
+        self, adjustment_id: UUID, user_id: UUID
+    ) -> AdjustmentRequest | None:
+        request = self.requests.get(adjustment_id)
+        return request if request and request.user_id == user_id else None
+
+    async def exists_pending(
+        self,
+        user_id: UUID,
+        kind: AdjustmentKind,
+        work_date: date,
+        punch_type: PunchType | None,
+        punch_id: UUID | None,
+    ) -> bool:
+        for request in self.requests.values():
+            if request.user_id != user_id or request.status != AdjustmentStatus.PENDING:
+                continue
+            if kind == AdjustmentKind.ADD:
+                if (
+                    request.kind == AdjustmentKind.ADD
+                    and request.work_date == work_date
+                    and request.punch_type == punch_type
+                ):
+                    return True
+            elif request.punch_id == punch_id:
+                return True
+        return False
+
+    async def search_by_user(
+        self,
+        user_id: UUID,
+        status: AdjustmentStatus | None,
+        page: int,
+        page_size: int,
+    ) -> tuple[list[AdjustmentRequest], int]:
+        matching = [
+            request
+            for request in self.requests.values()
+            if request.user_id == user_id and (status is None or request.status == status)
+        ]
+        matching.sort(key=lambda request: (request.created_at, str(request.id)), reverse=True)
+        start = (page - 1) * page_size
+        return matching[start : start + page_size], len(matching)
 
 
 class FixedClock:
