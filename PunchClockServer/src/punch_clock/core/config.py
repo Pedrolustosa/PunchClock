@@ -1,7 +1,8 @@
 from functools import lru_cache
 from pathlib import Path
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from pydantic import Field
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 SERVER_ROOT = Path(__file__).resolve().parents[3]
@@ -35,6 +36,16 @@ class Settings(BaseSettings):
     seed_admin_full_name: str = "Administrator"
     seed_admin_email: str = "admin@punchclock.dev"
     seed_admin_password: str = "Admin@123"
+    work_time_zone: str = "America/Recife"
+
+    @field_validator("work_time_zone")
+    @classmethod
+    def check_work_time_zone(cls, value: str) -> str:
+        try:
+            ZoneInfo(value)
+        except (ZoneInfoNotFoundError, ValueError) as error:
+            raise ValueError(f"Unknown time zone '{value}'.") from error
+        return value
 
 
 @lru_cache

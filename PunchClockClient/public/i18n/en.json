@@ -9,6 +9,7 @@
     "User": "User"
   },
   "nav": {
+    "punch": "Clock in",
     "profile": "Profile",
     "openMenu": "Open menu",
     "closeMenu": "Close menu",
@@ -51,6 +52,23 @@
       "haveAccount": "Already have an account?",
       "signIn": "Sign in"
     }
+  },
+  "punch": {
+    "title": "Clock in",
+    "subtitle": "Register your entry, lunch break and exit",
+    "types": {
+      "Entry": "Entry",
+      "LunchStart": "Lunch start",
+      "LunchEnd": "Lunch end",
+      "Exit": "Exit"
+    },
+    "registered": "{{type}} registered at {{time}}",
+    "today": "Today's punches",
+    "empty": "No punches registered today.",
+    "dayComplete": "Today's workday is complete. Have a good rest!",
+    "loading": "Loading your punches...",
+    "loadError": "Could not load your punches.",
+    "retry": "Try again"
   },
   "profile": {
     "title": "Profile",
