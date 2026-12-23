@@ -52,12 +52,29 @@ from punch_clock.modules.schedules.infrastructure.schedule_repository import (
     SqlAlchemyScheduleRepository,
 )
 from punch_clock.modules.users.application.handlers.assign_role_handler import AssignRoleHandler
+from punch_clock.modules.users.application.handlers.create_employee_handler import (
+    CreateEmployeeHandler,
+)
+from punch_clock.modules.users.application.handlers.get_employee_handler import GetEmployeeHandler
 from punch_clock.modules.users.application.handlers.get_profile_handler import GetProfileHandler
+from punch_clock.modules.users.application.handlers.list_employees_handler import (
+    ListEmployeesHandler,
+)
 from punch_clock.modules.users.application.handlers.remove_role_handler import RemoveRoleHandler
+from punch_clock.modules.users.application.handlers.set_employee_active_handler import (
+    SetEmployeeActiveHandler,
+)
+from punch_clock.modules.users.application.handlers.update_employee_handler import (
+    UpdateEmployeeHandler,
+)
 from punch_clock.modules.users.application.handlers.update_profile_handler import (
     UpdateProfileHandler,
 )
+from punch_clock.modules.users.application.ports.session_revoker import SessionRevoker
 from punch_clock.modules.users.application.ports.user_repository import UserRepository
+from punch_clock.modules.users.infrastructure.refresh_token_session_revoker import (
+    RefreshTokenSessionRevoker,
+)
 from punch_clock.modules.users.infrastructure.user_repository import SqlAlchemyUserRepository
 from punch_clock.shared.clock import Clock, SystemClock
 from punch_clock.shared.unit_of_work import UnitOfWork
@@ -116,6 +133,16 @@ PunchRepositoryDep = Annotated[PunchRepository, Depends(get_punch_repository)]
 ScheduleRepositoryDep = Annotated[ScheduleRepository, Depends(get_schedule_repository)]
 ClockDep = Annotated[Clock, Depends(get_clock)]
 WorkTimeZoneDep = Annotated[ZoneInfo, Depends(get_work_time_zone)]
+
+
+def get_session_revoker(
+    refresh_tokens: RefreshTokenRepositoryDep,
+    clock: ClockDep,
+) -> SessionRevoker:
+    return RefreshTokenSessionRevoker(refresh_tokens, clock)
+
+
+SessionRevokerDep = Annotated[SessionRevoker, Depends(get_session_revoker)]
 
 
 def get_register_handler(
@@ -185,13 +212,48 @@ def get_list_roles_handler(roles: RoleRepositoryDep) -> ListRolesHandler:
     return ListRolesHandler(roles)
 
 
+def get_list_employees_handler(users: UserRepositoryDep) -> ListEmployeesHandler:
+    return ListEmployeesHandler(users)
+
+
+def get_get_employee_handler(users: UserRepositoryDep) -> GetEmployeeHandler:
+    return GetEmployeeHandler(users)
+
+
+def get_create_employee_handler(
+    users: UserRepositoryDep,
+    roles: RoleRepositoryDep,
+    hasher: PasswordHasherDep,
+    clock: ClockDep,
+    unit_of_work: UnitOfWorkDep,
+) -> CreateEmployeeHandler:
+    return CreateEmployeeHandler(users, roles, hasher, clock, unit_of_work)
+
+
+def get_update_employee_handler(
+    users: UserRepositoryDep,
+    roles: RoleRepositoryDep,
+    unit_of_work: UnitOfWorkDep,
+) -> UpdateEmployeeHandler:
+    return UpdateEmployeeHandler(users, roles, unit_of_work)
+
+
+def get_set_employee_active_handler(
+    users: UserRepositoryDep,
+    sessions: SessionRevokerDep,
+    unit_of_work: UnitOfWorkDep,
+) -> SetEmployeeActiveHandler:
+    return SetEmployeeActiveHandler(users, sessions, unit_of_work)
+
+
 def get_register_punch_handler(
+    users: UserRepositoryDep,
     punches: PunchRepositoryDep,
     clock: ClockDep,
     time_zone: WorkTimeZoneDep,
     unit_of_work: UnitOfWorkDep,
 ) -> RegisterPunchHandler:
-    return RegisterPunchHandler(punches, clock, time_zone, unit_of_work)
+    return RegisterPunchHandler(users, punches, clock, time_zone, unit_of_work)
 
 
 def get_get_today_punches_handler(
@@ -238,6 +300,13 @@ UpdateProfileHandlerDep = Annotated[UpdateProfileHandler, Depends(get_update_pro
 AssignRoleHandlerDep = Annotated[AssignRoleHandler, Depends(get_assign_role_handler)]
 RemoveRoleHandlerDep = Annotated[RemoveRoleHandler, Depends(get_remove_role_handler)]
 ListRolesHandlerDep = Annotated[ListRolesHandler, Depends(get_list_roles_handler)]
+ListEmployeesHandlerDep = Annotated[ListEmployeesHandler, Depends(get_list_employees_handler)]
+GetEmployeeHandlerDep = Annotated[GetEmployeeHandler, Depends(get_get_employee_handler)]
+CreateEmployeeHandlerDep = Annotated[CreateEmployeeHandler, Depends(get_create_employee_handler)]
+UpdateEmployeeHandlerDep = Annotated[UpdateEmployeeHandler, Depends(get_update_employee_handler)]
+SetEmployeeActiveHandlerDep = Annotated[
+    SetEmployeeActiveHandler, Depends(get_set_employee_active_handler)
+]
 RegisterPunchHandlerDep = Annotated[RegisterPunchHandler, Depends(get_register_punch_handler)]
 GetTodayPunchesHandlerDep = Annotated[
     GetTodayPunchesHandler, Depends(get_get_today_punches_handler)

@@ -71,3 +71,20 @@ async def test_login_returns_tokens_and_stores_refresh_token() -> None:
     assert stored.user_id == user.id
     assert stored.token_hash == f"hash:{response.refresh_token}"
     assert unit_of_work.commits == 1
+
+
+async def test_login_fails_for_inactive_user_even_with_correct_password() -> None:
+    refresh_tokens = InMemoryRefreshTokenRepository()
+    unit_of_work = FakeUnitOfWork()
+    handler = build_handler(
+        InMemoryUserRepository([make_user(password="Secret123", is_active=False)]),
+        refresh_tokens,
+        unit_of_work,
+    )
+
+    with pytest.raises(InvalidCredentialsError) as error:
+        await handler.handle(LoginCommand(email="john@punchclock.dev", password="Secret123"))
+
+    assert error.value.message == "Invalid email or password."
+    assert refresh_tokens.tokens == {}
+    assert unit_of_work.commits == 0

@@ -1,7 +1,7 @@
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import ForeignKey, String
+from sqlalchemy import Boolean, ForeignKey, String, true
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from punch_clock.core.database import Base, UtcDateTime
@@ -26,6 +26,10 @@ class UserModel(Base):
     phone_number: Mapped[str | None] = mapped_column(String(30))
     password_hash: Mapped[str] = mapped_column(String(255))
     created_at: Mapped[datetime] = mapped_column(UtcDateTime())
+    is_active: Mapped[bool] = mapped_column(Boolean(), default=True, server_default=true())
+    registration_number: Mapped[str | None] = mapped_column(String(20), unique=True, index=True)
+    job_title: Mapped[str | None] = mapped_column(String(80))
+    department: Mapped[str | None] = mapped_column(String(80))
     roles: Mapped[list[UserRoleModel]] = relationship(
         cascade="all, delete-orphan",
         lazy="selectin",

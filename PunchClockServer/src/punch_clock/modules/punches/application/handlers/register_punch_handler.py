@@ -8,9 +8,13 @@ from punch_clock.modules.punches.application.commands.register_punch_command imp
 from punch_clock.modules.punches.application.dtos.punch_dto import PunchDto
 from punch_clock.modules.punches.application.mappers import to_punch_dto
 from punch_clock.modules.punches.application.ports.punch_repository import PunchRepository
-from punch_clock.modules.punches.domain.exceptions import InvalidPunchSequenceError
+from punch_clock.modules.punches.domain.exceptions import (
+    InactiveUserPunchError,
+    InvalidPunchSequenceError,
+)
 from punch_clock.modules.punches.domain.punch import Punch
 from punch_clock.modules.punches.domain.punch_sequence import allowed_punch_types
+from punch_clock.modules.users.application.ports.user_repository import UserRepository
 from punch_clock.shared.clock import Clock
 from punch_clock.shared.unit_of_work import UnitOfWork
 
@@ -18,17 +22,23 @@ from punch_clock.shared.unit_of_work import UnitOfWork
 class RegisterPunchHandler:
     def __init__(
         self,
+        users: UserRepository,
         punches: PunchRepository,
         clock: Clock,
         time_zone: ZoneInfo,
         unit_of_work: UnitOfWork,
     ) -> None:
+        self._users = users
         self._punches = punches
         self._clock = clock
         self._time_zone = time_zone
         self._unit_of_work = unit_of_work
 
     async def handle(self, command: RegisterPunchCommand) -> PunchDto:
+        user = await self._users.get_by_id(command.user_id)
+        if user is None or not user.is_active:
+            raise InactiveUserPunchError()
+
         punched_at = self._clock.now().astimezone(UTC)
         work_date = punched_at.astimezone(self._time_zone).date()
 

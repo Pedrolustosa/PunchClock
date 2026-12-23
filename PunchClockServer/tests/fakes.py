@@ -10,6 +10,7 @@ from punch_clock.modules.punches.domain.exceptions import PunchAlreadyRegistered
 from punch_clock.modules.punches.domain.punch import Punch
 from punch_clock.modules.roles.domain.role import Role
 from punch_clock.modules.schedules.domain.work_schedule import WorkSchedule
+from punch_clock.modules.users.domain.employee_status import EmployeeStatus
 from punch_clock.modules.users.domain.user import User
 from punch_clock.modules.users.domain.user_role import UserRole
 
@@ -24,8 +25,50 @@ class InMemoryUserRepository:
     async def get_by_email(self, email: str) -> User | None:
         return next((user for user in self.users.values() if user.email == email), None)
 
+    async def get_by_registration_number(self, registration_number: str) -> User | None:
+        wanted = registration_number.upper()
+        return next(
+            (
+                user
+                for user in self.users.values()
+                if user.registration_number and user.registration_number.upper() == wanted
+            ),
+            None,
+        )
+
     async def list_all(self) -> list[User]:
         return sorted(self.users.values(), key=lambda user: user.full_name)
+
+    async def list_active(self) -> list[User]:
+        return [user for user in await self.list_all() if user.is_active]
+
+    async def search(
+        self,
+        search: str | None,
+        status: EmployeeStatus,
+        page: int,
+        page_size: int,
+    ) -> tuple[list[User], int]:
+        term = (search or "").casefold()
+        matching = [
+            user
+            for user in self.users.values()
+            if (
+                not term
+                or term in user.full_name.casefold()
+                or term in user.email.casefold()
+                or term in (user.registration_number or "").casefold()
+            )
+            and (
+                status == EmployeeStatus.ALL or user.is_active == (status == EmployeeStatus.ACTIVE)
+            )
+        ]
+        matching.sort(key=lambda user: (user.full_name.casefold(), str(user.id)))
+        start = (page - 1) * page_size
+        return matching[start : start + page_size], len(matching)
+
+    async def count_active_admins(self) -> int:
+        return sum(1 for user in self.users.values() if user.is_active and user.is_admin)
 
     async def add(self, user: User) -> None:
         self.users[user.id] = user
@@ -63,6 +106,19 @@ class InMemoryRefreshTokenRepository:
 
     async def update(self, token: RefreshToken) -> None:
         self.tokens[token.id] = token
+
+    async def revoke_all_for_user(self, user_id: UUID, revoked_at: datetime) -> None:
+        for token in list(self.tokens.values()):
+            if token.user_id == user_id and token.revoked_at is None:
+                self.tokens[token.id] = token.revoke(revoked_at)
+
+
+class FakeSessionRevoker:
+    def __init__(self) -> None:
+        self.revoked: list[UUID] = []
+
+    async def revoke_all(self, user_id: UUID) -> None:
+        self.revoked.append(user_id)
 
 
 class InMemoryPunchRepository:
@@ -152,6 +208,8 @@ def make_user(
     password: str = "Secret123",
     roles: tuple[UserRole, ...] = (UserRole.USER,),
     full_name: str = "John Doe",
+    is_active: bool = True,
+    registration_number: str | None = None,
 ) -> User:
     return User(
         id=uuid4(),
@@ -161,6 +219,8 @@ def make_user(
         password_hash=f"hashed:{password}",
         roles=roles,
         created_at=datetime.now(UTC),
+        is_active=is_active,
+        registration_number=registration_number,
     )
 
 

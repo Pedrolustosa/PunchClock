@@ -22,7 +22,7 @@ class ListSchedulesHandler:
         self._schedules = schedules
 
     async def handle(self, query: ListSchedulesQuery) -> EmployeeSchedulesResponse:
-        users = sorted(await self._users.list_all(), key=lambda user: user.full_name.casefold())
+        users = sorted(await self._users.list_active(), key=lambda user: user.full_name.casefold())
         saved = {schedule.user_id: schedule for schedule in await self._schedules.list_all()}
         items = [
             EmployeeScheduleDto(

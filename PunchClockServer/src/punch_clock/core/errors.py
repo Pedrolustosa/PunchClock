@@ -79,7 +79,8 @@ def field_name(location: tuple[Any, ...]) -> str:
 async def handle_app_error(request: Request, exc: AppError) -> JSONResponse:
     status = resolve_status(exc)
     headers = {"WWW-Authenticate": "Bearer"} if status == HTTPStatus.UNAUTHORIZED else None
-    return problem_response(status.value, exc.message, headers=headers)
+    errors = [ProblemError(field=exc.field, message=exc.message)] if exc.field else None
+    return problem_response(status.value, exc.message, errors, headers=headers)
 
 
 async def handle_validation_error(request: Request, exc: RequestValidationError) -> JSONResponse:

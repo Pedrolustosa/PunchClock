@@ -1,0 +1,16 @@
+from dataclasses import dataclass
+from uuid import UUID
+
+from punch_clock.modules.users.domain.user_role import UserRole
+
+
+@dataclass(frozen=True, slots=True)
+class UpdateEmployeeCommand:
+    employee_id: UUID
+    actor_id: UUID
+    full_name: str
+    email: str
+    roles: tuple[UserRole, ...]
+    registration_number: str | None
+    job_title: str | None
+    department: str | None

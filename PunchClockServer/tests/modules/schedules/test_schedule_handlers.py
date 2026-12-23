@@ -180,3 +180,28 @@ async def test_employee_schedule_for_unknown_user_raises_not_found() -> None:
 
     with pytest.raises(UserNotFoundError):
         await handler.handle(GetEmployeeScheduleQuery(user_id=uuid4()))
+
+
+async def test_list_schedules_skips_inactive_users() -> None:
+    active = make_user(email="ana@punchclock.dev", full_name="Ana Souza")
+    inactive = make_user(email="bia@punchclock.dev", full_name="Bia Lima", is_active=False)
+    handler = ListSchedulesHandler(
+        InMemoryUserRepository([active, inactive]),
+        InMemoryScheduleRepository([saved_schedule(inactive.id)]),
+    )
+
+    result = await handler.handle(ListSchedulesQuery())
+
+    assert [item.user.id for item in result.items] == [active.id]
+
+
+async def test_inactive_employee_schedule_is_still_available() -> None:
+    inactive = make_user(email="bia@punchclock.dev", is_active=False)
+    handler = GetEmployeeScheduleHandler(
+        InMemoryUserRepository([inactive]),
+        InMemoryScheduleRepository([saved_schedule(inactive.id)]),
+    )
+
+    result = await handler.handle(GetEmployeeScheduleQuery(user_id=inactive.id))
+
+    assert result.schedule.is_default is False

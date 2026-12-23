@@ -11,6 +11,7 @@
   "nav": {
     "dashboard": "Dashboard",
     "punch": "Clock in",
+    "employees": "Employees",
     "schedules": "Schedules",
     "profile": "Profile",
     "openMenu": "Open menu",
@@ -55,6 +56,10 @@
       "signIn": "Sign in"
     }
   },
+  "common": {
+    "confirm": "Confirm",
+    "cancel": "Cancel"
+  },
   "dashboard": {
     "title": "Today's overview",
     "subtitle": "Follow your workday in real time",
@@ -93,6 +98,75 @@
     "loading": "Loading your punches...",
     "loadError": "Could not load your punches.",
     "retry": "Try again"
+  },
+  "employees": {
+    "title": "Employees",
+    "subtitle": "Manage your team's records and access",
+    "new": "New employee",
+    "search": "Search by name, email or registration number",
+    "filter": {
+      "status": "Status",
+      "all": "All",
+      "active": "Active",
+      "inactive": "Inactive"
+    },
+    "columns": {
+      "name": "Name",
+      "email": "Email",
+      "registration": "Registration no.",
+      "jobTitle": "Job title",
+      "department": "Department",
+      "roles": "Roles",
+      "status": "Status",
+      "actions": "Actions"
+    },
+    "status": {
+      "active": "Active",
+      "inactive": "Inactive"
+    },
+    "actions": {
+      "edit": "Edit",
+      "schedule": "Schedule",
+      "deactivate": "Deactivate",
+      "activate": "Activate"
+    },
+    "deactivateConfirm": {
+      "title": "Deactivate employee",
+      "message": "{{name}} will lose access to the system and be signed out. Do you want to continue?"
+    },
+    "deactivated": "Employee deactivated.",
+    "activated": "Employee activated.",
+    "empty": "No employees found.",
+    "loading": "Loading employees...",
+    "loadError": "Could not load the employees.",
+    "retry": "Try again",
+    "pagination": {
+      "previous": "Previous",
+      "next": "Next",
+      "page": "Page {{page}} of {{total}}",
+      "total": "{{count}} employee(s)"
+    },
+    "form": {
+      "createTitle": "New employee",
+      "editTitle": "Edit employee",
+      "fullName": "Full name",
+      "email": "Email",
+      "password": "Password",
+      "confirmPassword": "Confirm password",
+      "registrationNumber": "Registration number",
+      "jobTitle": "Job title",
+      "department": "Department",
+      "roles": "Access roles",
+      "save": "Save",
+      "saving": "Saving...",
+      "created": "Employee created successfully.",
+      "saved": "Employee updated successfully.",
+      "back": "Back to employees",
+      "registrationInvalid": "Use only letters, numbers and hyphens.",
+      "registrationTaken": "This registration number is already in use.",
+      "emailTaken": "This email is already in use.",
+      "minRoles": "Select at least one role."
+    }
   },
   "schedule": {
     "title": "Work schedules",
