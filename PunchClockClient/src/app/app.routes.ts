@@ -42,6 +42,13 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'hour-bank',
+        loadComponent: () =>
+          import('./features/hour-bank/hour-bank-page/hour-bank-page.component').then(
+            (m) => m.HourBankPageComponent,
+          ),
+      },
+      {
         path: 'employees',
         canActivate: [roleGuard],
         data: { roles: ['Admin'] },

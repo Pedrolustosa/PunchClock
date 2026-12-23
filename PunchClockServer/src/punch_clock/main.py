@@ -9,6 +9,7 @@ from punch_clock.core.database import get_engine
 from punch_clock.core.errors import register_exception_handlers
 from punch_clock.core.initializer import initialize_database
 from punch_clock.modules.auth.api.router import router as auth_router
+from punch_clock.modules.hour_bank.api.router import router as hour_bank_router
 from punch_clock.modules.punches.api.router import router as punches_router
 from punch_clock.modules.roles.api.router import router as roles_router
 from punch_clock.modules.schedules.api.router import router as schedules_router
@@ -47,6 +48,7 @@ def create_app() -> FastAPI:
     app.include_router(punches_router)
     app.include_router(schedules_router)
     app.include_router(timesheets_router)
+    app.include_router(hour_bank_router)
     return app
 
 

@@ -12,6 +12,7 @@
     "dashboard": "Painel",
     "punch": "Bater ponto",
     "timesheet": "Espelho de ponto",
+    "hourBank": "Banco de horas",
     "employees": "Funcionários",
     "schedules": "Jornadas",
     "profile": "Perfil",
@@ -144,6 +145,57 @@
     "loadError": "Não foi possível carregar o espelho de ponto.",
     "retry": "Tentar novamente",
     "printTitle": "Espelho de ponto de {{name}} em {{month}}"
+  },
+  "hourBank": {
+    "title": "Banco de horas",
+    "subtitle": "Saldo acumulado de horas extras e em falta",
+    "employee": "Funcionário",
+    "currentBalance": "Saldo atual",
+    "since": "Desde {{month}}",
+    "calculated": "Saldo calculado",
+    "adjustments": "Ajustes manuais",
+    "months": {
+      "title": "Evolução mensal",
+      "month": "Mês",
+      "calculated": "Calculado",
+      "adjustments": "Ajustes",
+      "balance": "Saldo do mês",
+      "cumulative": "Acumulado",
+      "viewTimesheet": "Ver espelho"
+    },
+    "entries": {
+      "title": "Lançamentos manuais",
+      "date": "Data",
+      "type": "Tipo",
+      "amount": "Valor",
+      "reason": "Motivo",
+      "createdBy": "Lançado por",
+      "empty": "Nenhum lançamento manual."
+    },
+    "kind": {
+      "Credit": "Crédito",
+      "Debit": "Débito"
+    },
+    "empty": "Ainda não há registros no banco de horas.",
+    "loading": "Carregando banco de horas...",
+    "loadError": "Não foi possível carregar o banco de horas.",
+    "retry": "Tentar novamente",
+    "form": {
+      "new": "Novo lançamento",
+      "title": "Novo lançamento manual",
+      "kind": "Tipo",
+      "hours": "Horas",
+      "minutes": "Minutos",
+      "date": "Data",
+      "reason": "Motivo",
+      "reasonCounter": "{{count}}/200",
+      "preview": "O saldo passará de {{from}} para {{to}}.",
+      "save": "Salvar lançamento",
+      "saving": "Salvando...",
+      "saved": "Lançamento registrado.",
+      "invalidAmount": "Informe uma duração entre 1 minuto e 100 horas.",
+      "immutableHint": "Lançamentos não podem ser editados ou excluídos. Para corrigir, faça um lançamento contrário."
+    }
   },
   "employees": {
     "title": "Funcionários",
