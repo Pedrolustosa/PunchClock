@@ -18,6 +18,7 @@ from punch_clock.modules.adjustments.domain.exceptions import (
 )
 from punch_clock.modules.punches.application.ports.punch_repository import PunchRepository
 from punch_clock.modules.users.application.ports.user_repository import UserRepository
+from punch_clock.shared.audit import AuditAction, AuditEvent, AuditLogger
 from punch_clock.shared.clock import Clock
 from punch_clock.shared.month_lock import MonthLock
 from punch_clock.shared.unit_of_work import UnitOfWork
@@ -32,6 +33,7 @@ class RejectAdjustmentHandler:
         clock: Clock,
         unit_of_work: UnitOfWork,
         month_lock: MonthLock,
+        audit: AuditLogger,
     ) -> None:
         self._adjustments = adjustments
         self._punches = punches
@@ -39,6 +41,7 @@ class RejectAdjustmentHandler:
         self._clock = clock
         self._unit_of_work = unit_of_work
         self._month_lock = month_lock
+        self._audit = audit
 
     async def handle(self, command: RejectAdjustmentCommand) -> AdminAdjustmentDto:
         request = await self._adjustments.get_by_id(command.adjustment_id)
@@ -55,5 +58,18 @@ class RejectAdjustmentHandler:
         ):
             await self._unit_of_work.rollback()
             raise AdjustmentNotPendingError("decided")
+        await self._audit.record(
+            AuditEvent.of(
+                AuditAction.ADJUSTMENT_REJECTED,
+                request.id,
+                command.admin_id,
+                request.user_id,
+                {
+                    "kind": request.kind,
+                    "workDate": request.work_date,
+                    "note": rejected.decision_note,
+                },
+            )
+        )
         await self._unit_of_work.commit()
         return (await to_admin_adjustment_dtos([rejected], self._punches, self._users))[0]

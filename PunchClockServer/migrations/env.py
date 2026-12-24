@@ -5,6 +5,7 @@ from punch_clock.core.config import get_settings
 from punch_clock.core.database import Base, UtcDateTime
 from punch_clock.modules.absences.infrastructure import models as absences_models
 from punch_clock.modules.adjustments.infrastructure import models as adjustments_models
+from punch_clock.modules.audit.infrastructure import models as audit_models
 from punch_clock.modules.auth.infrastructure import models as auth_models
 from punch_clock.modules.closures.infrastructure import models as closures_models
 from punch_clock.modules.holidays.infrastructure import models as holidays_models
@@ -17,6 +18,7 @@ from punch_clock.modules.users.infrastructure import models as users_models
 MODEL_MODULES = (
     absences_models,
     adjustments_models,
+    audit_models,
     auth_models,
     closures_models,
     holidays_models,

@@ -74,6 +74,8 @@ async def get_closure(month: MonthPath, handler: GetClosureHandlerDep) -> Closur
 
 
 @router.delete("/{month}", status_code=status.HTTP_204_NO_CONTENT, dependencies=admin_only)
-async def reopen_month(month: MonthPath, handler: ReopenMonthHandlerDep) -> Response:
-    await handler.handle(ReopenMonthCommand(month=month))
+async def reopen_month(
+    month: MonthPath, current_user: CurrentUserDep, handler: ReopenMonthHandlerDep
+) -> Response:
+    await handler.handle(ReopenMonthCommand(month=month, actor_id=current_user.user_id))
     return Response(status_code=status.HTTP_204_NO_CONTENT)

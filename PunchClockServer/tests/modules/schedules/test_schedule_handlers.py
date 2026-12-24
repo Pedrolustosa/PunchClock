@@ -31,6 +31,7 @@ from punch_clock.modules.schedules.domain.weekday import Weekday
 from punch_clock.modules.schedules.domain.work_schedule import WorkSchedule
 from punch_clock.modules.users.domain.exceptions import UserNotFoundError
 from tests.fakes import (
+    FakeAuditLogger,
     FakeUnitOfWork,
     FixedClock,
     InMemoryScheduleRepository,
@@ -109,7 +110,9 @@ async def test_upsert_creates_then_updates_single_schedule() -> None:
     schedules = InMemoryScheduleRepository()
     clock = FixedClock(NOW)
     unit_of_work = FakeUnitOfWork()
-    handler = UpsertScheduleHandler(InMemoryUserRepository([user]), schedules, clock, unit_of_work)
+    handler = UpsertScheduleHandler(
+        InMemoryUserRepository([user]), schedules, clock, unit_of_work, FakeAuditLogger()
+    )
 
     created = await handler.handle(upsert_command(user.id))
     clock.current = NOW + timedelta(hours=1)
@@ -130,7 +133,7 @@ async def test_upsert_for_unknown_user_does_not_save() -> None:
     schedules = InMemoryScheduleRepository()
     unit_of_work = FakeUnitOfWork()
     handler = UpsertScheduleHandler(
-        InMemoryUserRepository(), schedules, FixedClock(NOW), unit_of_work
+        InMemoryUserRepository(), schedules, FixedClock(NOW), unit_of_work, FakeAuditLogger()
     )
 
     with pytest.raises(UserNotFoundError):

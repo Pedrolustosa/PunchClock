@@ -72,6 +72,7 @@ async def get_employee(employee_id: UUID, handler: GetEmployeeHandlerDep) -> Emp
 @router.post("", status_code=status.HTTP_201_CREATED)
 async def create_employee(
     request: CreateEmployeeRequest,
+    current_user: CurrentUserDep,
     handler: CreateEmployeeHandlerDep,
 ) -> EmployeeDto:
     return await handler.handle(
@@ -83,6 +84,7 @@ async def create_employee(
             registration_number=request.registration_number,
             job_title=request.job_title,
             department=request.department,
+            actor_id=current_user.user_id,
         )
     )
 

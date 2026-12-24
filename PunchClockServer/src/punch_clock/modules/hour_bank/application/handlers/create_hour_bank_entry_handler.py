@@ -14,6 +14,7 @@ from punch_clock.modules.hour_bank.domain.exceptions import FutureEntryDateError
 from punch_clock.modules.hour_bank.domain.hour_bank_entry import HourBankEntry
 from punch_clock.modules.users.application.ports.user_repository import UserRepository
 from punch_clock.modules.users.domain.exceptions import UserNotFoundError
+from punch_clock.shared.audit import AuditAction, AuditEvent, AuditLogger
 from punch_clock.shared.clock import Clock
 from punch_clock.shared.month_lock import MonthLock
 from punch_clock.shared.unit_of_work import UnitOfWork
@@ -28,6 +29,7 @@ class CreateHourBankEntryHandler:
         time_zone: ZoneInfo,
         unit_of_work: UnitOfWork,
         month_lock: MonthLock,
+        audit: AuditLogger,
     ) -> None:
         self._users = users
         self._entries = entries
@@ -35,6 +37,7 @@ class CreateHourBankEntryHandler:
         self._time_zone = time_zone
         self._unit_of_work = unit_of_work
         self._month_lock = month_lock
+        self._audit = audit
 
     async def handle(self, command: CreateHourBankEntryCommand) -> HourBankEntryDto:
         user = await self._users.get_by_id(command.user_id)
@@ -57,6 +60,20 @@ class CreateHourBankEntryHandler:
             created_at=now,
         )
         await self._entries.add(entry)
+        await self._audit.record(
+            AuditEvent.of(
+                AuditAction.HOUR_BANK_ENTRY_CREATED,
+                entry.id,
+                command.actor_id,
+                user.id,
+                {
+                    "kind": entry.kind,
+                    "minutes": command.minutes,
+                    "workDate": entry.work_date,
+                    "reason": entry.reason,
+                },
+            )
+        )
         await self._unit_of_work.commit()
 
         actor = await self._users.get_by_id(command.actor_id)

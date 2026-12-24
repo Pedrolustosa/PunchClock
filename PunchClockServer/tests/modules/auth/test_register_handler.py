@@ -5,6 +5,7 @@ from punch_clock.modules.auth.application.handlers.register_handler import Regis
 from punch_clock.modules.users.domain.exceptions import EmailAlreadyRegisteredError
 from punch_clock.modules.users.domain.user_role import UserRole
 from tests.fakes import (
+    FakeAuditLogger,
     FakePasswordHasher,
     FakeUnitOfWork,
     InMemoryRoleRepository,
@@ -14,7 +15,9 @@ from tests.fakes import (
 
 
 def build_handler(users: InMemoryUserRepository, unit_of_work: FakeUnitOfWork) -> RegisterHandler:
-    return RegisterHandler(users, InMemoryRoleRepository(), FakePasswordHasher(), unit_of_work)
+    return RegisterHandler(
+        users, InMemoryRoleRepository(), FakePasswordHasher(), unit_of_work, FakeAuditLogger()
+    )
 
 
 async def test_register_creates_user_with_chosen_role() -> None:

@@ -55,6 +55,19 @@ from punch_clock.modules.adjustments.application.ports.adjustment_repository imp
 from punch_clock.modules.adjustments.infrastructure.adjustment_repository import (
     SqlAlchemyAdjustmentRepository,
 )
+from punch_clock.modules.audit.application.handlers.list_audit_actions_handler import (
+    ListAuditActionsHandler,
+)
+from punch_clock.modules.audit.application.handlers.list_audit_logs_handler import (
+    ListAuditLogsHandler,
+)
+from punch_clock.modules.audit.application.ports.audit_log_repository import AuditLogRepository
+from punch_clock.modules.audit.application.services.audit_logger_service import (
+    AuditLoggerService,
+)
+from punch_clock.modules.audit.infrastructure.audit_log_repository import (
+    SqlAlchemyAuditLogRepository,
+)
 from punch_clock.modules.auth.application.handlers.login_handler import LoginHandler
 from punch_clock.modules.auth.application.handlers.logout_handler import LogoutHandler
 from punch_clock.modules.auth.application.handlers.refresh_token_handler import (
@@ -197,6 +210,7 @@ from punch_clock.modules.users.infrastructure.refresh_token_session_revoker impo
     RefreshTokenSessionRevoker,
 )
 from punch_clock.modules.users.infrastructure.user_repository import SqlAlchemyUserRepository
+from punch_clock.shared.audit import AuditLogger
 from punch_clock.shared.clock import Clock, SystemClock
 from punch_clock.shared.month_lock import MonthLock
 from punch_clock.shared.unit_of_work import UnitOfWork
@@ -257,6 +271,22 @@ ClockDep = Annotated[Clock, Depends(get_clock)]
 WorkTimeZoneDep = Annotated[ZoneInfo, Depends(get_work_time_zone)]
 
 
+def get_audit_log_repository(session: SessionDep) -> AuditLogRepository:
+    return SqlAlchemyAuditLogRepository(session)
+
+
+AuditLogRepositoryDep = Annotated[AuditLogRepository, Depends(get_audit_log_repository)]
+
+
+def get_audit_logger(
+    users: UserRepositoryDep, logs: AuditLogRepositoryDep, clock: ClockDep
+) -> AuditLogger:
+    return AuditLoggerService(users, logs, clock)
+
+
+AuditLoggerDep = Annotated[AuditLogger, Depends(get_audit_logger)]
+
+
 def get_session_revoker(
     refresh_tokens: RefreshTokenRepositoryDep,
     clock: ClockDep,
@@ -272,8 +302,9 @@ def get_register_handler(
     roles: RoleRepositoryDep,
     hasher: PasswordHasherDep,
     unit_of_work: UnitOfWorkDep,
+    audit: AuditLoggerDep,
 ) -> RegisterHandler:
-    return RegisterHandler(users, roles, hasher, unit_of_work)
+    return RegisterHandler(users, roles, hasher, unit_of_work, audit)
 
 
 def get_login_handler(
@@ -319,15 +350,17 @@ def get_assign_role_handler(
     users: UserRepositoryDep,
     roles: RoleRepositoryDep,
     unit_of_work: UnitOfWorkDep,
+    audit: AuditLoggerDep,
 ) -> AssignRoleHandler:
-    return AssignRoleHandler(users, roles, unit_of_work)
+    return AssignRoleHandler(users, roles, unit_of_work, audit)
 
 
 def get_remove_role_handler(
     users: UserRepositoryDep,
     unit_of_work: UnitOfWorkDep,
+    audit: AuditLoggerDep,
 ) -> RemoveRoleHandler:
-    return RemoveRoleHandler(users, unit_of_work)
+    return RemoveRoleHandler(users, unit_of_work, audit)
 
 
 def get_list_roles_handler(roles: RoleRepositoryDep) -> ListRolesHandler:
@@ -348,24 +381,27 @@ def get_create_employee_handler(
     hasher: PasswordHasherDep,
     clock: ClockDep,
     unit_of_work: UnitOfWorkDep,
+    audit: AuditLoggerDep,
 ) -> CreateEmployeeHandler:
-    return CreateEmployeeHandler(users, roles, hasher, clock, unit_of_work)
+    return CreateEmployeeHandler(users, roles, hasher, clock, unit_of_work, audit)
 
 
 def get_update_employee_handler(
     users: UserRepositoryDep,
     roles: RoleRepositoryDep,
     unit_of_work: UnitOfWorkDep,
+    audit: AuditLoggerDep,
 ) -> UpdateEmployeeHandler:
-    return UpdateEmployeeHandler(users, roles, unit_of_work)
+    return UpdateEmployeeHandler(users, roles, unit_of_work, audit)
 
 
 def get_set_employee_active_handler(
     users: UserRepositoryDep,
     sessions: SessionRevokerDep,
     unit_of_work: UnitOfWorkDep,
+    audit: AuditLoggerDep,
 ) -> SetEmployeeActiveHandler:
-    return SetEmployeeActiveHandler(users, sessions, unit_of_work)
+    return SetEmployeeActiveHandler(users, sessions, unit_of_work, audit)
 
 
 def get_register_punch_handler(
@@ -462,8 +498,9 @@ def get_upsert_schedule_handler(
     schedules: ScheduleRepositoryDep,
     clock: ClockDep,
     unit_of_work: UnitOfWorkDep,
+    audit: AuditLoggerDep,
 ) -> UpsertScheduleHandler:
-    return UpsertScheduleHandler(users, schedules, clock, unit_of_work)
+    return UpsertScheduleHandler(users, schedules, clock, unit_of_work, audit)
 
 
 RegisterHandlerDep = Annotated[RegisterHandler, Depends(get_register_handler)]
@@ -540,8 +577,11 @@ def get_create_hour_bank_entry_handler(
     time_zone: WorkTimeZoneDep,
     unit_of_work: UnitOfWorkDep,
     month_lock: MonthLockDep,
+    audit: AuditLoggerDep,
 ) -> CreateHourBankEntryHandler:
-    return CreateHourBankEntryHandler(users, entries, clock, time_zone, unit_of_work, month_lock)
+    return CreateHourBankEntryHandler(
+        users, entries, clock, time_zone, unit_of_work, month_lock, audit
+    )
 
 
 GetHourBankHandlerDep = Annotated[GetHourBankHandler, Depends(get_get_hour_bank_handler)]
@@ -565,6 +605,7 @@ def get_create_adjustment_handler(
     settings: SettingsDep,
     unit_of_work: UnitOfWorkDep,
     month_lock: MonthLockDep,
+    audit: AuditLoggerDep,
 ) -> CreateAdjustmentHandler:
     return CreateAdjustmentHandler(
         adjustments,
@@ -574,6 +615,7 @@ def get_create_adjustment_handler(
         settings.adjustment_window_days,
         unit_of_work,
         month_lock,
+        audit,
     )
 
 
@@ -582,8 +624,9 @@ def get_cancel_adjustment_handler(
     punches: PunchRepositoryDep,
     clock: ClockDep,
     unit_of_work: UnitOfWorkDep,
+    audit: AuditLoggerDep,
 ) -> CancelAdjustmentHandler:
-    return CancelAdjustmentHandler(adjustments, punches, clock, unit_of_work)
+    return CancelAdjustmentHandler(adjustments, punches, clock, unit_of_work, audit)
 
 
 def get_list_my_adjustments_handler(
@@ -617,9 +660,10 @@ def get_approve_adjustment_handler(
     clock: ClockDep,
     unit_of_work: UnitOfWorkDep,
     month_lock: MonthLockDep,
+    audit: AuditLoggerDep,
 ) -> ApproveAdjustmentHandler:
     return ApproveAdjustmentHandler(
-        adjustments, punches, corrector, users, clock, unit_of_work, month_lock
+        adjustments, punches, corrector, users, clock, unit_of_work, month_lock, audit
     )
 
 
@@ -630,8 +674,11 @@ def get_reject_adjustment_handler(
     clock: ClockDep,
     unit_of_work: UnitOfWorkDep,
     month_lock: MonthLockDep,
+    audit: AuditLoggerDep,
 ) -> RejectAdjustmentHandler:
-    return RejectAdjustmentHandler(adjustments, punches, users, clock, unit_of_work, month_lock)
+    return RejectAdjustmentHandler(
+        adjustments, punches, users, clock, unit_of_work, month_lock, audit
+    )
 
 
 def get_list_all_adjustments_handler(
@@ -690,16 +737,18 @@ def get_create_absence_handler(
     time_zone: WorkTimeZoneDep,
     unit_of_work: UnitOfWorkDep,
     month_lock: MonthLockDep,
+    audit: AuditLoggerDep,
 ) -> CreateAbsenceHandler:
-    return CreateAbsenceHandler(users, absences, clock, time_zone, unit_of_work, month_lock)
+    return CreateAbsenceHandler(users, absences, clock, time_zone, unit_of_work, month_lock, audit)
 
 
 def get_delete_absence_handler(
     absences: AbsenceRepositoryDep,
     unit_of_work: UnitOfWorkDep,
     month_lock: MonthLockDep,
+    audit: AuditLoggerDep,
 ) -> DeleteAbsenceHandler:
-    return DeleteAbsenceHandler(absences, unit_of_work, month_lock)
+    return DeleteAbsenceHandler(absences, unit_of_work, month_lock, audit)
 
 
 def get_list_absences_handler(
@@ -727,16 +776,18 @@ def get_create_holiday_handler(
     clock: ClockDep,
     unit_of_work: UnitOfWorkDep,
     month_lock: MonthLockDep,
+    audit: AuditLoggerDep,
 ) -> CreateHolidayHandler:
-    return CreateHolidayHandler(holidays, clock, unit_of_work, month_lock)
+    return CreateHolidayHandler(holidays, clock, unit_of_work, month_lock, audit)
 
 
 def get_delete_holiday_handler(
     holidays: HolidayRepositoryDep,
     unit_of_work: UnitOfWorkDep,
     month_lock: MonthLockDep,
+    audit: AuditLoggerDep,
 ) -> DeleteHolidayHandler:
-    return DeleteHolidayHandler(holidays, unit_of_work, month_lock)
+    return DeleteHolidayHandler(holidays, unit_of_work, month_lock, audit)
 
 
 def get_import_national_holidays_handler(
@@ -744,8 +795,9 @@ def get_import_national_holidays_handler(
     clock: ClockDep,
     unit_of_work: UnitOfWorkDep,
     month_lock: MonthLockDep,
+    audit: AuditLoggerDep,
 ) -> ImportNationalHolidaysHandler:
-    return ImportNationalHolidaysHandler(holidays, clock, unit_of_work, month_lock)
+    return ImportNationalHolidaysHandler(holidays, clock, unit_of_work, month_lock, audit)
 
 
 def get_list_holidays_handler(
@@ -814,15 +866,19 @@ def get_close_month_handler(
     clock: ClockDep,
     time_zone: WorkTimeZoneDep,
     unit_of_work: UnitOfWorkDep,
+    audit: AuditLoggerDep,
 ) -> CloseMonthHandler:
-    return CloseMonthHandler(closures, adjustments, users, builder, clock, time_zone, unit_of_work)
+    return CloseMonthHandler(
+        closures, adjustments, users, builder, clock, time_zone, unit_of_work, audit
+    )
 
 
 def get_reopen_month_handler(
     closures: ClosureRepositoryDep,
     unit_of_work: UnitOfWorkDep,
+    audit: AuditLoggerDep,
 ) -> ReopenMonthHandler:
-    return ReopenMonthHandler(closures, unit_of_work)
+    return ReopenMonthHandler(closures, unit_of_work, audit)
 
 
 ListClosuresHandlerDep = Annotated[ListClosuresHandler, Depends(get_list_closures_handler)]
@@ -830,3 +886,19 @@ GetClosureHandlerDep = Annotated[GetClosureHandler, Depends(get_get_closure_hand
 PreviewClosureHandlerDep = Annotated[PreviewClosureHandler, Depends(get_preview_closure_handler)]
 CloseMonthHandlerDep = Annotated[CloseMonthHandler, Depends(get_close_month_handler)]
 ReopenMonthHandlerDep = Annotated[ReopenMonthHandler, Depends(get_reopen_month_handler)]
+
+
+def get_list_audit_logs_handler(
+    logs: AuditLogRepositoryDep, time_zone: WorkTimeZoneDep
+) -> ListAuditLogsHandler:
+    return ListAuditLogsHandler(logs, time_zone)
+
+
+def get_list_audit_actions_handler() -> ListAuditActionsHandler:
+    return ListAuditActionsHandler()
+
+
+ListAuditLogsHandlerDep = Annotated[ListAuditLogsHandler, Depends(get_list_audit_logs_handler)]
+ListAuditActionsHandlerDep = Annotated[
+    ListAuditActionsHandler, Depends(get_list_audit_actions_handler)
+]

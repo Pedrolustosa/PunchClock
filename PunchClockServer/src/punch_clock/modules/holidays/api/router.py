@@ -79,6 +79,8 @@ async def create_holiday(
 
 
 @router.delete("/{holiday_id}", status_code=status.HTTP_204_NO_CONTENT, dependencies=admin_only)
-async def delete_holiday(holiday_id: UUID, handler: DeleteHolidayHandlerDep) -> Response:
-    await handler.handle(DeleteHolidayCommand(holiday_id=holiday_id))
+async def delete_holiday(
+    holiday_id: UUID, current_user: CurrentUserDep, handler: DeleteHolidayHandlerDep
+) -> Response:
+    await handler.handle(DeleteHolidayCommand(holiday_id=holiday_id, actor_id=current_user.user_id))
     return Response(status_code=status.HTTP_204_NO_CONTENT)

@@ -51,11 +51,21 @@ async def update_me(
 async def assign_role(
     user_id: UUID,
     request: AssignRoleRequest,
+    current_user: CurrentUserDep,
     handler: AssignRoleHandlerDep,
 ) -> UserDto:
-    return await handler.handle(AssignRoleCommand(user_id=user_id, role=request.role))
+    return await handler.handle(
+        AssignRoleCommand(user_id=user_id, role=request.role, actor_id=current_user.user_id)
+    )
 
 
 @router.delete("/{user_id}/roles/{role}", dependencies=[Depends(require_roles(UserRole.ADMIN))])
-async def remove_role(user_id: UUID, role: UserRole, handler: RemoveRoleHandlerDep) -> UserDto:
-    return await handler.handle(RemoveRoleCommand(user_id=user_id, role=role))
+async def remove_role(
+    user_id: UUID,
+    role: UserRole,
+    current_user: CurrentUserDep,
+    handler: RemoveRoleHandlerDep,
+) -> UserDto:
+    return await handler.handle(
+        RemoveRoleCommand(user_id=user_id, role=role, actor_id=current_user.user_id)
+    )

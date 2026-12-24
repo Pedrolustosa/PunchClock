@@ -9,6 +9,7 @@ from punch_clock.modules.absences.domain.absence_kind import AbsenceKind
 from punch_clock.modules.adjustments.domain.adjustment_kind import AdjustmentKind
 from punch_clock.modules.adjustments.domain.adjustment_request import AdjustmentRequest
 from punch_clock.modules.adjustments.domain.adjustment_status import AdjustmentStatus
+from punch_clock.modules.audit.domain.audit_log import AuditLog
 from punch_clock.modules.auth.application.dtos.authenticated_user import AuthenticatedUser
 from punch_clock.modules.auth.application.dtos.issued_refresh_token import IssuedRefreshToken
 from punch_clock.modules.auth.domain.exceptions import InvalidAccessTokenError
@@ -35,6 +36,7 @@ from punch_clock.modules.timesheets.application.ports.closed_month_reader import
 from punch_clock.modules.users.domain.employee_status import EmployeeStatus
 from punch_clock.modules.users.domain.user import User
 from punch_clock.modules.users.domain.user_role import UserRole
+from punch_clock.shared.audit import AuditEvent
 from punch_clock.shared.month_lock import MonthClosedError
 
 
@@ -616,6 +618,58 @@ class FakeClosedBalanceReader:
     async def closed_months(self, months: Sequence[str]) -> set[str]:
         closed = {month for _, month in self.balances}
         return {month for month in months if month in closed}
+
+
+class FakeAuditLogger:
+    def __init__(self) -> None:
+        self.events: list[AuditEvent] = []
+
+    async def record(self, event: AuditEvent) -> None:
+        self.events.append(event)
+
+
+class InMemoryAuditLogRepository:
+    def __init__(self, logs: list[AuditLog] | None = None) -> None:
+        self.logs: list[AuditLog] = list(logs or [])
+
+    async def add(self, log: AuditLog) -> None:
+        self.logs.append(log)
+
+    async def search(
+        self,
+        date_from: datetime | None,
+        date_to: datetime | None,
+        entity_type: str | None,
+        action: str | None,
+        search: str | None,
+        page: int,
+        page_size: int,
+    ) -> tuple[list[AuditLog], int]:
+        term = search.casefold() if search else None
+        matches = [
+            log
+            for log in self.logs
+            if (date_from is None or log.occurred_at >= date_from)
+            and (date_to is None or log.occurred_at < date_to)
+            and (entity_type is None or log.entity_type == entity_type)
+            and (action is None or log.action == action)
+            and (
+                term is None
+                or any(
+                    term in (value or "").casefold()
+                    for value in (log.actor_name, log.actor_email, log.subject_name)
+                )
+            )
+        ]
+        matches.sort(key=lambda log: (log.occurred_at, str(log.id)), reverse=True)
+        start = (page - 1) * page_size
+        return matches[start : start + page_size], len(matches)
+
+    def snapshot(self) -> list[AuditLog]:
+        return list(self.logs)
+
+    def restore(self, saved: list[AuditLog]) -> None:
+        self.logs = list(saved)
 
 
 class FixedClock:

@@ -20,6 +20,7 @@ from punch_clock.modules.users.infrastructure.refresh_token_session_revoker impo
     RefreshTokenSessionRevoker,
 )
 from tests.fakes import (
+    FakeAuditLogger,
     FakeSessionRevoker,
     FakeUnitOfWork,
     FixedClock,
@@ -38,7 +39,12 @@ def build(
     users = InMemoryUserRepository(list(existing))
     sessions = FakeSessionRevoker()
     unit_of_work = FakeUnitOfWork()
-    return SetEmployeeActiveHandler(users, sessions, unit_of_work), users, sessions, unit_of_work
+    return (
+        SetEmployeeActiveHandler(users, sessions, unit_of_work, FakeAuditLogger()),
+        users,
+        sessions,
+        unit_of_work,
+    )
 
 
 def command(target: User, is_active: bool, actor: User = ADMIN) -> SetEmployeeActiveCommand:

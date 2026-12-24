@@ -37,6 +37,7 @@ from punch_clock.modules.absences.domain.exceptions import (
 from punch_clock.modules.users.domain.exceptions import UserNotFoundError
 from punch_clock.modules.users.domain.user_role import UserRole
 from tests.fakes import (
+    FakeAuditLogger,
     FakeMonthLock,
     FakeUnitOfWork,
     FixedClock,
@@ -59,14 +60,21 @@ class Scenario:
         self.absences = InMemoryAbsenceRepository(absences, self.users)
         self.unit_of_work = FakeUnitOfWork()
         self.month_lock = FakeMonthLock()
+        self.audit = FakeAuditLogger()
 
     def create_handler(self) -> CreateAbsenceHandler:
         return CreateAbsenceHandler(
-            self.users, self.absences, FixedClock(NOW), RECIFE, self.unit_of_work, self.month_lock
+            self.users,
+            self.absences,
+            FixedClock(NOW),
+            RECIFE,
+            self.unit_of_work,
+            self.month_lock,
+            self.audit,
         )
 
     def delete_handler(self) -> DeleteAbsenceHandler:
-        return DeleteAbsenceHandler(self.absences, self.unit_of_work, self.month_lock)
+        return DeleteAbsenceHandler(self.absences, self.unit_of_work, self.month_lock, self.audit)
 
     def list_handler(self) -> ListAbsencesHandler:
         return ListAbsencesHandler(self.absences, self.users)

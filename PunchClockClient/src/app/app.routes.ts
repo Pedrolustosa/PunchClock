@@ -122,6 +122,15 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'audit',
+        canActivate: [roleGuard],
+        data: { roles: ['Admin'] },
+        loadComponent: () =>
+          import('./features/audit/audit-log-list/audit-log-list.component').then(
+            (m) => m.AuditLogListComponent,
+          ),
+      },
+      {
         path: 'employees',
         canActivate: [roleGuard],
         data: { roles: ['Admin'] },

@@ -27,6 +27,7 @@ from punch_clock.modules.closures.domain.exceptions import (
 )
 from punch_clock.modules.closures.domain.month_key import has_ended, month_bounds
 from punch_clock.modules.users.application.ports.user_repository import UserRepository
+from punch_clock.shared.audit import AuditAction, AuditEvent, AuditLogger
 from punch_clock.shared.clock import Clock
 from punch_clock.shared.unit_of_work import UnitOfWork
 
@@ -41,6 +42,7 @@ class CloseMonthHandler:
         clock: Clock,
         time_zone: ZoneInfo,
         unit_of_work: UnitOfWork,
+        audit: AuditLogger,
     ) -> None:
         self._closures = closures
         self._adjustments = adjustments
@@ -49,6 +51,7 @@ class CloseMonthHandler:
         self._clock = clock
         self._time_zone = time_zone
         self._unit_of_work = unit_of_work
+        self._audit = audit
 
     async def handle(self, command: CloseMonthCommand) -> ClosureDetailResponse:
         first_day, last_day = month_bounds(command.month)
@@ -66,6 +69,15 @@ class CloseMonthHandler:
         )
         employees = await self._builder.build(command.month, closure.id)
         await self._closures.add(closure, [item.snapshot for item in employees])
+        await self._audit.record(
+            AuditEvent.of(
+                AuditAction.MONTH_CLOSURE_CLOSED,
+                closure.month,
+                command.actor_id,
+                None,
+                {"month": closure.month, "employeeCount": len(employees)},
+            )
+        )
         await self._unit_of_work.commit()
 
         admin = await self._users.get_by_id(command.actor_id)

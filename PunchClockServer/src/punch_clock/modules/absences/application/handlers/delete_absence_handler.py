@@ -5,17 +5,23 @@ from punch_clock.modules.absences.application.ports.absence_repository import (
     AbsenceRepository,
 )
 from punch_clock.modules.absences.domain.exceptions import AbsenceNotFoundError
+from punch_clock.shared.audit import AuditAction, AuditEvent, AuditLogger
 from punch_clock.shared.month_lock import MonthLock
 from punch_clock.shared.unit_of_work import UnitOfWork
 
 
 class DeleteAbsenceHandler:
     def __init__(
-        self, absences: AbsenceRepository, unit_of_work: UnitOfWork, month_lock: MonthLock
+        self,
+        absences: AbsenceRepository,
+        unit_of_work: UnitOfWork,
+        month_lock: MonthLock,
+        audit: AuditLogger,
     ) -> None:
         self._absences = absences
         self._unit_of_work = unit_of_work
         self._month_lock = month_lock
+        self._audit = audit
 
     async def handle(self, command: DeleteAbsenceCommand) -> None:
         absence = await self._absences.get_by_id(command.absence_id)
@@ -23,4 +29,17 @@ class DeleteAbsenceHandler:
             raise AbsenceNotFoundError()
         await self._month_lock.ensure_period_open(absence.start_date, absence.end_date)
         await self._absences.delete(absence)
+        await self._audit.record(
+            AuditEvent.of(
+                AuditAction.ABSENCE_REMOVED,
+                absence.id,
+                command.actor_id,
+                absence.user_id,
+                {
+                    "kind": absence.kind,
+                    "startDate": absence.start_date,
+                    "endDate": absence.end_date,
+                },
+            )
+        )
         await self._unit_of_work.commit()

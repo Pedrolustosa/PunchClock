@@ -20,6 +20,7 @@ from punch_clock.modules.absences.domain.exceptions import (
 )
 from punch_clock.modules.users.application.ports.user_repository import UserRepository
 from punch_clock.modules.users.domain.exceptions import UserNotFoundError
+from punch_clock.shared.audit import AuditAction, AuditEvent, AuditLogger
 from punch_clock.shared.clock import Clock
 from punch_clock.shared.month_lock import MonthLock
 from punch_clock.shared.unit_of_work import UnitOfWork
@@ -34,6 +35,7 @@ class CreateAbsenceHandler:
         time_zone: ZoneInfo,
         unit_of_work: UnitOfWork,
         month_lock: MonthLock,
+        audit: AuditLogger,
     ) -> None:
         self._users = users
         self._absences = absences
@@ -41,6 +43,7 @@ class CreateAbsenceHandler:
         self._time_zone = time_zone
         self._unit_of_work = unit_of_work
         self._month_lock = month_lock
+        self._audit = audit
 
     async def handle(self, command: CreateAbsenceCommand) -> AbsenceDto:
         user = await self._users.get_by_id(command.user_id)
@@ -69,6 +72,20 @@ class CreateAbsenceHandler:
             raise AbsenceOverlapError()
 
         await self._absences.add(absence)
+        await self._audit.record(
+            AuditEvent.of(
+                AuditAction.ABSENCE_CREATED,
+                absence.id,
+                command.actor_id,
+                user.id,
+                {
+                    "kind": absence.kind,
+                    "startDate": absence.start_date,
+                    "endDate": absence.end_date,
+                    "note": absence.note,
+                },
+            )
+        )
         await self._unit_of_work.commit()
         return to_absence_dto(
             absence,

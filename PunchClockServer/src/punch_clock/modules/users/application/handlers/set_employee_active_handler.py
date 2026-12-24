@@ -10,6 +10,7 @@ from punch_clock.modules.users.domain.exceptions import (
     CannotDeactivateSelfError,
     UserNotFoundError,
 )
+from punch_clock.shared.audit import AuditAction, AuditEvent, AuditLogger
 from punch_clock.shared.unit_of_work import UnitOfWork
 
 
@@ -19,10 +20,12 @@ class SetEmployeeActiveHandler:
         users: UserRepository,
         sessions: SessionRevoker,
         unit_of_work: UnitOfWork,
+        audit: AuditLogger,
     ) -> None:
         self._users = users
         self._sessions = sessions
         self._unit_of_work = unit_of_work
+        self._audit = audit
 
     async def handle(self, command: SetEmployeeActiveCommand) -> EmployeeDto:
         user = await self._users.get_by_id(command.employee_id)
@@ -42,5 +45,15 @@ class SetEmployeeActiveHandler:
             await self._users.update(updated)
             await self._sessions.revoke_all(user.id)
 
+        await self._audit.record(
+            AuditEvent.of(
+                AuditAction.EMPLOYEE_ACTIVATED
+                if command.is_active
+                else AuditAction.EMPLOYEE_DEACTIVATED,
+                user.id,
+                command.actor_id,
+                user.id,
+            )
+        )
         await self._unit_of_work.commit()
         return to_employee_dto(updated)
