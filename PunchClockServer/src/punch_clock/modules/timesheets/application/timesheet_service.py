@@ -11,6 +11,10 @@ from punch_clock.modules.absences.application.absence_marks import (
 from punch_clock.modules.absences.application.absence_marks import (
     AbsenceMark as AbsenceRecord,
 )
+from punch_clock.modules.holidays.application.holiday_marks import (
+    HolidayMark as HolidayRecord,
+)
+from punch_clock.modules.holidays.application.holiday_marks import HolidayMarkSource
 from punch_clock.modules.punches.application.day_summary import Punch
 from punch_clock.modules.punches.application.ports.punch_repository import PunchRepository
 from punch_clock.modules.schedules.application.ports.schedule_repository import (
@@ -32,6 +36,7 @@ from punch_clock.modules.timesheets.domain.absence_mark import AbsenceMark
 from punch_clock.modules.timesheets.domain.build_timesheet import build_timesheet
 from punch_clock.modules.timesheets.domain.day_coverage import DayCoverage
 from punch_clock.modules.timesheets.domain.exceptions import FutureMonthError
+from punch_clock.modules.timesheets.domain.holiday_mark import HolidayMark
 from punch_clock.modules.timesheets.domain.month_period import MonthPeriod
 from punch_clock.modules.timesheets.domain.timesheet import Timesheet
 from punch_clock.modules.users.application.ports.user_repository import UserRepository
@@ -63,6 +68,13 @@ def to_absences_by_date(
     return by_date
 
 
+def to_holidays_by_date(holidays: Sequence[HolidayRecord]) -> dict[date, HolidayMark]:
+    return {
+        holiday.date: HolidayMark(id=holiday.id, name=holiday.name, kind=holiday.kind.value)
+        for holiday in holidays
+    }
+
+
 class TimesheetService:
     def __init__(
         self,
@@ -72,6 +84,7 @@ class TimesheetService:
         clock: Clock,
         time_zone: ZoneInfo,
         absences: AbsenceMarkSource | None = None,
+        holidays: HolidayMarkSource | None = None,
     ) -> None:
         self._users = users
         self._schedules = schedules
@@ -79,6 +92,7 @@ class TimesheetService:
         self._clock = clock
         self._time_zone = time_zone
         self._absences = absences
+        self._holidays = holidays
         self._first_work_dates: dict[UUID, date | None] = {}
 
     async def build(self, user_id: UUID, month: str | None) -> TimesheetResponse:
@@ -121,6 +135,11 @@ class TimesheetService:
             if self._absences is not None
             else []
         )
+        holidays = (
+            await self._holidays.list_between(period.first_day, period.last_day)
+            if self._holidays is not None
+            else []
+        )
 
         return build_timesheet(
             period,
@@ -131,6 +150,7 @@ class TimesheetService:
             self._time_zone.key,
             absences_by_date=to_absences_by_date(period, absences),
             first_punch_date=await self._first_work_date(user.id),
+            holidays_by_date=to_holidays_by_date(holidays),
         )
 
     async def _first_work_date(self, user_id: UUID) -> date | None:

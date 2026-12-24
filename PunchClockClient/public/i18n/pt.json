@@ -16,6 +16,7 @@
     "adjustments": "Ajustes",
     "approvals": "Aprovações",
     "absences": "Ausências",
+    "holidays": "Feriados",
     "employees": "Funcionários",
     "schedules": "Jornadas",
     "profile": "Perfil",
@@ -139,13 +140,14 @@
       "incomplete": "Incompleto",
       "noRecords": "Sem registros",
       "today": "Hoje",
-      "unjustifiedAbsence": "Falta"
+      "unjustifiedAbsence": "Falta",
+      "holiday": "Feriado: {{name}}"
     },
     "deviation": {
       "late": "Atraso {{duration}}",
       "earlyLeave": "Saída antecipada {{duration}}"
     },
-    "toleranceHint": "Diferenças dentro da tolerância da jornada não geram saldo. Dias úteis sem batidas e sem ausência registrada contam como falta. Dias incompletos não entram no saldo.",
+    "toleranceHint": "Diferenças dentro da tolerância da jornada não geram saldo. Feriados e dias abonados não têm horas previstas. Dias úteis sem batidas, sem feriado e sem ausência registrada contam como falta. Dias incompletos não entram no saldo.",
     "loading": "Carregando espelho de ponto...",
     "loadError": "Não foi possível carregar o espelho de ponto.",
     "retry": "Tentar novamente",
@@ -154,7 +156,8 @@
     "adjustedPunch": "Batida ajustada",
     "adjustedLegend": "Marcador indica batida criada ou alterada por ajuste aprovado.",
     "absenceDays": "{{count}} dia(s) de ausência registrados",
-    "registerAbsence": "Registrar ausência"
+    "registerAbsence": "Registrar ausência",
+    "holidayDays": "{{count}} feriado(s) no mês"
   },
   "hourBank": {
     "title": "Banco de horas",
@@ -355,6 +358,52 @@
       "save": "Salvar ausência",
       "saving": "Salvando...",
       "saved": "Ausência registrada."
+    }
+  },
+  "holidays": {
+    "title": "Feriados",
+    "subtitle": "Dias em que não há expediente previsto",
+    "year": "Ano",
+    "previousYear": "Ano anterior",
+    "nextYear": "Próximo ano",
+    "new": "Novo feriado",
+    "import": "Importar feriados nacionais",
+    "importConfirm": {
+      "title": "Importar feriados nacionais",
+      "message": "Serão cadastrados os feriados nacionais de {{year}}. Datas que já têm feriado cadastrado serão mantidas. Deseja continuar?"
+    },
+    "imported": "{{created}} feriado(s) criado(s) e {{skipped}} ignorado(s).",
+    "columns": {
+      "date": "Data",
+      "weekday": "Dia",
+      "name": "Nome",
+      "kind": "Tipo",
+      "actions": "Ações"
+    },
+    "kind": {
+      "National": "Nacional",
+      "Regional": "Regional",
+      "Company": "Empresa"
+    },
+    "weekend": "Fim de semana",
+    "remove": "Remover",
+    "removeConfirm": {
+      "title": "Remover feriado",
+      "message": "O dia volta a ser calculado como dia normal, inclusive nos meses passados. Deseja continuar?"
+    },
+    "removed": "Feriado removido.",
+    "empty": "Nenhum feriado cadastrado para {{year}}.",
+    "loading": "Carregando feriados...",
+    "loadError": "Não foi possível carregar os feriados.",
+    "form": {
+      "title": "Novo feriado",
+      "date": "Data",
+      "name": "Nome",
+      "kind": "Tipo",
+      "exists": "Já existe um feriado nesta data.",
+      "save": "Salvar feriado",
+      "saving": "Salvando...",
+      "saved": "Feriado cadastrado."
     }
   },
   "employees": {

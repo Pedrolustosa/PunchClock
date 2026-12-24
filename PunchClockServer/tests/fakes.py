@@ -13,6 +13,7 @@ from punch_clock.modules.auth.application.dtos.authenticated_user import Authent
 from punch_clock.modules.auth.application.dtos.issued_refresh_token import IssuedRefreshToken
 from punch_clock.modules.auth.domain.exceptions import InvalidAccessTokenError
 from punch_clock.modules.auth.domain.refresh_token import RefreshToken
+from punch_clock.modules.holidays.domain.holiday import Holiday
 from punch_clock.modules.hour_bank.domain.hour_bank_entry import HourBankEntry
 from punch_clock.modules.punches.domain.exceptions import PunchAlreadyRegisteredError
 from punch_clock.modules.punches.domain.punch import Punch
@@ -473,6 +474,38 @@ class InMemoryAbsenceRepository:
         )
         start = (page - 1) * page_size
         return matching[start : start + page_size], len(matching)
+
+
+class InMemoryHolidayRepository:
+    def __init__(self, holidays: list[Holiday] | None = None) -> None:
+        self.holidays: dict[UUID, Holiday] = {holiday.id: holiday for holiday in holidays or []}
+        self.range_queries: list[tuple[date, date]] = []
+
+    async def add(self, holiday: Holiday) -> None:
+        self.holidays[holiday.id] = holiday
+
+    async def add_many(self, holidays: Collection[Holiday]) -> None:
+        for holiday in holidays:
+            self.holidays[holiday.id] = holiday
+
+    async def get_by_id(self, holiday_id: UUID) -> Holiday | None:
+        return self.holidays.get(holiday_id)
+
+    async def delete(self, holiday: Holiday) -> None:
+        self.holidays.pop(holiday.id, None)
+
+    async def exists_on(self, day: date) -> bool:
+        return any(holiday.date == day for holiday in self.holidays.values())
+
+    async def existing_dates(self, start: date, end: date) -> set[date]:
+        return {holiday.date for holiday in self.holidays.values() if start <= holiday.date <= end}
+
+    async def list_between(self, start: date, end: date) -> list[Holiday]:
+        self.range_queries.append((start, end))
+        return sorted(
+            (holiday for holiday in self.holidays.values() if start <= holiday.date <= end),
+            key=lambda holiday: holiday.date,
+        )
 
 
 class FixedClock:

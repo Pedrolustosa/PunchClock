@@ -75,6 +75,10 @@
   opacity: 0.5;
 }
 
+.holiday-day {
+  background-color: #f0fdfa;
+}
+
 .excused-day {
   opacity: 0.65;
 }
@@ -168,7 +172,8 @@
   }
 
   .off-day,
-  .today-row {
+  .today-row,
+  .holiday-day {
     background-color: #f1f5f9;
     print-color-adjust: exact;
     -webkit-print-color-adjust: exact;

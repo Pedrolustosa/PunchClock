@@ -1,0 +1,166 @@
+<div class="mx-auto max-w-5xl">
+  <div class="mb-6 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+    <div>
+      <h1 class="text-2xl font-semibold text-slate-900">{{ 'holidays.title' | translate }}</h1>
+      <p class="mt-1 text-sm text-slate-500">{{ 'holidays.subtitle' | translate }}</p>
+    </div>
+
+    <div class="flex flex-wrap items-end gap-3">
+      <div>
+        <label class="field-label" for="holidayYear">{{ 'holidays.year' | translate }}</label>
+        <div class="flex items-center gap-2">
+          <button type="button" class="year-previous btn-secondary px-2.5" [attr.aria-label]="'holidays.previousYear' | translate" [title]="'holidays.previousYear' | translate" [disabled]="year() <= minYear" (click)="goToYear(year() - 1)">
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M15 18l-6-6 6-6" />
+            </svg>
+          </button>
+          <input id="holidayYear" type="number" class="field-input w-28 text-center tabular-nums" [min]="minYear" [max]="maxYear" step="1" [value]="year()" (change)="onYearInput($event)" />
+          <button type="button" class="year-next btn-secondary px-2.5" [attr.aria-label]="'holidays.nextYear' | translate" [title]="'holidays.nextYear' | translate" [disabled]="year() >= maxYear" (click)="goToYear(year() + 1)">
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M9 18l6-6-6-6" />
+            </svg>
+          </button>
+        </div>
+      </div>
+      @if (isAdmin()) {
+        <button type="button" class="import-holidays btn-secondary" [disabled]="importing()" (click)="askImport()">{{ 'holidays.import' | translate }}</button>
+        <button type="button" class="new-holiday btn-primary sm:w-auto" [disabled]="showForm()" (click)="openForm()">{{ 'holidays.new' | translate }}</button>
+      }
+    </div>
+  </div>
+
+  @if (isAdmin() && showForm()) {
+    <div class="mb-6">
+      <app-holiday-form [year]="year()" (saved)="onSaved()" (cancelled)="showForm.set(false)" />
+    </div>
+  }
+
+  @if (notice(); as current) {
+    <div class="alert alert-success mb-4" role="status">{{ current.key | translate: current.params }}</div>
+  }
+  @if (actionError(); as message) {
+    <div class="alert alert-error mb-4" role="alert">{{ message }}</div>
+  }
+
+  @if (loading() && !result()) {
+    <div class="card text-sm text-slate-500" role="status">{{ 'holidays.loading' | translate }}</div>
+  } @else if (loadError(); as message) {
+    <div class="card space-y-4">
+      <div class="alert alert-error" role="alert">
+        <p class="font-medium">{{ 'holidays.loadError' | translate }}</p>
+        <p class="mt-1">{{ message }}</p>
+      </div>
+      <button type="button" class="btn-secondary" (click)="load()">{{ 'employees.retry' | translate }}</button>
+    </div>
+  } @else if (result(); as response) {
+    @if (response.items.length === 0) {
+      <div class="card empty-state text-sm text-slate-500" [class.opacity-60]="loading()">{{ 'holidays.empty' | translate: { year: response.year } }}</div>
+    } @else {
+      <div class="transition-opacity" [class.opacity-60]="loading()" [attr.aria-busy]="loading()">
+        <div class="hidden overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm md:block">
+          <table class="holiday-table w-full text-left text-sm">
+            <thead class="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
+              <tr>
+                <th scope="col" class="px-4 py-3">{{ 'holidays.columns.date' | translate }}</th>
+                <th scope="col" class="px-4 py-3">{{ 'holidays.columns.weekday' | translate }}</th>
+                <th scope="col" class="px-4 py-3">{{ 'holidays.columns.name' | translate }}</th>
+                <th scope="col" class="px-4 py-3">{{ 'holidays.columns.kind' | translate }}</th>
+                @if (isAdmin()) {
+                  <th scope="col" class="px-4 py-3 text-right">{{ 'holidays.columns.actions' | translate }}</th>
+                }
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-200">
+              @for (holiday of response.items; track holiday.id) {
+                <tr class="holiday-row" [attr.data-date]="holiday.date">
+                  <td class="whitespace-nowrap px-4 py-3 font-medium tabular-nums text-slate-900">
+                    <time class="holiday-date" [attr.datetime]="holiday.date">{{ dateLabel(holiday) }}</time>
+                  </td>
+                  <td class="whitespace-nowrap px-4 py-3 text-slate-700">
+                    <span class="weekday">{{ 'schedule.days.' + holiday.weekday | translate }}</span>
+                    @if (isWeekend(holiday)) {
+                      <span class="weekend-tag ml-2">{{ 'holidays.weekend' | translate }}</span>
+                    }
+                  </td>
+                  <td class="holiday-name px-4 py-3 text-slate-900">{{ holiday.name }}</td>
+                  <td class="px-4 py-3">
+                    <ng-container *ngTemplateOutlet="badge; context: { $implicit: holiday }" />
+                  </td>
+                  @if (isAdmin()) {
+                    <td class="px-4 py-3 text-right">
+                      <ng-container *ngTemplateOutlet="removeButton; context: { $implicit: holiday }" />
+                    </td>
+                  }
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        <ul class="space-y-3 md:hidden">
+          @for (holiday of response.items; track holiday.id) {
+            <li class="holiday-card card space-y-2 p-4">
+              <div class="flex items-start justify-between gap-3">
+                <div class="min-w-0">
+                  <p class="font-medium text-slate-900">{{ holiday.name }}</p>
+                  <p class="text-sm text-slate-600">
+                    <time [attr.datetime]="holiday.date">{{ dateLabel(holiday) }}</time>
+                    · {{ 'schedule.days.' + holiday.weekday | translate }}
+                    @if (isWeekend(holiday)) {
+                      <span class="weekend-tag ml-1">{{ 'holidays.weekend' | translate }}</span>
+                    }
+                  </p>
+                </div>
+                <ng-container *ngTemplateOutlet="badge; context: { $implicit: holiday }" />
+              </div>
+              @if (isAdmin()) {
+                <div class="flex justify-end">
+                  <ng-container *ngTemplateOutlet="removeButton; context: { $implicit: holiday }" />
+                </div>
+              }
+            </li>
+          }
+        </ul>
+      </div>
+    }
+  }
+</div>
+
+<ng-template #badge let-holiday>
+  <span class="kind-badge ring-1 ring-inset" [class]="kindClass(holiday)">{{ 'holidays.kind.' + holiday.kind | translate }}</span>
+</ng-template>
+
+<ng-template #removeButton let-holiday>
+  <button
+    type="button"
+    class="remove-holiday btn-secondary px-3 py-1.5 text-red-700 hover:bg-red-50"
+    [disabled]="removingId() === holiday.id"
+    (click)="askRemoval(holiday)"
+  >
+    {{ 'holidays.remove' | translate }}
+  </button>
+</ng-template>
+
+@if (confirmImport()) {
+  <app-confirm-dialog
+    [title]="'holidays.importConfirm.title' | translate"
+    [message]="'holidays.importConfirm.message' | translate: { year: year() }"
+    [confirmLabel]="'holidays.import' | translate"
+    [cancelLabel]="'common.cancel' | translate"
+    [busy]="importing()"
+    (confirmed)="runImport()"
+    (cancelled)="closeImport()"
+  />
+}
+
+@if (pendingRemoval(); as holiday) {
+  <app-confirm-dialog
+    [title]="'holidays.removeConfirm.title' | translate"
+    [message]="'holidays.removeConfirm.message' | translate"
+    [confirmLabel]="'holidays.remove' | translate"
+    [cancelLabel]="'common.cancel' | translate"
+    [busy]="removingId() === holiday.id"
+    (confirmed)="confirmRemoval()"
+    (cancelled)="closeRemoval()"
+  />
+}
