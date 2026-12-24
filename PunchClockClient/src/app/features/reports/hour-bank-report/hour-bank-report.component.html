@@ -1,0 +1,73 @@
+<app-report-filters class="mb-4" [value]="filters()" (changed)="onFiltersChange($event)" />
+
+@if (loading() && !report()) {
+  <div class="card text-sm text-slate-500" role="status">{{ 'reports.loading' | translate }}</div>
+} @else if (loadError(); as message) {
+  <div class="card space-y-4">
+    <div class="alert alert-error" role="alert">
+      <p class="font-medium">{{ 'reports.loadError' | translate }}</p>
+      <p class="mt-1">{{ message }}</p>
+    </div>
+    <button type="button" class="retry btn-secondary" (click)="load()">{{ 'reports.retry' | translate }}</button>
+  </div>
+} @else if (report(); as current) {
+  <ul class="totals-cards mb-4 grid gap-3 sm:grid-cols-3">
+    <li class="total-card card p-4" data-total="positive">
+      <p class="text-sm text-slate-500">{{ 'reports.hourBank.positive' | translate }}</p>
+      <p class="total-value mt-1 text-2xl font-semibold tabular-nums" [class]="balanceClass(current.totals.positiveSeconds)">{{ signed(current.totals.positiveSeconds) }}</p>
+    </li>
+    <li class="total-card card p-4" data-total="negative">
+      <p class="text-sm text-slate-500">{{ 'reports.hourBank.negative' | translate }}</p>
+      <p class="total-value mt-1 text-2xl font-semibold tabular-nums" [class]="balanceClass(current.totals.negativeSeconds)">{{ signed(current.totals.negativeSeconds) }}</p>
+    </li>
+    <li class="total-card card p-4" data-total="net">
+      <p class="text-sm text-slate-500">{{ 'reports.hourBank.net' | translate }}</p>
+      <p class="total-value mt-1 text-2xl font-semibold tabular-nums" [class]="balanceClass(current.totals.netSeconds)">{{ signed(current.totals.netSeconds) }}</p>
+    </li>
+  </ul>
+
+  @if (current.items.length === 0) {
+    <div class="card empty-state text-sm text-slate-500" [class.opacity-60]="loading()">{{ 'reports.empty' | translate }}</div>
+  } @else {
+    <div class="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm transition-opacity" [class.opacity-60]="loading()" [attr.aria-busy]="loading()">
+      <table class="report-table w-full text-left text-sm">
+        <thead class="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
+          <tr>
+            <th scope="col" class="px-4 py-3" [attr.aria-sort]="ariaSort('name')">
+              <button type="button" class="sort-button inline-flex items-center gap-1 uppercase hover:text-slate-900" data-sort="name" (click)="sortBy('name')">
+                {{ 'reports.hourBank.columns.employee' | translate }}
+                <span class="sort-indicator text-[0.6rem]" aria-hidden="true">{{ sortIndicator('name') }}</span>
+              </button>
+            </th>
+            <th scope="col" class="px-4 py-3 text-right" [attr.aria-sort]="ariaSort('balance')">
+              <button type="button" class="sort-button inline-flex items-center gap-1 uppercase hover:text-slate-900" data-sort="balance" (click)="sortBy('balance')">
+                {{ 'reports.hourBank.columns.balance' | translate }}
+                <span class="sort-indicator text-[0.6rem]" aria-hidden="true">{{ sortIndicator('balance') }}</span>
+              </button>
+            </th>
+            <th scope="col" class="px-4 py-3 text-right">{{ 'reports.hourBank.columns.calculated' | translate }}</th>
+            <th scope="col" class="px-4 py-3 text-right">{{ 'reports.hourBank.columns.adjustments' | translate }}</th>
+            <th scope="col" class="px-4 py-3">{{ 'reports.hourBank.columns.since' | translate }}</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-200">
+          @for (row of current.items; track row.employee.id) {
+            <tr class="report-row align-top" [attr.data-id]="row.employee.id">
+              <td class="px-4 py-3">
+                <a class="employee-link font-medium text-indigo-700 hover:underline" [routerLink]="['/hour-bank']" [queryParams]="{ userId: row.employee.id }">{{ row.employee.fullName }}</a>
+                <p class="text-xs text-slate-500">{{ row.employee.email }}</p>
+                @if (row.employee.department) {
+                  <p class="department text-xs text-slate-500">{{ row.employee.department }}</p>
+                }
+              </td>
+              <td class="balance whitespace-nowrap px-4 py-3 text-right font-medium tabular-nums" [class]="balanceClass(row.balanceSeconds)">{{ signed(row.balanceSeconds) }}</td>
+              <td class="calculated whitespace-nowrap px-4 py-3 text-right tabular-nums">{{ signed(row.calculatedSeconds) }}</td>
+              <td class="adjustments whitespace-nowrap px-4 py-3 text-right tabular-nums">{{ signed(row.adjustmentsSeconds) }}</td>
+              <td class="since whitespace-nowrap px-4 py-3 text-slate-700">{{ sinceLabel(row.since) }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+}

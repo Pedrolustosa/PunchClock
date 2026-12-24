@@ -122,6 +122,39 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'reports',
+        canActivate: [roleGuard],
+        data: { roles: ['Admin'] },
+        loadComponent: () =>
+          import('./features/reports/reports-shell/reports-shell.component').then(
+            (m) => m.ReportsShellComponent,
+          ),
+        children: [
+          { path: '', pathMatch: 'full', redirectTo: 'monthly-summary' },
+          {
+            path: 'monthly-summary',
+            loadComponent: () =>
+              import(
+                './features/reports/monthly-summary-report/monthly-summary-report.component'
+              ).then((m) => m.MonthlySummaryReportComponent),
+          },
+          {
+            path: 'occurrences',
+            loadComponent: () =>
+              import('./features/reports/occurrences-report/occurrences-report.component').then(
+                (m) => m.OccurrencesReportComponent,
+              ),
+          },
+          {
+            path: 'hour-bank',
+            loadComponent: () =>
+              import('./features/reports/hour-bank-report/hour-bank-report.component').then(
+                (m) => m.HourBankReportComponent,
+              ),
+          },
+        ],
+      },
+      {
         path: 'audit',
         canActivate: [roleGuard],
         data: { roles: ['Admin'] },

@@ -24,6 +24,7 @@ from punch_clock.modules.schedules.application.work_schedule import (
     WorkSchedule,
     default_schedule,
 )
+from punch_clock.modules.timesheets.application.assembled_timesheet import AssembledTimesheet
 from punch_clock.modules.timesheets.application.dtos.timesheet_closure_dto import (
     TimesheetClosureDto,
 )
@@ -31,6 +32,7 @@ from punch_clock.modules.timesheets.application.dtos.timesheet_totals_dto import
     TimesheetTotalsDto,
 )
 from punch_clock.modules.timesheets.application.mappers import (
+    to_timesheet_day_dto,
     to_timesheet_response,
     to_timesheet_totals_dto,
     to_workday_rules,
@@ -145,6 +147,18 @@ class TimesheetService:
         user = await self._load_user(user_id)
         timesheet, schedule = await self._calculate(user, period, today, now)
         return MonthSummary(totals=to_timesheet_totals_dto(timesheet), schedule=schedule)
+
+    async def assemble_timesheet(
+        self, user: User, period: MonthPeriod, first_work_date: date | None
+    ) -> AssembledTimesheet:
+        now = self._clock.now().astimezone(UTC)
+        today = now.astimezone(self._time_zone).date()
+        self._first_work_dates[user.id] = first_work_date
+        timesheet, _ = await self._calculate(user, period, today, now)
+        return AssembledTimesheet(
+            days=[to_timesheet_day_dto(day) for day in timesheet.days],
+            totals=to_timesheet_totals_dto(timesheet),
+        )
 
     async def _closure_of(self, period: MonthPeriod) -> TimesheetClosureDto | None:
         if self._closed_months is None:

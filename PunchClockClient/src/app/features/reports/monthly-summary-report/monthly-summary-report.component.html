@@ -1,0 +1,93 @@
+<div class="mb-4 flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
+  <div>
+    <label class="field-label" for="reportMonth">{{ 'reports.monthly.month' | translate }}</label>
+    <div class="flex items-center gap-2">
+      <button type="button" class="month-previous btn-secondary px-2.5" [attr.aria-label]="'timesheet.previousMonth' | translate" [title]="'timesheet.previousMonth' | translate" (click)="shiftMonth(-1)">
+        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M15 18l-6-6 6-6" />
+        </svg>
+      </button>
+      <input id="reportMonth" type="month" class="field-input w-44" [value]="params().month" [max]="currentMonth" (change)="onMonthInput($event)" />
+      <button type="button" class="month-next btn-secondary px-2.5" [attr.aria-label]="'timesheet.nextMonth' | translate" [title]="'timesheet.nextMonth' | translate" [disabled]="!canGoNext()" (click)="shiftMonth(1)">
+        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M9 18l6-6-6-6" />
+        </svg>
+      </button>
+      @if (report()?.isClosed) {
+        <span class="month-closed-badge status-badge ring-1 ring-inset bg-slate-800 text-white ring-slate-900">{{ 'reports.monthly.closed' | translate }}</span>
+      }
+    </div>
+  </div>
+</div>
+
+<app-report-filters class="mb-4" [value]="filters()" (changed)="onFiltersChange($event)" />
+
+@if (isCurrentMonth()) {
+  <div class="partial-notice alert mb-4 border-amber-200 bg-amber-50 text-amber-800" role="status">{{ 'reports.monthly.partial' | translate }}</div>
+}
+
+@if (loading() && !report()) {
+  <div class="card text-sm text-slate-500" role="status">{{ 'reports.loading' | translate }}</div>
+} @else if (loadError(); as message) {
+  <div class="card space-y-4">
+    <div class="alert alert-error" role="alert">
+      <p class="font-medium">{{ 'reports.loadError' | translate }}</p>
+      <p class="mt-1">{{ message }}</p>
+    </div>
+    <button type="button" class="retry btn-secondary" (click)="load()">{{ 'reports.retry' | translate }}</button>
+  </div>
+} @else if (report(); as current) {
+  @if (current.items.length === 0) {
+    <div class="card empty-state text-sm text-slate-500" [class.opacity-60]="loading()">{{ 'reports.empty' | translate }}</div>
+  } @else {
+    <div class="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm transition-opacity" [class.opacity-60]="loading()" [attr.aria-busy]="loading()">
+      <table class="report-table w-full text-left text-sm">
+        <caption class="sr-only">{{ monthLabel(current.month) }}</caption>
+        <thead class="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
+          <tr>
+            @for (column of columns; track column.sort) {
+              <th scope="col" class="px-4 py-3" [class.text-right]="column.numeric" [attr.aria-sort]="ariaSort(column.sort)">
+                <button type="button" class="sort-button inline-flex items-center gap-1 uppercase hover:text-slate-900" [attr.data-sort]="column.sort" (click)="sortBy(column.sort)">
+                  {{ column.label | translate }}
+                  <span class="sort-indicator text-[0.6rem]" aria-hidden="true">{{ sortIndicator(column.sort) }}</span>
+                </button>
+              </th>
+            }
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-200">
+          @for (row of current.items; track row.employee.id) {
+            <tr class="report-row align-top" [attr.data-id]="row.employee.id">
+              <td class="px-4 py-3">
+                <a class="employee-link font-medium text-indigo-700 hover:underline" [routerLink]="['/timesheet']" [queryParams]="{ month: current.month, userId: row.employee.id }" [title]="'reports.viewTimesheet' | translate">{{ row.employee.fullName }}</a>
+                <p class="text-xs text-slate-500">{{ row.employee.email }}</p>
+                @if (row.employee.department) {
+                  <p class="department text-xs text-slate-500">{{ row.employee.department }}</p>
+                }
+              </td>
+              <td class="expected whitespace-nowrap px-4 py-3 text-right tabular-nums">{{ hours(row.expectedSeconds) }}</td>
+              <td class="worked whitespace-nowrap px-4 py-3 text-right tabular-nums">{{ hours(row.workedSeconds) }}</td>
+              <td class="balance whitespace-nowrap px-4 py-3 text-right font-medium tabular-nums" [class]="balanceClass(row.balanceSeconds)">{{ signed(row.balanceSeconds) }}</td>
+              <td class="overtime whitespace-nowrap px-4 py-3 text-right tabular-nums">{{ hours(row.overtimeSeconds) }}</td>
+              <td class="absences whitespace-nowrap px-4 py-3 text-right tabular-nums">{{ row.unjustifiedAbsenceDays }}</td>
+              <td class="late whitespace-nowrap px-4 py-3 text-right tabular-nums">{{ hours(row.lateSeconds) }}</td>
+              <td class="incomplete whitespace-nowrap px-4 py-3 text-right tabular-nums">{{ row.incompleteDays }}</td>
+            </tr>
+          }
+        </tbody>
+        <tfoot class="totals-row border-t-2 border-slate-200 bg-slate-50 font-semibold text-slate-900">
+          <tr>
+            <th scope="row" class="px-4 py-3 text-left">{{ 'reports.monthly.totals' | translate: { count: current.totals.employeeCount } }}</th>
+            <td class="expected whitespace-nowrap px-4 py-3 text-right tabular-nums">{{ hours(current.totals.expectedSeconds) }}</td>
+            <td class="worked whitespace-nowrap px-4 py-3 text-right tabular-nums">{{ hours(current.totals.workedSeconds) }}</td>
+            <td class="balance whitespace-nowrap px-4 py-3 text-right tabular-nums" [class]="balanceClass(current.totals.balanceSeconds)">{{ signed(current.totals.balanceSeconds) }}</td>
+            <td class="overtime whitespace-nowrap px-4 py-3 text-right tabular-nums">{{ hours(current.totals.overtimeSeconds) }}</td>
+            <td class="absences whitespace-nowrap px-4 py-3 text-right tabular-nums">{{ current.totals.unjustifiedAbsenceDays }}</td>
+            <td class="late whitespace-nowrap px-4 py-3 text-right tabular-nums">{{ hours(current.totals.lateSeconds) }}</td>
+            <td class="incomplete whitespace-nowrap px-4 py-3 text-right tabular-nums">{{ current.totals.incompleteDays }}</td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+  }
+}

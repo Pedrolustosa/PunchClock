@@ -124,6 +124,28 @@ class SqlAlchemyUserRepository:
         )
         return [to_entity(model) for model in result.scalars()], total or 0
 
+    async def list_for_report(
+        self,
+        status: EmployeeStatus,
+        department: str | None,
+        search: str | None,
+    ) -> list[User]:
+        statement = filter_employees(select(UserModel), search, status)
+        if department:
+            statement = statement.where(func.lower(UserModel.department) == department.lower())
+        result = await self._session.execute(
+            statement.order_by(func.lower(UserModel.full_name), UserModel.id)
+        )
+        return [to_entity(model) for model in result.scalars()]
+
+    async def list_departments(self) -> list[str]:
+        result = await self._session.execute(
+            select(UserModel.department)
+            .where(UserModel.department.is_not(None), func.trim(UserModel.department) != "")
+            .distinct()
+        )
+        return sorted(set(result.scalars()), key=lambda name: (name.casefold(), name))
+
     async def count_active_admins(self) -> int:
         total = await self._session.scalar(
             select(func.count(func.distinct(UserModel.id)))

@@ -18,6 +18,7 @@
     "absences": "Ausências",
     "holidays": "Feriados",
     "closures": "Fechamento",
+    "reports": "Relatórios",
     "audit": "Auditoria",
     "employees": "Funcionários",
     "schedules": "Jornadas",
@@ -465,6 +466,76 @@
     },
     "closed": "Mês fechado.",
     "reopened": "Mês reaberto."
+  },
+  "reports": {
+    "title": "Relatórios",
+    "subtitle": "Acompanhe a frequência e os saldos de toda a equipe",
+    "tabs": {
+      "monthlySummary": "Resumo mensal",
+      "occurrences": "Ocorrências",
+      "hourBank": "Saldos do banco de horas"
+    },
+    "filters": {
+      "department": "Departamento",
+      "allDepartments": "Todos os departamentos",
+      "status": "Situação",
+      "search": "Buscar por nome, e-mail ou matrícula",
+      "clear": "Limpar filtros"
+    },
+    "empty": "Nenhum resultado para os filtros escolhidos.",
+    "loading": "Carregando relatório...",
+    "loadError": "Não foi possível carregar o relatório.",
+    "retry": "Tentar novamente",
+    "monthly": {
+      "month": "Mês",
+      "closed": "Mês fechado",
+      "partial": "Mês em andamento: valores parciais.",
+      "columns": {
+        "employee": "Funcionário",
+        "expected": "Previsto",
+        "worked": "Trabalhado",
+        "balance": "Saldo",
+        "overtime": "Extras",
+        "absences": "Faltas",
+        "late": "Atrasos",
+        "incomplete": "Incompletos"
+      },
+      "totals": "Total ({{count}} funcionário(s))"
+    },
+    "occurrences": {
+      "from": "De",
+      "to": "Até",
+      "types": "Tipos de ocorrência",
+      "periodTooLong": "O período não pode passar de 93 dias.",
+      "columns": {
+        "date": "Data",
+        "employee": "Funcionário",
+        "type": "Ocorrência",
+        "value": "Valor"
+      },
+      "type": {
+        "UnjustifiedAbsence": "Falta",
+        "Late": "Atraso",
+        "EarlyLeave": "Saída antecipada",
+        "IncompleteDay": "Dia incompleto"
+      }
+    },
+    "hourBank": {
+      "columns": {
+        "employee": "Funcionário",
+        "balance": "Saldo",
+        "calculated": "Calculado",
+        "adjustments": "Ajustes",
+        "since": "Desde"
+      },
+      "positive": "Total de saldos positivos",
+      "negative": "Total de saldos negativos",
+      "net": "Saldo líquido da equipe"
+    },
+    "pagination": {
+      "total": "{{count}} resultado(s)"
+    },
+    "viewTimesheet": "Ver espelho"
   },
   "audit": {
     "title": "Log de auditoria",

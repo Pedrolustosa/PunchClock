@@ -16,6 +16,7 @@ from punch_clock.modules.closures.api.router import router as closures_router
 from punch_clock.modules.holidays.api.router import router as holidays_router
 from punch_clock.modules.hour_bank.api.router import router as hour_bank_router
 from punch_clock.modules.punches.api.router import router as punches_router
+from punch_clock.modules.reports.api.router import router as reports_router
 from punch_clock.modules.roles.api.router import router as roles_router
 from punch_clock.modules.schedules.api.router import router as schedules_router
 from punch_clock.modules.timesheets.api.router import router as timesheets_router
@@ -58,6 +59,7 @@ def create_app() -> FastAPI:
     app.include_router(absences_router)
     app.include_router(holidays_router)
     app.include_router(closures_router)
+    app.include_router(reports_router)
     app.include_router(audit_router)
     return app
 
