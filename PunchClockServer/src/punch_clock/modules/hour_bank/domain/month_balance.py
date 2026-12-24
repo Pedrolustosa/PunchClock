@@ -10,3 +10,4 @@ class MonthBalance:
     adjustments_seconds: int
     balance_seconds: int
     cumulative_seconds: int
+    is_closed: bool = False

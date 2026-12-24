@@ -26,6 +26,7 @@ from punch_clock.modules.punches.application.ports.punch_corrector import PunchC
 from punch_clock.modules.punches.application.ports.punch_repository import PunchRepository
 from punch_clock.modules.users.application.ports.user_repository import UserRepository
 from punch_clock.shared.clock import Clock
+from punch_clock.shared.month_lock import MonthLock
 from punch_clock.shared.unit_of_work import UnitOfWork
 
 
@@ -38,6 +39,7 @@ class ApproveAdjustmentHandler:
         users: UserRepository,
         clock: Clock,
         unit_of_work: UnitOfWork,
+        month_lock: MonthLock,
     ) -> None:
         self._adjustments = adjustments
         self._punches = punches
@@ -45,6 +47,7 @@ class ApproveAdjustmentHandler:
         self._users = users
         self._clock = clock
         self._unit_of_work = unit_of_work
+        self._month_lock = month_lock
 
     async def handle(self, command: ApproveAdjustmentCommand) -> AdminAdjustmentDto:
         request = await self._adjustments.get_by_id(command.adjustment_id)
@@ -52,6 +55,7 @@ class ApproveAdjustmentHandler:
             raise AdjustmentNotFoundError()
         if request.user_id == command.admin_id:
             raise CannotDecideOwnAdjustmentError()
+        await self._month_lock.ensure_open(request.work_date)
 
         now = self._clock.now().astimezone(UTC)
         approved = request.approve(command.admin_id, now, command.note)

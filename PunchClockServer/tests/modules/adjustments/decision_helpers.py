@@ -21,6 +21,7 @@ from punch_clock.modules.punches.domain.punch import Punch
 from punch_clock.modules.punches.domain.punch_type import PunchType
 from punch_clock.modules.users.domain.user_role import UserRole
 from tests.fakes import (
+    FakeMonthLock,
     FakePunchCorrector,
     FakeUnitOfWork,
     FixedClock,
@@ -88,6 +89,7 @@ class DecisionScenario:
         self.corrector = FakePunchCorrector(self.punches)
         self.unit_of_work = FakeUnitOfWork(self.adjustments, self.punches)
         self.clock = FixedClock(NOW)
+        self.month_lock = FakeMonthLock()
 
     def approve_handler(self) -> ApproveAdjustmentHandler:
         return ApproveAdjustmentHandler(
@@ -97,11 +99,17 @@ class DecisionScenario:
             self.users,
             self.clock,
             self.unit_of_work,
+            self.month_lock,
         )
 
     def reject_handler(self) -> RejectAdjustmentHandler:
         return RejectAdjustmentHandler(
-            self.adjustments, self.punches, self.users, self.clock, self.unit_of_work
+            self.adjustments,
+            self.punches,
+            self.users,
+            self.clock,
+            self.unit_of_work,
+            self.month_lock,
         )
 
     def detail_handler(self) -> GetAdjustmentDetailHandler:

@@ -104,6 +104,24 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'closures',
+        canActivate: [roleGuard],
+        data: { roles: ['Admin'] },
+        loadComponent: () =>
+          import('./features/closures/closure-list/closure-list.component').then(
+            (m) => m.ClosureListComponent,
+          ),
+      },
+      {
+        path: 'closures/:month',
+        canActivate: [roleGuard],
+        data: { roles: ['Admin'] },
+        loadComponent: () =>
+          import('./features/closures/closure-detail/closure-detail.component').then(
+            (m) => m.ClosureDetailComponent,
+          ),
+      },
+      {
         path: 'employees',
         canActivate: [roleGuard],
         data: { roles: ['Admin'] },

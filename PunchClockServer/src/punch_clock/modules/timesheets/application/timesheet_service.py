@@ -20,7 +20,13 @@ from punch_clock.modules.punches.application.ports.punch_repository import Punch
 from punch_clock.modules.schedules.application.ports.schedule_repository import (
     ScheduleRepository,
 )
-from punch_clock.modules.schedules.application.work_schedule import default_schedule
+from punch_clock.modules.schedules.application.work_schedule import (
+    WorkSchedule,
+    default_schedule,
+)
+from punch_clock.modules.timesheets.application.dtos.timesheet_closure_dto import (
+    TimesheetClosureDto,
+)
 from punch_clock.modules.timesheets.application.dtos.timesheet_totals_dto import (
     TimesheetTotalsDto,
 )
@@ -28,6 +34,11 @@ from punch_clock.modules.timesheets.application.mappers import (
     to_timesheet_response,
     to_timesheet_totals_dto,
     to_workday_rules,
+)
+from punch_clock.modules.timesheets.application.month_summary import MonthSummary
+from punch_clock.modules.timesheets.application.ports.closed_month_reader import (
+    ClosedMonthReader,
+    ScheduleSnapshot,
 )
 from punch_clock.modules.timesheets.application.responses.timesheet_response import (
     TimesheetResponse,
@@ -75,6 +86,17 @@ def to_holidays_by_date(holidays: Sequence[HolidayRecord]) -> dict[date, Holiday
     }
 
 
+def to_work_schedule(user_id: UUID, snapshot: ScheduleSnapshot) -> WorkSchedule:
+    return WorkSchedule(
+        user_id=user_id,
+        start_time=snapshot.start_time,
+        end_time=snapshot.end_time,
+        lunch_minutes=snapshot.lunch_minutes,
+        tolerance_minutes=snapshot.tolerance_minutes,
+        work_days=snapshot.work_days,
+    )
+
+
 class TimesheetService:
     def __init__(
         self,
@@ -85,6 +107,7 @@ class TimesheetService:
         time_zone: ZoneInfo,
         absences: AbsenceMarkSource | None = None,
         holidays: HolidayMarkSource | None = None,
+        closed_months: ClosedMonthReader | None = None,
     ) -> None:
         self._users = users
         self._schedules = schedules
@@ -93,6 +116,7 @@ class TimesheetService:
         self._time_zone = time_zone
         self._absences = absences
         self._holidays = holidays
+        self._closed_months = closed_months
         self._first_work_dates: dict[UUID, date | None] = {}
 
     async def build(self, user_id: UUID, month: str | None) -> TimesheetResponse:
@@ -103,15 +127,41 @@ class TimesheetService:
             raise FutureMonthError()
 
         user = await self._load_user(user_id)
-        timesheet = await self._calculate(user, period, today, now)
-        return to_timesheet_response(user.id, user.full_name, self._time_zone.key, timesheet)
+        timesheet, _ = await self._calculate(user, period, today, now)
+        return to_timesheet_response(
+            user.id,
+            user.full_name,
+            self._time_zone.key,
+            timesheet,
+            await self._closure_of(period),
+        )
 
     async def month_totals(self, user_id: UUID, period: MonthPeriod) -> TimesheetTotalsDto:
+        return (await self.month_summary(user_id, period)).totals
+
+    async def month_summary(self, user_id: UUID, period: MonthPeriod) -> MonthSummary:
         now = self._clock.now().astimezone(UTC)
         today = now.astimezone(self._time_zone).date()
         user = await self._load_user(user_id)
-        timesheet = await self._calculate(user, period, today, now)
-        return to_timesheet_totals_dto(timesheet)
+        timesheet, schedule = await self._calculate(user, period, today, now)
+        return MonthSummary(totals=to_timesheet_totals_dto(timesheet), schedule=schedule)
+
+    async def _closure_of(self, period: MonthPeriod) -> TimesheetClosureDto | None:
+        if self._closed_months is None:
+            return None
+        closure = await self._closed_months.get_closure(str(period))
+        if closure is None:
+            return None
+        return TimesheetClosureDto(
+            closed_at=closure.closed_at, closed_by_name=closure.closed_by_name
+        )
+
+    async def _schedule_for(self, user_id: UUID, period: MonthPeriod) -> WorkSchedule:
+        if self._closed_months is not None:
+            snapshot = await self._closed_months.get_schedule_snapshot(user_id, str(period))
+            if snapshot is not None:
+                return to_work_schedule(user_id, snapshot)
+        return await self._schedules.get_by_user_id(user_id) or default_schedule(user_id)
 
     async def _load_user(self, user_id: UUID) -> User:
         user = await self._users.get_by_id(user_id)
@@ -121,8 +171,8 @@ class TimesheetService:
 
     async def _calculate(
         self, user: User, period: MonthPeriod, today: date, now: datetime
-    ) -> Timesheet:
-        schedule = await self._schedules.get_by_user_id(user.id) or default_schedule(user.id)
+    ) -> tuple[Timesheet, WorkSchedule]:
+        schedule = await self._schedule_for(user.id, period)
         punches = await self._punches.list_by_user_and_period(
             user.id, period.first_day, period.last_day
         )
@@ -141,7 +191,7 @@ class TimesheetService:
             else []
         )
 
-        return build_timesheet(
+        timesheet = build_timesheet(
             period,
             today,
             now,
@@ -152,6 +202,7 @@ class TimesheetService:
             first_punch_date=await self._first_work_date(user.id),
             holidays_by_date=to_holidays_by_date(holidays),
         )
+        return timesheet, schedule
 
     async def _first_work_date(self, user_id: UUID) -> date | None:
         if user_id not in self._first_work_dates:

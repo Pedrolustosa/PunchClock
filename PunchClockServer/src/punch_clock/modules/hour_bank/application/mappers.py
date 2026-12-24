@@ -33,6 +33,7 @@ def to_month_balance_dto(balance: MonthBalance) -> MonthBalanceDto:
         adjustments_seconds=balance.adjustments_seconds,
         balance_seconds=balance.balance_seconds,
         cumulative_seconds=balance.cumulative_seconds,
+        is_closed=balance.is_closed,
     )
 
 

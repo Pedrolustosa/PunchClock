@@ -1,0 +1,146 @@
+<div class="mx-auto max-w-6xl">
+  <a routerLink="/closures" class="back-link mb-4 inline-flex items-center gap-1 text-sm font-medium text-indigo-600 hover:text-indigo-500">
+    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M15 18l-6-6 6-6" />
+    </svg>
+    {{ 'closures.detail.back' | translate }}
+  </a>
+
+  <div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+    <div>
+      <div class="flex flex-wrap items-center gap-3">
+        <h1 class="text-2xl font-semibold text-slate-900">{{ 'closures.detail.title' | translate: { month: monthLabel() } }}</h1>
+        @if (view(); as current) {
+          @if (current.kind === 'closed') {
+            <span class="status-pill status-closed ring-1 ring-inset bg-slate-800 text-white ring-slate-900">{{ 'closures.status.closed' | translate }}</span>
+          } @else {
+            <span class="status-pill status-open ring-1 ring-inset bg-emerald-50 text-emerald-800 ring-emerald-300">{{ 'closures.status.open' | translate }}</span>
+          }
+        }
+      </div>
+      @if (closedInfo(); as info) {
+        <p class="closed-info mt-1 text-sm text-slate-500">{{ 'closures.detail.closedInfo' | translate: info }}</p>
+      }
+    </div>
+
+    @if (view(); as current) {
+      @if (current.kind === 'open') {
+        <button type="button" class="close-month btn-primary sm:w-auto" [disabled]="!current.preview.canClose || busy() || loading()" (click)="ask('close')">{{ 'closures.detail.close' | translate }}</button>
+      } @else {
+        <button type="button" class="reopen-month btn-secondary text-red-700 hover:bg-red-50" [disabled]="busy() || loading()" (click)="ask('reopen')">{{ 'closures.detail.reopen' | translate }}</button>
+      }
+    }
+  </div>
+
+  @if (notice(); as key) {
+    <div class="notice alert alert-success mb-4" role="status">{{ key | translate }}</div>
+  }
+  @if (actionError(); as message) {
+    <div class="action-error alert alert-error mb-4" role="alert">{{ message }}</div>
+  }
+
+  @if (loading() && !view()) {
+    <div class="card text-sm text-slate-500" role="status">{{ 'closures.loading' | translate }}</div>
+  } @else if (loadError(); as message) {
+    <div class="card space-y-4">
+      <div class="alert alert-error" role="alert">
+        <p class="font-medium">{{ 'closures.loadError' | translate }}</p>
+        <p class="mt-1">{{ message }}</p>
+      </div>
+      <button type="button" class="retry btn-secondary" (click)="load()">{{ 'employees.retry' | translate }}</button>
+    </div>
+  } @else if (view(); as current) {
+    <div class="space-y-6 transition-opacity" [class.opacity-60]="loading()" [attr.aria-busy]="loading()">
+      @if (current.kind === 'open') {
+        @for (blocker of blockers(); track blocker.code) {
+          <div class="blocker-banner alert alert-error flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between" role="alert">
+            <span>{{ 'closures.detail.blocker.' + blocker.code | translate: { count: blocker.count } }}</span>
+            <a class="review-pending whitespace-nowrap font-medium underline" routerLink="/adjustments/review" [queryParams]="{ status: 'Pending' }">{{ 'closures.detail.reviewPending' | translate }}</a>
+          </div>
+        }
+        @for (warning of current.preview.warnings; track warning.code) {
+          <div class="warning-banner alert alert-warning" role="status">{{ 'closures.detail.warning.' + warning.code | translate: { count: warning.count } }}</div>
+        }
+      }
+
+      <div class="grid gap-4 sm:grid-cols-3">
+        <div class="total-card card">
+          <p class="text-sm text-slate-500">{{ 'closures.detail.totals.expected' | translate }}</p>
+          <p class="total-expected mt-1 font-mono text-2xl font-semibold tabular-nums text-slate-900">{{ hours(totals().expectedSeconds) }}</p>
+        </div>
+        <div class="total-card card">
+          <p class="text-sm text-slate-500">{{ 'closures.detail.totals.worked' | translate }}</p>
+          <p class="total-worked mt-1 font-mono text-2xl font-semibold tabular-nums text-slate-900">{{ hours(totals().workedSeconds) }}</p>
+        </div>
+        <div class="total-card card">
+          <p class="text-sm text-slate-500">{{ 'closures.detail.totals.balance' | translate }}</p>
+          <p class="total-balance mt-1 font-mono text-2xl font-semibold tabular-nums" [class]="toneClass(totals().balanceSeconds)">{{ signed(totals().balanceSeconds) }}</p>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <table class="employee-table w-full text-left text-sm">
+          <thead class="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
+            <tr>
+              <th scope="col" class="px-4 py-3">{{ 'closures.detail.columns.employee' | translate }}</th>
+              <th scope="col" class="px-4 py-3 text-right">{{ 'closures.detail.totals.expected' | translate }}</th>
+              <th scope="col" class="px-4 py-3 text-right">{{ 'closures.detail.totals.worked' | translate }}</th>
+              <th scope="col" class="px-4 py-3 text-right">{{ 'closures.detail.totals.balance' | translate }}</th>
+              <th scope="col" class="px-4 py-3 text-right">{{ 'closures.detail.columns.absences' | translate }}</th>
+              <th scope="col" class="px-4 py-3 text-right">{{ 'closures.detail.columns.incomplete' | translate }}</th>
+              @if (current.kind === 'closed') {
+                <th scope="col" class="px-4 py-3">{{ 'closures.detail.columns.schedule' | translate }}</th>
+              }
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-200">
+            @for (employee of employees(); track employee.user.id) {
+              <tr class="employee-row" [attr.data-user-id]="employee.user.id">
+                <th scope="row" class="px-4 py-3 font-medium text-slate-900">
+                  <span class="employee-name block">{{ employee.user.fullName }}</span>
+                  <span class="block text-xs font-normal text-slate-500">{{ employee.user.email }}</span>
+                </th>
+                <td class="expected whitespace-nowrap px-4 py-3 text-right font-mono tabular-nums text-slate-700">{{ hours(employee.expectedSeconds) }}</td>
+                <td class="worked whitespace-nowrap px-4 py-3 text-right font-mono tabular-nums text-slate-700">{{ hours(employee.workedSeconds) }}</td>
+                <td class="balance whitespace-nowrap px-4 py-3 text-right font-mono font-semibold tabular-nums" [class]="toneClass(employee.balanceSeconds)">{{ signed(employee.balanceSeconds) }}</td>
+                <td class="absences px-4 py-3 text-right tabular-nums text-slate-700">{{ employee.unjustifiedAbsenceDays }}</td>
+                <td class="incomplete px-4 py-3 text-right tabular-nums text-slate-700">{{ employee.incompleteDays }}</td>
+                @if (current.kind === 'closed') {
+                  <td class="schedule-used whitespace-nowrap px-4 py-3 text-slate-700">{{ scheduleSummary(employee) }}</td>
+                }
+              </tr>
+            } @empty {
+              <tr>
+                <td class="px-4 py-6 text-center text-slate-500" [attr.colspan]="current.kind === 'closed' ? 7 : 6">{{ 'closures.empty' | translate }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  }
+</div>
+
+@if (confirming() === 'close') {
+  <app-confirm-dialog
+    [title]="'closures.closeConfirm.title' | translate"
+    [message]="'closures.closeConfirm.message' | translate: { month: monthLabel() }"
+    [confirmLabel]="'closures.detail.close' | translate"
+    [cancelLabel]="'common.cancel' | translate"
+    [busy]="busy()"
+    (confirmed)="confirm()"
+    (cancelled)="cancelConfirm()"
+  />
+}
+
+@if (confirming() === 'reopen') {
+  <app-confirm-dialog
+    [title]="'closures.reopenConfirm.title' | translate"
+    [message]="'closures.reopenConfirm.message' | translate: { month: monthLabel() }"
+    [confirmLabel]="'closures.detail.reopen' | translate"
+    [cancelLabel]="'common.cancel' | translate"
+    [busy]="busy()"
+    (confirmed)="confirm()"
+    (cancelled)="cancelConfirm()"
+  />
+}

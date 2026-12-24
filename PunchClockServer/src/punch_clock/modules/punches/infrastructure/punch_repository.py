@@ -82,3 +82,9 @@ class SqlAlchemyPunchRepository:
             select(func.min(PunchModel.work_date)).where(PunchModel.user_id == user_id)
         )
         return result.scalar_one_or_none()
+
+    async def get_first_work_dates(self) -> dict[UUID, date]:
+        result = await self._session.execute(
+            select(PunchModel.user_id, func.min(PunchModel.work_date)).group_by(PunchModel.user_id)
+        )
+        return {user_id: first for user_id, first in result.tuples()}

@@ -17,6 +17,7 @@
     "approvals": "Approvals",
     "absences": "Absences",
     "holidays": "Holidays",
+    "closures": "Month close",
     "employees": "Employees",
     "schedules": "Schedules",
     "profile": "Profile",
@@ -157,7 +158,9 @@
     "adjustedLegend": "Marker indicates a punch created or changed by an approved adjustment.",
     "absenceDays": "{{count}} recorded absence day(s)",
     "registerAbsence": "Record absence",
-    "holidayDays": "{{count}} holiday(s) this month"
+    "holidayDays": "{{count}} holiday(s) this month",
+    "monthClosed": "Month closed",
+    "monthClosedTooltip": "Closed on {{date}} by {{name}}"
   },
   "hourBank": {
     "title": "Hour bank",
@@ -174,7 +177,8 @@
       "adjustments": "Adjustments",
       "balance": "Month balance",
       "cumulative": "Cumulative",
-      "viewTimesheet": "View timesheet"
+      "viewTimesheet": "View timesheet",
+      "closed": "Closed"
     },
     "entries": {
       "title": "Manual entries",
@@ -406,6 +410,61 @@
       "saved": "Holiday saved."
     }
   },
+  "closures": {
+    "title": "Month close",
+    "subtitle": "Freeze each completed month's balance",
+    "columns": {
+      "month": "Month",
+      "status": "Status",
+      "closedAt": "Closed on",
+      "closedBy": "Closed by",
+      "employees": "Employees"
+    },
+    "status": {
+      "open": "Open",
+      "closed": "Closed"
+    },
+    "review": "Review",
+    "empty": "No months available to close.",
+    "loading": "Loading closures...",
+    "loadError": "Could not load the closures.",
+    "detail": {
+      "title": "Closing of {{month}}",
+      "back": "Back to closures",
+      "closedInfo": "Closed on {{date}} by {{name}}",
+      "blocker": {
+        "PendingAdjustments": "{{count}} pending adjustment request(s) in this month. Resolve them before closing."
+      },
+      "warning": {
+        "IncompleteDays": "{{count}} incomplete day(s) are not counted in the balance."
+      },
+      "reviewPending": "View pending requests",
+      "totals": {
+        "expected": "Expected",
+        "worked": "Worked",
+        "balance": "Balance"
+      },
+      "columns": {
+        "employee": "Employee",
+        "absences": "Absences",
+        "incomplete": "Incomplete",
+        "schedule": "Schedule used"
+      },
+      "scheduleSummary": "{{start}}–{{end}} · lunch {{lunch}} min · tolerance {{tolerance}} min · {{days}}",
+      "close": "Close month",
+      "reopen": "Reopen month"
+    },
+    "closeConfirm": {
+      "title": "Close month",
+      "message": "{{month}} will be locked: adjustments, absences, holidays and hour bank entries in it can no longer be changed, and balances will be frozen. Do you want to continue?"
+    },
+    "reopenConfirm": {
+      "title": "Reopen month",
+      "message": "{{month}} will be unlocked and the balance snapshot will be deleted. Balances will be calculated live again. Do you want to continue?"
+    },
+    "closed": "Month closed.",
+    "reopened": "Month reopened."
+  },
   "employees": {
     "title": "Employees",
     "subtitle": "Manage your team's records and access",
@@ -579,6 +638,7 @@
       "403": "You do not have permission to perform this action.",
       "404": "The requested resource was not found.",
       "409": "This record already exists.",
+      "monthClosed": "The month {{month}} is closed and cannot be changed.",
       "generic": "Something went wrong. Please try again."
     }
   }

@@ -210,3 +210,13 @@ class SqlAlchemyAdjustmentRepository:
             )
         )
         return total or 0
+
+    async def count_pending_in_period(self, start: date, end: date) -> int:
+        total = await self._session.scalar(
+            select(func.count()).where(
+                AdjustmentRequestModel.status == AdjustmentStatus.PENDING.value,
+                AdjustmentRequestModel.work_date >= start,
+                AdjustmentRequestModel.work_date <= end,
+            )
+        )
+        return total or 0

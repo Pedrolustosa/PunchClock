@@ -1,5 +1,5 @@
 from collections import defaultdict
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from datetime import date, timedelta
 
 from punch_clock.modules.hour_bank.domain.hour_bank import HourBank
@@ -35,6 +35,7 @@ def build_hour_bank(
     today: date,
     calculated_by_month: Mapping[MonthPeriod, int],
     entries: Sequence[HourBankEntry],
+    closed_months: Collection[MonthPeriod] = (),
 ) -> HourBank:
     adjustments_by_month: defaultdict[MonthPeriod, int] = defaultdict(int)
     for entry in entries:
@@ -53,6 +54,7 @@ def build_hour_bank(
                 adjustments_seconds=adjustments,
                 balance_seconds=calculated + adjustments,
                 cumulative_seconds=cumulative,
+                is_closed=period in closed_months,
             )
         )
 

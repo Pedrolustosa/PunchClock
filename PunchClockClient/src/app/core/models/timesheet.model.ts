@@ -39,6 +39,11 @@ export interface TimesheetTotals {
   holidayDays: number;
 }
 
+export interface TimesheetClosure {
+  closedAt: string;
+  closedByName: string;
+}
+
 export interface Timesheet {
   userId: string;
   fullName: string;
@@ -46,4 +51,5 @@ export interface Timesheet {
   timeZone: string;
   days: TimesheetDay[];
   totals: TimesheetTotals;
+  closure: TimesheetClosure | null;
 }

@@ -4,6 +4,9 @@ from punch_clock.modules.punches.application.mappers import to_punch_dto
 from punch_clock.modules.schedules.application.work_schedule import Weekday, WorkSchedule
 from punch_clock.modules.timesheets.application.dtos.day_absence_dto import DayAbsenceDto
 from punch_clock.modules.timesheets.application.dtos.day_holiday_dto import DayHolidayDto
+from punch_clock.modules.timesheets.application.dtos.timesheet_closure_dto import (
+    TimesheetClosureDto,
+)
 from punch_clock.modules.timesheets.application.dtos.timesheet_day_dto import TimesheetDayDto
 from punch_clock.modules.timesheets.application.dtos.timesheet_totals_dto import (
     TimesheetTotalsDto,
@@ -74,7 +77,11 @@ def to_timesheet_totals_dto(timesheet: Timesheet) -> TimesheetTotalsDto:
 
 
 def to_timesheet_response(
-    user_id: UUID, full_name: str, time_zone: str, timesheet: Timesheet
+    user_id: UUID,
+    full_name: str,
+    time_zone: str,
+    timesheet: Timesheet,
+    closure: TimesheetClosureDto | None = None,
 ) -> TimesheetResponse:
     return TimesheetResponse(
         user_id=user_id,
@@ -83,4 +90,5 @@ def to_timesheet_response(
         time_zone=time_zone,
         days=[to_timesheet_day_dto(day) for day in timesheet.days],
         totals=to_timesheet_totals_dto(timesheet),
+        closure=closure,
     )

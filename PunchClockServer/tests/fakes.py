@@ -1,4 +1,4 @@
-from collections.abc import Collection
+from collections.abc import Collection, Sequence
 from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
 from typing import Any, Protocol
@@ -13,6 +13,9 @@ from punch_clock.modules.auth.application.dtos.authenticated_user import Authent
 from punch_clock.modules.auth.application.dtos.issued_refresh_token import IssuedRefreshToken
 from punch_clock.modules.auth.domain.exceptions import InvalidAccessTokenError
 from punch_clock.modules.auth.domain.refresh_token import RefreshToken
+from punch_clock.modules.closures.domain.closure import MonthClosure
+from punch_clock.modules.closures.domain.month_key import month_of, months_between
+from punch_clock.modules.closures.domain.month_snapshot import MonthSnapshot
 from punch_clock.modules.holidays.domain.holiday import Holiday
 from punch_clock.modules.hour_bank.domain.hour_bank_entry import HourBankEntry
 from punch_clock.modules.punches.domain.exceptions import PunchAlreadyRegisteredError
@@ -25,9 +28,14 @@ from punch_clock.modules.timesheets.application.dtos.timesheet_totals_dto import
     TimesheetTotalsDto,
 )
 from punch_clock.modules.timesheets.application.month_period import MonthPeriod
+from punch_clock.modules.timesheets.application.ports.closed_month_reader import (
+    ClosureInfo,
+    ScheduleSnapshot,
+)
 from punch_clock.modules.users.domain.employee_status import EmployeeStatus
 from punch_clock.modules.users.domain.user import User
 from punch_clock.modules.users.domain.user_role import UserRole
+from punch_clock.shared.month_lock import MonthClosedError
 
 
 class InMemoryUserRepository:
@@ -193,6 +201,14 @@ class InMemoryPunchRepository:
         dates = [punch.work_date for punch in self.punches.values() if punch.user_id == user_id]
         return min(dates, default=None)
 
+    async def get_first_work_dates(self) -> dict[UUID, date]:
+        firsts: dict[UUID, date] = {}
+        for punch in self.punches.values():
+            current = firsts.get(punch.user_id)
+            if current is None or punch.work_date < current:
+                firsts[punch.user_id] = punch.work_date
+        return firsts
+
 
 class FakePunchCorrector:
     def __init__(self, punches: InMemoryPunchRepository) -> None:
@@ -351,6 +367,13 @@ class InMemoryAdjustmentRepository:
             1 for request in self.requests.values() if request.status == AdjustmentStatus.PENDING
         )
 
+    async def count_pending_in_period(self, start: date, end: date) -> int:
+        return sum(
+            1
+            for request in self.requests.values()
+            if request.status == AdjustmentStatus.PENDING and start <= request.work_date <= end
+        )
+
     async def add(self, request: AdjustmentRequest) -> None:
         self.requests[request.id] = request
 
@@ -506,6 +529,93 @@ class InMemoryHolidayRepository:
             (holiday for holiday in self.holidays.values() if start <= holiday.date <= end),
             key=lambda holiday: holiday.date,
         )
+
+
+class InMemoryClosureRepository:
+    def __init__(self) -> None:
+        self.closures: dict[str, MonthClosure] = {}
+        self.snapshots: dict[UUID, list[MonthSnapshot]] = {}
+
+    async def add(self, closure: MonthClosure, snapshots: Sequence[MonthSnapshot]) -> None:
+        self.closures[closure.month] = closure
+        self.snapshots[closure.id] = list(snapshots)
+
+    async def get_by_month(self, month: str) -> MonthClosure | None:
+        return self.closures.get(month)
+
+    async def list_all(self) -> list[MonthClosure]:
+        return sorted(self.closures.values(), key=lambda closure: closure.month, reverse=True)
+
+    async def list_snapshots(self, closure_id: UUID) -> list[MonthSnapshot]:
+        return list(self.snapshots.get(closure_id, []))
+
+    async def delete(self, closure: MonthClosure) -> None:
+        self.closures.pop(closure.month, None)
+        self.snapshots.pop(closure.id, None)
+
+    async def count_snapshots(self, closure_ids: Collection[UUID]) -> dict[UUID, int]:
+        return {
+            closure_id: len(self.snapshots[closure_id])
+            for closure_id in closure_ids
+            if closure_id in self.snapshots
+        }
+
+    def snapshot(self) -> tuple[dict[str, MonthClosure], dict[UUID, list[MonthSnapshot]]]:
+        return dict(self.closures), {key: list(value) for key, value in self.snapshots.items()}
+
+    def restore(
+        self, saved: tuple[dict[str, MonthClosure], dict[UUID, list[MonthSnapshot]]]
+    ) -> None:
+        self.closures, self.snapshots = dict(saved[0]), dict(saved[1])
+
+
+class FakeMonthLock:
+    def __init__(self, *closed_months: str) -> None:
+        self.closed_months = set(closed_months)
+
+    async def is_closed(self, day: date) -> bool:
+        return month_of(day) in self.closed_months
+
+    async def ensure_open(self, day: date) -> None:
+        if await self.is_closed(day):
+            raise MonthClosedError(month_of(day))
+
+    async def ensure_period_open(self, start: date, end: date) -> None:
+        for month in months_between(start, end):
+            if month in self.closed_months:
+                raise MonthClosedError(month)
+
+
+class FakeClosedMonthReader:
+    def __init__(
+        self,
+        closures: dict[str, ClosureInfo] | None = None,
+        schedules: dict[tuple[UUID, str], ScheduleSnapshot] | None = None,
+    ) -> None:
+        self.closures = closures or {}
+        self.schedules = schedules or {}
+
+    async def get_closure(self, month: str) -> ClosureInfo | None:
+        return self.closures.get(month)
+
+    async def get_schedule_snapshot(self, user_id: UUID, month: str) -> ScheduleSnapshot | None:
+        return self.schedules.get((user_id, month))
+
+
+class FakeClosedBalanceReader:
+    def __init__(self, balances: dict[tuple[UUID, str], int] | None = None) -> None:
+        self.balances = balances or {}
+
+    async def get_closed_balances(self, user_id: UUID, months: Sequence[str]) -> dict[str, int]:
+        return {
+            month: self.balances[(user_id, month)]
+            for month in months
+            if (user_id, month) in self.balances
+        }
+
+    async def closed_months(self, months: Sequence[str]) -> set[str]:
+        closed = {month for _, month in self.balances}
+        return {month for month in months if month in closed}
 
 
 class FixedClock:

@@ -17,6 +17,7 @@
     "approvals": "Aprovações",
     "absences": "Ausências",
     "holidays": "Feriados",
+    "closures": "Fechamento",
     "employees": "Funcionários",
     "schedules": "Jornadas",
     "profile": "Perfil",
@@ -157,7 +158,9 @@
     "adjustedLegend": "Marcador indica batida criada ou alterada por ajuste aprovado.",
     "absenceDays": "{{count}} dia(s) de ausência registrados",
     "registerAbsence": "Registrar ausência",
-    "holidayDays": "{{count}} feriado(s) no mês"
+    "holidayDays": "{{count}} feriado(s) no mês",
+    "monthClosed": "Mês fechado",
+    "monthClosedTooltip": "Fechado em {{date}} por {{name}}"
   },
   "hourBank": {
     "title": "Banco de horas",
@@ -174,7 +177,8 @@
       "adjustments": "Ajustes",
       "balance": "Saldo do mês",
       "cumulative": "Acumulado",
-      "viewTimesheet": "Ver espelho"
+      "viewTimesheet": "Ver espelho",
+      "closed": "Fechado"
     },
     "entries": {
       "title": "Lançamentos manuais",
@@ -406,6 +410,61 @@
       "saved": "Feriado cadastrado."
     }
   },
+  "closures": {
+    "title": "Fechamento do mês",
+    "subtitle": "Congele o saldo de cada mês concluído",
+    "columns": {
+      "month": "Mês",
+      "status": "Situação",
+      "closedAt": "Fechado em",
+      "closedBy": "Fechado por",
+      "employees": "Funcionários"
+    },
+    "status": {
+      "open": "Aberto",
+      "closed": "Fechado"
+    },
+    "review": "Revisar",
+    "empty": "Nenhum mês disponível para fechamento.",
+    "loading": "Carregando fechamentos...",
+    "loadError": "Não foi possível carregar os fechamentos.",
+    "detail": {
+      "title": "Fechamento de {{month}}",
+      "back": "Voltar para fechamentos",
+      "closedInfo": "Fechado em {{date}} por {{name}}",
+      "blocker": {
+        "PendingAdjustments": "{{count}} solicitação(ões) de ajuste pendente(s) neste mês. Resolva-as para poder fechar."
+      },
+      "warning": {
+        "IncompleteDays": "{{count}} dia(s) incompleto(s) não entram no saldo."
+      },
+      "reviewPending": "Ver solicitações pendentes",
+      "totals": {
+        "expected": "Previsto",
+        "worked": "Trabalhado",
+        "balance": "Saldo"
+      },
+      "columns": {
+        "employee": "Funcionário",
+        "absences": "Faltas",
+        "incomplete": "Incompletos",
+        "schedule": "Jornada usada"
+      },
+      "scheduleSummary": "{{start}}–{{end}} · almoço {{lunch}} min · tolerância {{tolerance}} min · {{days}}",
+      "close": "Fechar mês",
+      "reopen": "Reabrir mês"
+    },
+    "closeConfirm": {
+      "title": "Fechar mês",
+      "message": "O mês {{month}} ficará travado: ajustes, ausências, feriados e lançamentos de banco de horas nele não poderão mais ser alterados, e os saldos serão congelados. Deseja continuar?"
+    },
+    "reopenConfirm": {
+      "title": "Reabrir mês",
+      "message": "O mês {{month}} será destravado e o retrato dos saldos será apagado. Os saldos voltam a ser calculados na hora. Deseja continuar?"
+    },
+    "closed": "Mês fechado.",
+    "reopened": "Mês reaberto."
+  },
   "employees": {
     "title": "Funcionários",
     "subtitle": "Gerencie o cadastro e o acesso da equipe",
@@ -579,6 +638,7 @@
       "403": "Você não tem permissão para executar esta ação.",
       "404": "O recurso solicitado não foi encontrado.",
       "409": "Este registro já existe.",
+      "monthClosed": "O mês {{month}} está fechado e não pode ser alterado.",
       "generic": "Algo deu errado. Tente novamente."
     }
   }

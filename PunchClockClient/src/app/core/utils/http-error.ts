@@ -3,10 +3,26 @@ import { TranslateService } from '@ngx-translate/core';
 import { ProblemDetails } from '../models/auth.model';
 
 const TRANSLATED_STATUSES = [0, 401, 403, 404, 409];
+const CLOSED_MONTH_PATTERN = /(\d{4})-(\d{2})/;
+
+export function closedMonthOf(error: unknown): string | null {
+  if (!(error instanceof HttpErrorResponse) || error.status !== 409) {
+    return null;
+  }
+  const problem = error.error as ProblemDetails | null;
+  const closed = problem?.errors?.find((item) => item.field === 'month');
+  const match = closed ? CLOSED_MONTH_PATTERN.exec(closed.message) : null;
+  return match ? `${match[2]}/${match[1]}` : null;
+}
 
 export function resolveHttpErrorMessage(error: unknown, translate: TranslateService): string {
   if (!(error instanceof HttpErrorResponse)) {
     return translate.instant('errors.http.generic') as string;
+  }
+
+  const closedMonth = closedMonthOf(error);
+  if (closedMonth) {
+    return translate.instant('errors.http.monthClosed', { month: closedMonth }) as string;
   }
 
   if (error.status === 400 || error.status === 422) {

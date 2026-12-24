@@ -15,6 +15,7 @@ from punch_clock.modules.hour_bank.domain.hour_bank_entry import HourBankEntry
 from punch_clock.modules.users.application.ports.user_repository import UserRepository
 from punch_clock.modules.users.domain.exceptions import UserNotFoundError
 from punch_clock.shared.clock import Clock
+from punch_clock.shared.month_lock import MonthLock
 from punch_clock.shared.unit_of_work import UnitOfWork
 
 
@@ -26,12 +27,14 @@ class CreateHourBankEntryHandler:
         clock: Clock,
         time_zone: ZoneInfo,
         unit_of_work: UnitOfWork,
+        month_lock: MonthLock,
     ) -> None:
         self._users = users
         self._entries = entries
         self._clock = clock
         self._time_zone = time_zone
         self._unit_of_work = unit_of_work
+        self._month_lock = month_lock
 
     async def handle(self, command: CreateHourBankEntryCommand) -> HourBankEntryDto:
         user = await self._users.get_by_id(command.user_id)
@@ -41,6 +44,7 @@ class CreateHourBankEntryHandler:
         now = self._clock.now().astimezone(UTC)
         if command.work_date > now.astimezone(self._time_zone).date():
             raise FutureEntryDateError()
+        await self._month_lock.ensure_open(command.work_date)
 
         entry = HourBankEntry(
             id=uuid4(),
