@@ -71,6 +71,35 @@ from punch_clock.modules.auth.infrastructure.jwt_token_service import JwtTokenSe
 from punch_clock.modules.auth.infrastructure.refresh_token_repository import (
     SqlAlchemyRefreshTokenRepository,
 )
+from punch_clock.modules.closures.application.handlers.close_month_handler import (
+    CloseMonthHandler,
+)
+from punch_clock.modules.closures.application.handlers.get_closure_handler import (
+    GetClosureHandler,
+)
+from punch_clock.modules.closures.application.handlers.list_closures_handler import (
+    ListClosuresHandler,
+)
+from punch_clock.modules.closures.application.handlers.preview_closure_handler import (
+    PreviewClosureHandler,
+)
+from punch_clock.modules.closures.application.handlers.reopen_month_handler import (
+    ReopenMonthHandler,
+)
+from punch_clock.modules.closures.application.ports.closure_repository import ClosureRepository
+from punch_clock.modules.closures.application.snapshot_builder import SnapshotBuilder
+from punch_clock.modules.closures.infrastructure.closed_balance_reader import (
+    ClosedBalanceReaderImpl,
+)
+from punch_clock.modules.closures.infrastructure.closed_month_reader import (
+    ClosedMonthReaderImpl,
+)
+from punch_clock.modules.closures.infrastructure.closure_repository import (
+    SqlAlchemyClosureRepository,
+)
+from punch_clock.modules.closures.infrastructure.sqlalchemy_month_lock import (
+    SqlAlchemyMonthLock,
+)
 from punch_clock.modules.holidays.application.handlers.create_holiday_handler import (
     CreateHolidayHandler,
 )
@@ -92,6 +121,9 @@ from punch_clock.modules.hour_bank.application.handlers.create_hour_bank_entry_h
 )
 from punch_clock.modules.hour_bank.application.handlers.get_hour_bank_handler import (
     GetHourBankHandler,
+)
+from punch_clock.modules.hour_bank.application.ports.closed_balance_reader import (
+    ClosedBalanceReader,
 )
 from punch_clock.modules.hour_bank.application.ports.hour_bank_entry_repository import (
     HourBankEntryRepository,
@@ -136,6 +168,9 @@ from punch_clock.modules.timesheets.application.handlers.get_employee_timesheet_
 from punch_clock.modules.timesheets.application.handlers.get_my_timesheet_handler import (
     GetMyTimesheetHandler,
 )
+from punch_clock.modules.timesheets.application.ports.closed_month_reader import (
+    ClosedMonthReader,
+)
 from punch_clock.modules.timesheets.application.timesheet_service import TimesheetService
 from punch_clock.modules.users.application.handlers.assign_role_handler import AssignRoleHandler
 from punch_clock.modules.users.application.handlers.create_employee_handler import (
@@ -163,6 +198,7 @@ from punch_clock.modules.users.infrastructure.refresh_token_session_revoker impo
 )
 from punch_clock.modules.users.infrastructure.user_repository import SqlAlchemyUserRepository
 from punch_clock.shared.clock import Clock, SystemClock
+from punch_clock.shared.month_lock import MonthLock
 from punch_clock.shared.unit_of_work import UnitOfWork
 
 SettingsDep = Annotated[Settings, Depends(get_settings)]
@@ -364,6 +400,27 @@ def get_holiday_repository(session: SessionDep) -> HolidayRepository:
 HolidayRepositoryDep = Annotated[HolidayRepository, Depends(get_holiday_repository)]
 
 
+def get_month_lock(session: SessionDep) -> MonthLock:
+    return SqlAlchemyMonthLock(session)
+
+
+MonthLockDep = Annotated[MonthLock, Depends(get_month_lock)]
+
+
+def get_closed_month_reader(session: SessionDep) -> ClosedMonthReader:
+    return ClosedMonthReaderImpl(session)
+
+
+ClosedMonthReaderDep = Annotated[ClosedMonthReader, Depends(get_closed_month_reader)]
+
+
+def get_closed_balance_reader(session: SessionDep) -> ClosedBalanceReader:
+    return ClosedBalanceReaderImpl(session)
+
+
+ClosedBalanceReaderDep = Annotated[ClosedBalanceReader, Depends(get_closed_balance_reader)]
+
+
 def get_timesheet_service(
     users: UserRepositoryDep,
     schedules: ScheduleRepositoryDep,
@@ -372,8 +429,11 @@ def get_timesheet_service(
     time_zone: WorkTimeZoneDep,
     absences: AbsenceRepositoryDep,
     holidays: HolidayRepositoryDep,
+    closed_months: ClosedMonthReaderDep,
 ) -> TimesheetService:
-    return TimesheetService(users, schedules, punches, clock, time_zone, absences, holidays)
+    return TimesheetService(
+        users, schedules, punches, clock, time_zone, absences, holidays, closed_months
+    )
 
 
 TimesheetServiceDep = Annotated[TimesheetService, Depends(get_timesheet_service)]
@@ -466,8 +526,11 @@ def get_get_hour_bank_handler(
     timesheets: TimesheetServiceDep,
     clock: ClockDep,
     time_zone: WorkTimeZoneDep,
+    closed_balances: ClosedBalanceReaderDep,
 ) -> GetHourBankHandler:
-    return GetHourBankHandler(users, punches, entries, timesheets, clock, time_zone)
+    return GetHourBankHandler(
+        users, punches, entries, timesheets, clock, time_zone, closed_balances
+    )
 
 
 def get_create_hour_bank_entry_handler(
@@ -476,8 +539,9 @@ def get_create_hour_bank_entry_handler(
     clock: ClockDep,
     time_zone: WorkTimeZoneDep,
     unit_of_work: UnitOfWorkDep,
+    month_lock: MonthLockDep,
 ) -> CreateHourBankEntryHandler:
-    return CreateHourBankEntryHandler(users, entries, clock, time_zone, unit_of_work)
+    return CreateHourBankEntryHandler(users, entries, clock, time_zone, unit_of_work, month_lock)
 
 
 GetHourBankHandlerDep = Annotated[GetHourBankHandler, Depends(get_get_hour_bank_handler)]
@@ -500,9 +564,16 @@ def get_create_adjustment_handler(
     time_zone: WorkTimeZoneDep,
     settings: SettingsDep,
     unit_of_work: UnitOfWorkDep,
+    month_lock: MonthLockDep,
 ) -> CreateAdjustmentHandler:
     return CreateAdjustmentHandler(
-        adjustments, punches, clock, time_zone, settings.adjustment_window_days, unit_of_work
+        adjustments,
+        punches,
+        clock,
+        time_zone,
+        settings.adjustment_window_days,
+        unit_of_work,
+        month_lock,
     )
 
 
@@ -545,8 +616,11 @@ def get_approve_adjustment_handler(
     users: UserRepositoryDep,
     clock: ClockDep,
     unit_of_work: UnitOfWorkDep,
+    month_lock: MonthLockDep,
 ) -> ApproveAdjustmentHandler:
-    return ApproveAdjustmentHandler(adjustments, punches, corrector, users, clock, unit_of_work)
+    return ApproveAdjustmentHandler(
+        adjustments, punches, corrector, users, clock, unit_of_work, month_lock
+    )
 
 
 def get_reject_adjustment_handler(
@@ -555,8 +629,9 @@ def get_reject_adjustment_handler(
     users: UserRepositoryDep,
     clock: ClockDep,
     unit_of_work: UnitOfWorkDep,
+    month_lock: MonthLockDep,
 ) -> RejectAdjustmentHandler:
-    return RejectAdjustmentHandler(adjustments, punches, users, clock, unit_of_work)
+    return RejectAdjustmentHandler(adjustments, punches, users, clock, unit_of_work, month_lock)
 
 
 def get_list_all_adjustments_handler(
@@ -614,15 +689,17 @@ def get_create_absence_handler(
     clock: ClockDep,
     time_zone: WorkTimeZoneDep,
     unit_of_work: UnitOfWorkDep,
+    month_lock: MonthLockDep,
 ) -> CreateAbsenceHandler:
-    return CreateAbsenceHandler(users, absences, clock, time_zone, unit_of_work)
+    return CreateAbsenceHandler(users, absences, clock, time_zone, unit_of_work, month_lock)
 
 
 def get_delete_absence_handler(
     absences: AbsenceRepositoryDep,
     unit_of_work: UnitOfWorkDep,
+    month_lock: MonthLockDep,
 ) -> DeleteAbsenceHandler:
-    return DeleteAbsenceHandler(absences, unit_of_work)
+    return DeleteAbsenceHandler(absences, unit_of_work, month_lock)
 
 
 def get_list_absences_handler(
@@ -649,23 +726,26 @@ def get_create_holiday_handler(
     holidays: HolidayRepositoryDep,
     clock: ClockDep,
     unit_of_work: UnitOfWorkDep,
+    month_lock: MonthLockDep,
 ) -> CreateHolidayHandler:
-    return CreateHolidayHandler(holidays, clock, unit_of_work)
+    return CreateHolidayHandler(holidays, clock, unit_of_work, month_lock)
 
 
 def get_delete_holiday_handler(
     holidays: HolidayRepositoryDep,
     unit_of_work: UnitOfWorkDep,
+    month_lock: MonthLockDep,
 ) -> DeleteHolidayHandler:
-    return DeleteHolidayHandler(holidays, unit_of_work)
+    return DeleteHolidayHandler(holidays, unit_of_work, month_lock)
 
 
 def get_import_national_holidays_handler(
     holidays: HolidayRepositoryDep,
     clock: ClockDep,
     unit_of_work: UnitOfWorkDep,
+    month_lock: MonthLockDep,
 ) -> ImportNationalHolidaysHandler:
-    return ImportNationalHolidaysHandler(holidays, clock, unit_of_work)
+    return ImportNationalHolidaysHandler(holidays, clock, unit_of_work, month_lock)
 
 
 def get_list_holidays_handler(
@@ -682,3 +762,71 @@ ImportNationalHolidaysHandlerDep = Annotated[
     ImportNationalHolidaysHandler, Depends(get_import_national_holidays_handler)
 ]
 ListHolidaysHandlerDep = Annotated[ListHolidaysHandler, Depends(get_list_holidays_handler)]
+
+
+def get_closure_repository(session: SessionDep) -> ClosureRepository:
+    return SqlAlchemyClosureRepository(session)
+
+
+ClosureRepositoryDep = Annotated[ClosureRepository, Depends(get_closure_repository)]
+
+
+def get_snapshot_builder(
+    users: UserRepositoryDep,
+    punches: PunchRepositoryDep,
+    timesheets: TimesheetServiceDep,
+) -> SnapshotBuilder:
+    return SnapshotBuilder(users, punches, timesheets)
+
+
+SnapshotBuilderDep = Annotated[SnapshotBuilder, Depends(get_snapshot_builder)]
+
+
+def get_list_closures_handler(
+    closures: ClosureRepositoryDep,
+    users: UserRepositoryDep,
+) -> ListClosuresHandler:
+    return ListClosuresHandler(closures, users)
+
+
+def get_get_closure_handler(
+    closures: ClosureRepositoryDep,
+    users: UserRepositoryDep,
+) -> GetClosureHandler:
+    return GetClosureHandler(closures, users)
+
+
+def get_preview_closure_handler(
+    closures: ClosureRepositoryDep,
+    adjustments: AdjustmentRepositoryDep,
+    builder: SnapshotBuilderDep,
+    clock: ClockDep,
+    time_zone: WorkTimeZoneDep,
+) -> PreviewClosureHandler:
+    return PreviewClosureHandler(closures, adjustments, builder, clock, time_zone)
+
+
+def get_close_month_handler(
+    closures: ClosureRepositoryDep,
+    adjustments: AdjustmentRepositoryDep,
+    users: UserRepositoryDep,
+    builder: SnapshotBuilderDep,
+    clock: ClockDep,
+    time_zone: WorkTimeZoneDep,
+    unit_of_work: UnitOfWorkDep,
+) -> CloseMonthHandler:
+    return CloseMonthHandler(closures, adjustments, users, builder, clock, time_zone, unit_of_work)
+
+
+def get_reopen_month_handler(
+    closures: ClosureRepositoryDep,
+    unit_of_work: UnitOfWorkDep,
+) -> ReopenMonthHandler:
+    return ReopenMonthHandler(closures, unit_of_work)
+
+
+ListClosuresHandlerDep = Annotated[ListClosuresHandler, Depends(get_list_closures_handler)]
+GetClosureHandlerDep = Annotated[GetClosureHandler, Depends(get_get_closure_handler)]
+PreviewClosureHandlerDep = Annotated[PreviewClosureHandler, Depends(get_preview_closure_handler)]
+CloseMonthHandlerDep = Annotated[CloseMonthHandler, Depends(get_close_month_handler)]
+ReopenMonthHandlerDep = Annotated[ReopenMonthHandler, Depends(get_reopen_month_handler)]

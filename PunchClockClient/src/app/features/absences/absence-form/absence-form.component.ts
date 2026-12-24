@@ -19,7 +19,7 @@ import {
 } from '../../../core/models/absence.model';
 import { Employee } from '../../../core/models/employee.model';
 import { FieldError, fieldError } from '../../../core/utils/form-errors';
-import { resolveHttpErrorMessage } from '../../../core/utils/http-error';
+import { closedMonthOf, resolveHttpErrorMessage } from '../../../core/utils/http-error';
 import { EmployeeService } from '../../employees/employee.service';
 import { AbsenceService } from '../absence.service';
 
@@ -163,7 +163,7 @@ export class AbsenceFormComponent {
       error: (error: unknown) => {
         this.saving.set(false);
         this.saveError.set(
-          error instanceof HttpErrorResponse && error.status === 409
+          error instanceof HttpErrorResponse && error.status === 409 && !closedMonthOf(error)
             ? (this.translate.instant('absences.form.overlap') as string)
             : resolveHttpErrorMessage(error, this.translate),
         );

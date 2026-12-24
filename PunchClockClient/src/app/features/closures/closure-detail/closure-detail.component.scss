@@ -1,0 +1,19 @@
+:host {
+  display: block;
+}
+
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+  border-radius: 9999px;
+  padding: 0.125rem 0.625rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.alert-warning {
+  border: 1px solid #fcd34d;
+  background-color: #fffbeb;
+  color: #92400e;
+}

@@ -1,7 +1,12 @@
 <div class="timesheet mx-auto max-w-6xl">
   <div class="mb-6 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
     <div>
-      <h1 class="text-2xl font-semibold text-slate-900">{{ 'timesheet.title' | translate }}</h1>
+      <div class="flex flex-wrap items-center gap-3">
+        <h1 class="text-2xl font-semibold text-slate-900">{{ 'timesheet.title' | translate }}</h1>
+        @if (closure()) {
+          <span class="month-closed-badge status-badge ring-1 ring-inset bg-slate-800 text-white ring-slate-900" [title]="closureTooltip()">{{ 'timesheet.monthClosed' | translate }}</span>
+        }
+      </div>
       <p class="screen-only mt-1 text-sm text-slate-500">{{ 'timesheet.subtitle' | translate }}</p>
       @if (timesheet(); as current) {
         <p class="print-title mt-1 text-sm font-medium text-slate-700">

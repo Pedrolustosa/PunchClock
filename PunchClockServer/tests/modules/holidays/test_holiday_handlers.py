@@ -33,7 +33,7 @@ from punch_clock.modules.holidays.domain.exceptions import (
 )
 from punch_clock.modules.holidays.domain.holiday_kind import HolidayKind
 from punch_clock.modules.schedules.domain.weekday import Weekday
-from tests.fakes import FakeUnitOfWork, FixedClock, InMemoryHolidayRepository
+from tests.fakes import FakeMonthLock, FakeUnitOfWork, FixedClock, InMemoryHolidayRepository
 from tests.modules.holidays.helpers import ADMIN_ID, NOW, make_holiday
 from tests.modules.timesheets.helpers import RECIFE
 
@@ -46,9 +46,9 @@ async def test_create_records_author_and_clock_time() -> None:
     holidays = InMemoryHolidayRepository()
     unit_of_work = FakeUnitOfWork()
 
-    result = await CreateHolidayHandler(holidays, FixedClock(NOW), unit_of_work).handle(
-        create_command()
-    )
+    result = await CreateHolidayHandler(
+        holidays, FixedClock(NOW), unit_of_work, FakeMonthLock()
+    ).handle(create_command())
 
     saved = holidays.holidays[result.id]
     assert saved.created_by == ADMIN_ID
@@ -65,7 +65,9 @@ async def test_create_on_existing_date_is_a_conflict() -> None:
     unit_of_work = FakeUnitOfWork()
 
     with pytest.raises(HolidayAlreadyExistsError):
-        await CreateHolidayHandler(holidays, FixedClock(NOW), unit_of_work).handle(create_command())
+        await CreateHolidayHandler(holidays, FixedClock(NOW), unit_of_work, FakeMonthLock()).handle(
+            create_command()
+        )
 
     assert list(holidays.holidays.values()) == [existing]
     assert unit_of_work.commits == 0
@@ -75,9 +77,9 @@ async def test_delete_unknown_holiday_is_not_found() -> None:
     unit_of_work = FakeUnitOfWork()
 
     with pytest.raises(HolidayNotFoundError):
-        await DeleteHolidayHandler(InMemoryHolidayRepository(), unit_of_work).handle(
-            DeleteHolidayCommand(holiday_id=uuid4())
-        )
+        await DeleteHolidayHandler(
+            InMemoryHolidayRepository(), unit_of_work, FakeMonthLock()
+        ).handle(DeleteHolidayCommand(holiday_id=uuid4()))
 
     assert unit_of_work.commits == 0
 
@@ -87,12 +89,12 @@ async def test_delete_frees_the_date_for_a_new_holiday() -> None:
     holidays = InMemoryHolidayRepository([existing])
     unit_of_work = FakeUnitOfWork()
 
-    await DeleteHolidayHandler(holidays, unit_of_work).handle(
+    await DeleteHolidayHandler(holidays, unit_of_work, FakeMonthLock()).handle(
         DeleteHolidayCommand(holiday_id=existing.id)
     )
-    result = await CreateHolidayHandler(holidays, FixedClock(NOW), unit_of_work).handle(
-        create_command()
-    )
+    result = await CreateHolidayHandler(
+        holidays, FixedClock(NOW), unit_of_work, FakeMonthLock()
+    ).handle(create_command())
 
     assert existing.id not in holidays.holidays
     assert result.id in holidays.holidays
@@ -102,7 +104,9 @@ async def test_delete_frees_the_date_for_a_new_holiday() -> None:
 async def test_import_is_idempotent() -> None:
     holidays = InMemoryHolidayRepository()
     unit_of_work = FakeUnitOfWork()
-    handler = ImportNationalHolidaysHandler(holidays, FixedClock(NOW), unit_of_work)
+    handler = ImportNationalHolidaysHandler(
+        holidays, FixedClock(NOW), unit_of_work, FakeMonthLock()
+    )
     command = ImportNationalHolidaysCommand(year=2026, actor_id=ADMIN_ID)
 
     first = await handler.handle(command)
@@ -122,9 +126,9 @@ async def test_import_keeps_existing_holiday_untouched() -> None:
     holidays = InMemoryHolidayRepository([christmas])
     unit_of_work = FakeUnitOfWork()
 
-    result = await ImportNationalHolidaysHandler(holidays, FixedClock(NOW), unit_of_work).handle(
-        ImportNationalHolidaysCommand(year=2026, actor_id=ADMIN_ID)
-    )
+    result = await ImportNationalHolidaysHandler(
+        holidays, FixedClock(NOW), unit_of_work, FakeMonthLock()
+    ).handle(ImportNationalHolidaysCommand(year=2026, actor_id=ADMIN_ID))
 
     assert (result.created, result.skipped) == (9, 1)
     assert date(2026, 12, 25) not in [item.date for item in result.items]

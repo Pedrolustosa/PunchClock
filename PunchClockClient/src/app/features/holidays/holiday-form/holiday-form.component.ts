@@ -18,7 +18,7 @@ import {
   MIN_HOLIDAY_YEAR,
 } from '../../../core/models/holiday.model';
 import { FieldError, fieldError } from '../../../core/utils/form-errors';
-import { resolveHttpErrorMessage } from '../../../core/utils/http-error';
+import { closedMonthOf, resolveHttpErrorMessage } from '../../../core/utils/http-error';
 import { HolidayService } from '../holiday.service';
 
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
@@ -112,7 +112,7 @@ export class HolidayFormComponent implements OnInit {
         error: (error: unknown) => {
           this.saving.set(false);
           this.saveError.set(
-            error instanceof HttpErrorResponse && error.status === 409
+            error instanceof HttpErrorResponse && error.status === 409 && !closedMonthOf(error)
               ? (this.translate.instant('holidays.form.exists') as string)
               : resolveHttpErrorMessage(error, this.translate),
           );

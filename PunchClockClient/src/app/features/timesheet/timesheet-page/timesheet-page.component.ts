@@ -154,6 +154,21 @@ export class TimesheetPageComponent {
     return this.monthFormatter().format(new Date(Date.UTC(year, monthNumber - 1, 1)));
   });
 
+  protected readonly closure = computed(() => this.timesheet()?.closure ?? null);
+  protected readonly closureTooltip = computed(() => {
+    const closure = this.closure();
+    if (!closure) {
+      return '';
+    }
+    const date = new Intl.DateTimeFormat(this.locale(), { dateStyle: 'short' }).format(
+      new Date(closure.closedAt),
+    );
+    return this.translate.instant('timesheet.monthClosedTooltip', {
+      date,
+      name: closure.closedByName,
+    });
+  });
+
   protected readonly hasAdjustedPunches = computed(
     () =>
       this.timesheet()?.days.some((day) =>
@@ -297,7 +312,12 @@ export class TimesheetPageComponent {
   }
 
   protected canAdjust(day: TimesheetDay): boolean {
-    return this.isOwnTimesheet() && !day.isFuture && day.date >= this.adjustmentStart();
+    return (
+      !this.closure() &&
+      this.isOwnTimesheet() &&
+      !day.isFuture &&
+      day.date >= this.adjustmentStart()
+    );
   }
 
   protected absenceClass(day: TimesheetDay): string {
@@ -309,7 +329,7 @@ export class TimesheetPageComponent {
   }
 
   protected canRegisterAbsence(day: TimesheetDay): boolean {
-    return this.isAdmin() && day.isUnjustifiedAbsence;
+    return !this.closure() && this.isAdmin() && day.isUnjustifiedAbsence;
   }
 
   protected statusOf(day: TimesheetDay): DayStatusBadge {

@@ -12,14 +12,22 @@ from punch_clock.modules.holidays.application.ports.holiday_repository import (
 from punch_clock.modules.holidays.domain.exceptions import HolidayAlreadyExistsError
 from punch_clock.modules.holidays.domain.holiday import Holiday
 from punch_clock.shared.clock import Clock
+from punch_clock.shared.month_lock import MonthLock
 from punch_clock.shared.unit_of_work import UnitOfWork
 
 
 class CreateHolidayHandler:
-    def __init__(self, holidays: HolidayRepository, clock: Clock, unit_of_work: UnitOfWork) -> None:
+    def __init__(
+        self,
+        holidays: HolidayRepository,
+        clock: Clock,
+        unit_of_work: UnitOfWork,
+        month_lock: MonthLock,
+    ) -> None:
         self._holidays = holidays
         self._clock = clock
         self._unit_of_work = unit_of_work
+        self._month_lock = month_lock
 
     async def handle(self, command: CreateHolidayCommand) -> HolidayDto:
         holiday = Holiday(
@@ -30,6 +38,7 @@ class CreateHolidayHandler:
             created_by=command.actor_id,
             created_at=self._clock.now().astimezone(UTC),
         )
+        await self._month_lock.ensure_open(holiday.date)
         if await self._holidays.exists_on(holiday.date):
             raise HolidayAlreadyExistsError()
 

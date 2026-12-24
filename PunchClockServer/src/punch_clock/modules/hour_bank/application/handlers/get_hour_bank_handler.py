@@ -3,6 +3,9 @@ from uuid import UUID
 from zoneinfo import ZoneInfo
 
 from punch_clock.modules.hour_bank.application.mappers import to_hour_bank_response
+from punch_clock.modules.hour_bank.application.ports.closed_balance_reader import (
+    ClosedBalanceReader,
+)
 from punch_clock.modules.hour_bank.application.ports.hour_bank_entry_repository import (
     HourBankEntryRepository,
 )
@@ -35,6 +38,7 @@ class GetHourBankHandler:
         month_totals: MonthTotalsProvider,
         clock: Clock,
         time_zone: ZoneInfo,
+        closed_balances: ClosedBalanceReader | None = None,
     ) -> None:
         self._users = users
         self._punches = punches
@@ -42,6 +46,7 @@ class GetHourBankHandler:
         self._month_totals = month_totals
         self._clock = clock
         self._time_zone = time_zone
+        self._closed_balances = closed_balances
 
     async def handle(
         self, query: GetMyHourBankQuery | GetEmployeeHourBankQuery
@@ -54,12 +59,30 @@ class GetHourBankHandler:
         first_punch_date = await self._punches.get_first_work_date(user.id)
         entries = await self._entries.list_by_user(user.id)
 
+        periods = bank_months(first_punch_date, today, entries)
+        keys = [str(period) for period in periods]
+        frozen: dict[str, int] = {}
+        closed: set[str] = set()
+        if self._closed_balances is not None and keys:
+            frozen = await self._closed_balances.get_closed_balances(user.id, keys)
+            closed = await self._closed_balances.closed_months(keys)
+
         calculated_by_month: dict[MonthPeriod, int] = {}
-        for period in bank_months(first_punch_date, today, entries):
+        for period in periods:
+            key = str(period)
+            if key in frozen:
+                calculated_by_month[period] = frozen[key]
+                continue
             totals = await self._month_totals.month_totals(user.id, period)
             calculated_by_month[period] = totals.balance_seconds
 
-        bank = build_hour_bank(first_punch_date, today, calculated_by_month, entries)
+        bank = build_hour_bank(
+            first_punch_date,
+            today,
+            calculated_by_month,
+            entries,
+            {period for period in periods if str(period) in closed},
+        )
         names: dict[UUID, str] = {}
         if entries:
             names = {

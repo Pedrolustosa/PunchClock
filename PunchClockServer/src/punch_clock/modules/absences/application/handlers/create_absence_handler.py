@@ -21,6 +21,7 @@ from punch_clock.modules.absences.domain.exceptions import (
 from punch_clock.modules.users.application.ports.user_repository import UserRepository
 from punch_clock.modules.users.domain.exceptions import UserNotFoundError
 from punch_clock.shared.clock import Clock
+from punch_clock.shared.month_lock import MonthLock
 from punch_clock.shared.unit_of_work import UnitOfWork
 
 
@@ -32,12 +33,14 @@ class CreateAbsenceHandler:
         clock: Clock,
         time_zone: ZoneInfo,
         unit_of_work: UnitOfWork,
+        month_lock: MonthLock,
     ) -> None:
         self._users = users
         self._absences = absences
         self._clock = clock
         self._time_zone = time_zone
         self._unit_of_work = unit_of_work
+        self._month_lock = month_lock
 
     async def handle(self, command: CreateAbsenceCommand) -> AbsenceDto:
         user = await self._users.get_by_id(command.user_id)
@@ -61,6 +64,7 @@ class CreateAbsenceHandler:
             created_by=command.actor_id,
             created_at=now,
         )
+        await self._month_lock.ensure_period_open(absence.start_date, absence.end_date)
         if await self._absences.exists_overlap(user.id, absence.start_date, absence.end_date):
             raise AbsenceOverlapError()
 

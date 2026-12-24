@@ -8,6 +8,7 @@ export interface MonthBalance {
   adjustmentsSeconds: number;
   balanceSeconds: number;
   cumulativeSeconds: number;
+  isClosed: boolean;
 }
 
 export interface HourBankEntry {

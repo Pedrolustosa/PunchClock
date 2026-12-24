@@ -23,6 +23,7 @@ from punch_clock.modules.adjustments.domain.punch_snapshot import PunchSnapshot
 from punch_clock.modules.punches.application.day_validation import Punch
 from punch_clock.modules.punches.application.ports.punch_repository import PunchRepository
 from punch_clock.shared.clock import Clock
+from punch_clock.shared.month_lock import MonthLock
 from punch_clock.shared.unit_of_work import UnitOfWork
 
 
@@ -35,6 +36,7 @@ class CreateAdjustmentHandler:
         time_zone: ZoneInfo,
         window_days: int,
         unit_of_work: UnitOfWork,
+        month_lock: MonthLock,
     ) -> None:
         self._adjustments = adjustments
         self._punches = punches
@@ -42,6 +44,7 @@ class CreateAdjustmentHandler:
         self._time_zone = time_zone
         self._window_days = window_days
         self._unit_of_work = unit_of_work
+        self._month_lock = month_lock
 
     async def handle(self, command: CreateAdjustmentCommand) -> AdjustmentDto:
         now = self._clock.now().astimezone(UTC)
@@ -49,6 +52,7 @@ class CreateAdjustmentHandler:
         earliest = today - timedelta(days=self._window_days)
         if not earliest <= command.work_date <= today:
             raise AdjustmentOutOfWindowError(earliest, today)
+        await self._month_lock.ensure_open(command.work_date)
 
         requested_at = None
         if command.requested_time is not None:

@@ -80,7 +80,12 @@
               <tbody class="divide-y divide-slate-200">
                 @for (month of monthsNewestFirst(); track month.month) {
                   <tr class="month-row" [attr.data-month]="month.month">
-                    <th scope="row" class="month-label whitespace-nowrap px-4 py-2.5 font-medium text-slate-900">{{ monthLabel(month.month) }}</th>
+                    <th scope="row" class="month-label whitespace-nowrap px-4 py-2.5 font-medium text-slate-900">
+                      {{ monthLabel(month.month) }}
+                      @if (month.isClosed) {
+                        <span class="month-closed-badge ml-2 inline-flex items-center rounded-full bg-slate-800 px-2 py-0.5 text-xs font-medium text-white">{{ 'hourBank.months.closed' | translate }}</span>
+                      }
+                    </th>
                     <td class="calculated whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums" [class]="toneClass(month.calculatedSeconds)">{{ signed(month.calculatedSeconds) }}</td>
                     <td class="adjustments whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums" [class]="toneClass(month.adjustmentsSeconds)">{{ signed(month.adjustmentsSeconds) }}</td>
                     <td class="month-balance whitespace-nowrap px-4 py-2.5 text-right font-mono font-semibold tabular-nums" [class]="toneClass(month.balanceSeconds)">{{ signed(month.balanceSeconds) }}</td>
