@@ -322,7 +322,13 @@ export class TimesheetPageComponent {
     if (day.isUnjustifiedAbsence) {
       return 'unjustifiedAbsence';
     }
-    if (!day.isFuture && day.isWorkDay && day.punches.length === 0 && !day.absence) {
+    if (
+      !day.isFuture &&
+      day.isWorkDay &&
+      day.punches.length === 0 &&
+      !day.absence &&
+      !day.holiday
+    ) {
       return 'noRecords';
     }
     return null;

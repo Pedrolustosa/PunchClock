@@ -97,6 +97,13 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'holidays',
+        loadComponent: () =>
+          import('./features/holidays/holiday-list/holiday-list.component').then(
+            (m) => m.HolidayListComponent,
+          ),
+      },
+      {
         path: 'employees',
         canActivate: [roleGuard],
         data: { roles: ['Admin'] },

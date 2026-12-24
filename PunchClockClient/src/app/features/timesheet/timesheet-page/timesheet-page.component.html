@@ -108,6 +108,9 @@
       @if (current.totals.absenceDays > 0) {
         <p class="absence-days -mt-3 mb-6 text-sm text-slate-500">{{ 'timesheet.absenceDays' | translate: { count: current.totals.absenceDays } }}</p>
       }
+      @if (current.totals.holidayDays > 0) {
+        <p class="holiday-days -mt-3 mb-6 text-sm text-slate-500">{{ 'timesheet.holidayDays' | translate: { count: current.totals.holidayDays } }}</p>
+      }
 
       <div class="sheet-table hidden overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm lg:block">
         <table class="w-full text-left text-sm">
@@ -133,6 +136,7 @@
                 [class.today-row]="day.isToday"
                 [class.excused-day]="isExcused(day)"
                 [class.absence-day]="day.isUnjustifiedAbsence"
+                [class.holiday-day]="!!day.holiday"
               >
                 <th scope="row" class="whitespace-nowrap px-3 py-2.5 text-left font-medium text-slate-900">
                   <time [attr.datetime]="day.date">{{ dayLabel(day) }}</time>
@@ -171,7 +175,7 @@
 
       <ul class="sheet-cards space-y-3 lg:hidden">
         @for (day of current.days; track day.date) {
-          <li class="day-card card p-4 sm:p-5" [class.off-day]="!day.isWorkDay" [class.future-day]="day.isFuture" [class.today-row]="day.isToday" [class.excused-day]="isExcused(day)" [class.absence-day]="day.isUnjustifiedAbsence">
+          <li class="day-card card p-4 sm:p-5" [class.off-day]="!day.isWorkDay" [class.future-day]="day.isFuture" [class.today-row]="day.isToday" [class.excused-day]="isExcused(day)" [class.absence-day]="day.isUnjustifiedAbsence" [class.holiday-day]="!!day.holiday">
             <div class="flex items-center justify-between gap-3">
               <p class="font-medium text-slate-900">
                 <time [attr.datetime]="day.date">{{ dayLabel(day) }}</time>
@@ -254,6 +258,9 @@
     @case ('noRecords') {
       <span class="status-badge ring-1 ring-inset bg-slate-100 text-slate-600 ring-slate-300">{{ 'timesheet.status.noRecords' | translate }}</span>
     }
+  }
+  @if (day.holiday; as holiday) {
+    <span class="status-badge holiday-badge ring-1 ring-inset bg-teal-50 text-teal-800 ring-teal-300">{{ 'timesheet.status.holiday' | translate: { name: holiday.name } }}</span>
   }
   @if (day.absence; as absence) {
     <span class="status-badge absence-badge ring-1 ring-inset" [class]="absenceClass(day)">{{ 'absences.kind.' + absence.kind | translate }}</span>

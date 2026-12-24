@@ -14,3 +14,4 @@ class TimesheetTotalsDto(CamelModel):
     counted_days: int
     absence_days: int = 0
     unjustified_absence_days: int = 0
+    holiday_days: int = 0

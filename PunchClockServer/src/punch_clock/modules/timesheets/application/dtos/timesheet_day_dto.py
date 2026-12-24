@@ -3,6 +3,7 @@ import datetime
 from punch_clock.modules.punches.application.dtos.punch_dto import PunchDto
 from punch_clock.modules.schedules.application.work_schedule import Weekday
 from punch_clock.modules.timesheets.application.dtos.day_absence_dto import DayAbsenceDto
+from punch_clock.modules.timesheets.application.dtos.day_holiday_dto import DayHolidayDto
 from punch_clock.shared.schemas import CamelModel
 
 
@@ -23,3 +24,4 @@ class TimesheetDayDto(CamelModel):
     counts_for_balance: bool
     absence: DayAbsenceDto | None = None
     is_unjustified_absence: bool = False
+    holiday: DayHolidayDto | None = None

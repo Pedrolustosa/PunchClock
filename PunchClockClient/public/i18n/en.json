@@ -16,6 +16,7 @@
     "adjustments": "Adjustments",
     "approvals": "Approvals",
     "absences": "Absences",
+    "holidays": "Holidays",
     "employees": "Employees",
     "schedules": "Schedules",
     "profile": "Profile",
@@ -139,13 +140,14 @@
       "incomplete": "Incomplete",
       "noRecords": "No records",
       "today": "Today",
-      "unjustifiedAbsence": "Absent"
+      "unjustifiedAbsence": "Absent",
+      "holiday": "Holiday: {{name}}"
     },
     "deviation": {
       "late": "Late {{duration}}",
       "earlyLeave": "Early leave {{duration}}"
     },
-    "toleranceHint": "Differences within the schedule tolerance do not generate balance. Workdays with no punches and no recorded absence count as absences. Incomplete days are not counted.",
+    "toleranceHint": "Differences within the schedule tolerance do not generate balance. Holidays and excused days have no expected hours. Workdays with no punches, no holiday and no recorded absence count as absences. Incomplete days are not counted.",
     "loading": "Loading timesheet...",
     "loadError": "Could not load the timesheet.",
     "retry": "Try again",
@@ -154,7 +156,8 @@
     "adjustedPunch": "Adjusted punch",
     "adjustedLegend": "Marker indicates a punch created or changed by an approved adjustment.",
     "absenceDays": "{{count}} recorded absence day(s)",
-    "registerAbsence": "Record absence"
+    "registerAbsence": "Record absence",
+    "holidayDays": "{{count}} holiday(s) this month"
   },
   "hourBank": {
     "title": "Hour bank",
@@ -355,6 +358,52 @@
       "save": "Save absence",
       "saving": "Saving...",
       "saved": "Absence recorded."
+    }
+  },
+  "holidays": {
+    "title": "Holidays",
+    "subtitle": "Days with no expected working hours",
+    "year": "Year",
+    "previousYear": "Previous year",
+    "nextYear": "Next year",
+    "new": "New holiday",
+    "import": "Import national holidays",
+    "importConfirm": {
+      "title": "Import national holidays",
+      "message": "The national holidays of {{year}} will be added. Dates that already have a holiday will be kept. Do you want to continue?"
+    },
+    "imported": "{{created}} holiday(s) created and {{skipped}} skipped.",
+    "columns": {
+      "date": "Date",
+      "weekday": "Day",
+      "name": "Name",
+      "kind": "Type",
+      "actions": "Actions"
+    },
+    "kind": {
+      "National": "National",
+      "Regional": "Regional",
+      "Company": "Company"
+    },
+    "weekend": "Weekend",
+    "remove": "Remove",
+    "removeConfirm": {
+      "title": "Remove holiday",
+      "message": "The day will be calculated as a normal day again, including in past months. Do you want to continue?"
+    },
+    "removed": "Holiday removed.",
+    "empty": "No holidays registered for {{year}}.",
+    "loading": "Loading holidays...",
+    "loadError": "Could not load the holidays.",
+    "form": {
+      "title": "New holiday",
+      "date": "Date",
+      "name": "Name",
+      "kind": "Type",
+      "exists": "There is already a holiday on this date.",
+      "save": "Save holiday",
+      "saving": "Saving...",
+      "saved": "Holiday saved."
     }
   },
   "employees": {

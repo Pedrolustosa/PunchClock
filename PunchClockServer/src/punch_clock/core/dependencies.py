@@ -71,6 +71,22 @@ from punch_clock.modules.auth.infrastructure.jwt_token_service import JwtTokenSe
 from punch_clock.modules.auth.infrastructure.refresh_token_repository import (
     SqlAlchemyRefreshTokenRepository,
 )
+from punch_clock.modules.holidays.application.handlers.create_holiday_handler import (
+    CreateHolidayHandler,
+)
+from punch_clock.modules.holidays.application.handlers.delete_holiday_handler import (
+    DeleteHolidayHandler,
+)
+from punch_clock.modules.holidays.application.handlers.import_national_holidays_handler import (
+    ImportNationalHolidaysHandler,
+)
+from punch_clock.modules.holidays.application.handlers.list_holidays_handler import (
+    ListHolidaysHandler,
+)
+from punch_clock.modules.holidays.application.ports.holiday_repository import HolidayRepository
+from punch_clock.modules.holidays.infrastructure.holiday_repository import (
+    SqlAlchemyHolidayRepository,
+)
 from punch_clock.modules.hour_bank.application.handlers.create_hour_bank_entry_handler import (
     CreateHourBankEntryHandler,
 )
@@ -341,6 +357,13 @@ def get_absence_repository(session: SessionDep) -> AbsenceRepository:
 AbsenceRepositoryDep = Annotated[AbsenceRepository, Depends(get_absence_repository)]
 
 
+def get_holiday_repository(session: SessionDep) -> HolidayRepository:
+    return SqlAlchemyHolidayRepository(session)
+
+
+HolidayRepositoryDep = Annotated[HolidayRepository, Depends(get_holiday_repository)]
+
+
 def get_timesheet_service(
     users: UserRepositoryDep,
     schedules: ScheduleRepositoryDep,
@@ -348,8 +371,9 @@ def get_timesheet_service(
     clock: ClockDep,
     time_zone: WorkTimeZoneDep,
     absences: AbsenceRepositoryDep,
+    holidays: HolidayRepositoryDep,
 ) -> TimesheetService:
-    return TimesheetService(users, schedules, punches, clock, time_zone, absences)
+    return TimesheetService(users, schedules, punches, clock, time_zone, absences, holidays)
 
 
 TimesheetServiceDep = Annotated[TimesheetService, Depends(get_timesheet_service)]
@@ -619,3 +643,42 @@ CreateAbsenceHandlerDep = Annotated[CreateAbsenceHandler, Depends(get_create_abs
 DeleteAbsenceHandlerDep = Annotated[DeleteAbsenceHandler, Depends(get_delete_absence_handler)]
 ListAbsencesHandlerDep = Annotated[ListAbsencesHandler, Depends(get_list_absences_handler)]
 ListMyAbsencesHandlerDep = Annotated[ListMyAbsencesHandler, Depends(get_list_my_absences_handler)]
+
+
+def get_create_holiday_handler(
+    holidays: HolidayRepositoryDep,
+    clock: ClockDep,
+    unit_of_work: UnitOfWorkDep,
+) -> CreateHolidayHandler:
+    return CreateHolidayHandler(holidays, clock, unit_of_work)
+
+
+def get_delete_holiday_handler(
+    holidays: HolidayRepositoryDep,
+    unit_of_work: UnitOfWorkDep,
+) -> DeleteHolidayHandler:
+    return DeleteHolidayHandler(holidays, unit_of_work)
+
+
+def get_import_national_holidays_handler(
+    holidays: HolidayRepositoryDep,
+    clock: ClockDep,
+    unit_of_work: UnitOfWorkDep,
+) -> ImportNationalHolidaysHandler:
+    return ImportNationalHolidaysHandler(holidays, clock, unit_of_work)
+
+
+def get_list_holidays_handler(
+    holidays: HolidayRepositoryDep,
+    clock: ClockDep,
+    time_zone: WorkTimeZoneDep,
+) -> ListHolidaysHandler:
+    return ListHolidaysHandler(holidays, clock, time_zone)
+
+
+CreateHolidayHandlerDep = Annotated[CreateHolidayHandler, Depends(get_create_holiday_handler)]
+DeleteHolidayHandlerDep = Annotated[DeleteHolidayHandler, Depends(get_delete_holiday_handler)]
+ImportNationalHolidaysHandlerDep = Annotated[
+    ImportNationalHolidaysHandler, Depends(get_import_national_holidays_handler)
+]
+ListHolidaysHandlerDep = Annotated[ListHolidaysHandler, Depends(get_list_holidays_handler)]

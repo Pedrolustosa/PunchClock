@@ -16,3 +16,4 @@ class Timesheet:
     balance: BalanceTotals
     absence_days: int = 0
     unjustified_absence_days: int = 0
+    holiday_days: int = 0

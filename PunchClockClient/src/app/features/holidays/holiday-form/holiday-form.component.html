@@ -1,0 +1,42 @@
+<form [formGroup]="form" (ngSubmit)="submit()" novalidate class="holiday-form card space-y-5">
+  <h2 class="text-lg font-semibold text-slate-900">{{ 'holidays.form.title' | translate }}</h2>
+
+  @if (saveError(); as message) {
+    <div class="alert alert-error save-error" role="alert">{{ message }}</div>
+  }
+
+  <div class="grid gap-5 sm:grid-cols-[12rem_1fr_12rem]">
+    <div>
+      <label class="field-label" for="holidayDate">{{ 'holidays.form.date' | translate }}</label>
+      <input id="holidayDate" type="date" class="field-input" formControlName="date" [min]="minDate" [max]="maxDate" />
+      @if (errorOf('date'); as error) {
+        <p class="field-error">{{ error.key | translate: error.params }}</p>
+      }
+    </div>
+    <div>
+      <div class="flex items-baseline justify-between gap-3">
+        <label class="field-label" for="holidayName">{{ 'holidays.form.name' | translate }}</label>
+        <span class="name-counter text-xs tabular-nums" [class.text-red-600]="nameCount() > maxNameLength" [class.text-slate-500]="nameCount() <= maxNameLength" aria-live="polite">{{ nameCount() }}/{{ maxNameLength }}</span>
+      </div>
+      <input id="holidayName" type="text" class="field-input" autocomplete="off" formControlName="name" />
+      @if (errorOf('name'); as error) {
+        <p class="field-error">{{ error.key | translate: error.params }}</p>
+      }
+    </div>
+    <div>
+      <label class="field-label" for="holidayKind">{{ 'holidays.form.kind' | translate }}</label>
+      <select id="holidayKind" class="field-input" formControlName="kind">
+        @for (kind of kinds; track kind) {
+          <option [value]="kind">{{ 'holidays.kind.' + kind | translate }}</option>
+        }
+      </select>
+    </div>
+  </div>
+
+  <div class="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+    <button type="button" class="btn-secondary" (click)="cancelled.emit()">{{ 'common.cancel' | translate }}</button>
+    <button type="submit" class="save-holiday btn-primary sm:w-auto" [disabled]="saving()">
+      {{ (saving() ? 'holidays.form.saving' : 'holidays.form.save') | translate }}
+    </button>
+  </div>
+</form>

@@ -8,10 +8,17 @@ from punch_clock.modules.timesheets.domain.absence_mark import AbsenceMark
 from punch_clock.modules.timesheets.domain.balance_totals import BalanceTotals
 from punch_clock.modules.timesheets.domain.calculate_day import calculate_day
 from punch_clock.modules.timesheets.domain.day_coverage import DayCoverage
+from punch_clock.modules.timesheets.domain.holiday_mark import HolidayMark
 from punch_clock.modules.timesheets.domain.month_period import MonthPeriod
 from punch_clock.modules.timesheets.domain.timesheet import Timesheet
 from punch_clock.modules.timesheets.domain.timesheet_day import TimesheetDay
 from punch_clock.modules.timesheets.domain.workday_rules import WorkdayRules
+
+
+def day_coverage(absence: AbsenceMark | None, holiday: HolidayMark | None) -> DayCoverage:
+    if holiday is not None:
+        return DayCoverage.EXCUSED
+    return absence.coverage if absence else DayCoverage.NONE
 
 
 def build_day(
@@ -23,6 +30,7 @@ def build_day(
     time_zone: str,
     absence: AbsenceMark | None = None,
     first_punch_date: date | None = None,
+    holiday: HolidayMark | None = None,
 ) -> TimesheetDay:
     ordered = tuple(sorted(punches, key=attrgetter("punched_at")))
     reference = now if day == today or not ordered else ordered[-1].punched_at
@@ -49,10 +57,11 @@ def build_day(
             has_punches=bool(ordered),
             day=day,
             today=today,
-            coverage=absence.coverage if absence else DayCoverage.NONE,
+            coverage=day_coverage(absence, holiday),
             first_punch_date=first_punch_date,
         ),
         absence=absence,
+        holiday=holiday,
     )
 
 
@@ -79,8 +88,10 @@ def build_timesheet(
     time_zone: str,
     absences_by_date: Mapping[date, AbsenceMark] | None = None,
     first_punch_date: date | None = None,
+    holidays_by_date: Mapping[date, HolidayMark] | None = None,
 ) -> Timesheet:
     absences = absences_by_date or {}
+    holidays = holidays_by_date or {}
     days = tuple(
         build_day(
             day,
@@ -91,6 +102,7 @@ def build_timesheet(
             time_zone,
             absences.get(day),
             first_punch_date,
+            holidays.get(day),
         )
         for day in period.days()
     )
@@ -103,4 +115,5 @@ def build_timesheet(
         balance=summarize_balance(days),
         absence_days=sum(1 for day in days if day.absence is not None),
         unjustified_absence_days=sum(1 for day in days if day.calculation.is_unjustified_absence),
+        holiday_days=sum(1 for day in days if day.holiday is not None and day.is_work_day),
     )
