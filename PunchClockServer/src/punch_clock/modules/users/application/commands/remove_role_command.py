@@ -8,3 +8,4 @@ from punch_clock.modules.users.domain.user_role import UserRole
 class RemoveRoleCommand:
     user_id: UUID
     role: UserRole
+    actor_id: UUID | None = None

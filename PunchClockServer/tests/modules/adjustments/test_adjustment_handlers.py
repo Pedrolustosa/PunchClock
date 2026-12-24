@@ -40,6 +40,7 @@ from punch_clock.modules.adjustments.domain.exceptions import (
 from punch_clock.modules.punches.domain.punch import Punch
 from punch_clock.modules.punches.domain.punch_type import PunchType
 from tests.fakes import (
+    FakeAuditLogger,
     FakeMonthLock,
     FakeUnitOfWork,
     FixedClock,
@@ -63,6 +64,7 @@ class Scenario:
         self.unit_of_work = FakeUnitOfWork()
         self.clock = FixedClock(NOW)
         self.month_lock = FakeMonthLock()
+        self.audit = FakeAuditLogger()
 
     def create_handler(self) -> CreateAdjustmentHandler:
         return CreateAdjustmentHandler(
@@ -73,11 +75,12 @@ class Scenario:
             WINDOW_DAYS,
             self.unit_of_work,
             self.month_lock,
+            self.audit,
         )
 
     def cancel_handler(self) -> CancelAdjustmentHandler:
         return CancelAdjustmentHandler(
-            self.adjustments, self.punches, self.clock, self.unit_of_work
+            self.adjustments, self.punches, self.clock, self.unit_of_work, self.audit
         )
 
     def list_handler(self) -> ListMyAdjustmentsHandler:

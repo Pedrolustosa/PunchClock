@@ -22,6 +22,7 @@ from punch_clock.modules.adjustments.domain.exceptions import (
 from punch_clock.modules.adjustments.domain.punch_snapshot import PunchSnapshot
 from punch_clock.modules.punches.application.day_validation import Punch
 from punch_clock.modules.punches.application.ports.punch_repository import PunchRepository
+from punch_clock.shared.audit import AuditAction, AuditEvent, AuditLogger
 from punch_clock.shared.clock import Clock
 from punch_clock.shared.month_lock import MonthLock
 from punch_clock.shared.unit_of_work import UnitOfWork
@@ -37,6 +38,7 @@ class CreateAdjustmentHandler:
         window_days: int,
         unit_of_work: UnitOfWork,
         month_lock: MonthLock,
+        audit: AuditLogger,
     ) -> None:
         self._adjustments = adjustments
         self._punches = punches
@@ -45,6 +47,7 @@ class CreateAdjustmentHandler:
         self._window_days = window_days
         self._unit_of_work = unit_of_work
         self._month_lock = month_lock
+        self._audit = audit
 
     async def handle(self, command: CreateAdjustmentCommand) -> AdjustmentDto:
         now = self._clock.now().astimezone(UTC)
@@ -90,6 +93,21 @@ class CreateAdjustmentHandler:
         )
 
         await self._adjustments.add(request)
+        await self._audit.record(
+            AuditEvent.of(
+                AuditAction.ADJUSTMENT_CREATED,
+                request.id,
+                command.user_id,
+                command.user_id,
+                {
+                    "kind": request.kind,
+                    "workDate": request.work_date,
+                    "punchType": request.punch_type,
+                    "requestedAt": request.requested_at,
+                    "reason": request.reason,
+                },
+            )
+        )
         await self._unit_of_work.commit()
         return to_adjustment_dto(request, target.punched_at if target else None)
 

@@ -24,6 +24,7 @@ from punch_clock.modules.timesheets.application.month_period import MonthPeriod
 from punch_clock.modules.users.domain.exceptions import UserNotFoundError
 from punch_clock.modules.users.domain.user_role import UserRole
 from tests.fakes import (
+    FakeAuditLogger,
     FakeMonthLock,
     FakeMonthTotalsProvider,
     FakeUnitOfWork,
@@ -63,6 +64,7 @@ def create_handler(
         time_zone=RECIFE,
         unit_of_work=unit_of_work,
         month_lock=FakeMonthLock(),
+        audit=FakeAuditLogger(),
     )
 
 

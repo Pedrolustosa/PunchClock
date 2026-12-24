@@ -17,7 +17,13 @@ from punch_clock.modules.users.domain.exceptions import (
 )
 from punch_clock.modules.users.domain.user import User
 from punch_clock.modules.users.domain.user_role import UserRole
-from tests.fakes import FakeUnitOfWork, InMemoryRoleRepository, InMemoryUserRepository, make_user
+from tests.fakes import (
+    FakeAuditLogger,
+    FakeUnitOfWork,
+    InMemoryRoleRepository,
+    InMemoryUserRepository,
+    make_user,
+)
 
 ADMIN = make_user(email="admin@punchclock.dev", roles=(UserRole.ADMIN,), full_name="Admin")
 
@@ -25,7 +31,11 @@ ADMIN = make_user(email="admin@punchclock.dev", roles=(UserRole.ADMIN,), full_na
 def build(*existing: User) -> tuple[UpdateEmployeeHandler, InMemoryUserRepository, FakeUnitOfWork]:
     users = InMemoryUserRepository([ADMIN, *existing])
     unit_of_work = FakeUnitOfWork()
-    return UpdateEmployeeHandler(users, InMemoryRoleRepository(), unit_of_work), users, unit_of_work
+    return (
+        UpdateEmployeeHandler(users, InMemoryRoleRepository(), unit_of_work, FakeAuditLogger()),
+        users,
+        unit_of_work,
+    )
 
 
 def command(target: User, actor: User = ADMIN, **overrides: object) -> UpdateEmployeeCommand:
@@ -131,7 +141,9 @@ async def test_cannot_remove_admin_role_from_last_active_admin() -> None:
     actor = make_user(email="actor@punchclock.dev", roles=(UserRole.ADMIN,), is_active=False)
     users = InMemoryUserRepository([ADMIN, actor])
     unit_of_work = FakeUnitOfWork()
-    handler = UpdateEmployeeHandler(users, InMemoryRoleRepository(), unit_of_work)
+    handler = UpdateEmployeeHandler(
+        users, InMemoryRoleRepository(), unit_of_work, FakeAuditLogger()
+    )
 
     with pytest.raises(LastActiveAdminError):
         await handler.handle(command(ADMIN, actor=actor, roles=(UserRole.USER,)))

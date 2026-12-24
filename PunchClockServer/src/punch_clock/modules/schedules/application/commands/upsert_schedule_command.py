@@ -13,3 +13,4 @@ class UpsertScheduleCommand:
     lunch_minutes: int
     tolerance_minutes: int
     work_days: tuple[Weekday, ...]
+    actor_id: UUID | None = None

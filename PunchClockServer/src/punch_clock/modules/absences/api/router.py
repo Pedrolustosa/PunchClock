@@ -93,6 +93,8 @@ async def create_absence(
 
 
 @router.delete("/{absence_id}", status_code=status.HTTP_204_NO_CONTENT, dependencies=admin_only)
-async def delete_absence(absence_id: UUID, handler: DeleteAbsenceHandlerDep) -> Response:
-    await handler.handle(DeleteAbsenceCommand(absence_id=absence_id))
+async def delete_absence(
+    absence_id: UUID, current_user: CurrentUserDep, handler: DeleteAbsenceHandlerDep
+) -> Response:
+    await handler.handle(DeleteAbsenceCommand(absence_id=absence_id, actor_id=current_user.user_id))
     return Response(status_code=status.HTTP_204_NO_CONTENT)

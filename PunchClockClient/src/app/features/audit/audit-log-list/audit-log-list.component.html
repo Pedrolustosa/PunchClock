@@ -1,0 +1,169 @@
+<div class="mx-auto max-w-6xl">
+  <div class="mb-6">
+    <h1 class="text-2xl font-semibold text-slate-900">{{ 'audit.title' | translate }}</h1>
+    <p class="mt-1 text-sm text-slate-500">{{ 'audit.subtitle' | translate }}</p>
+  </div>
+
+  <div class="mb-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
+    <div>
+      <label class="field-label" for="auditFrom">{{ 'audit.filter.from' | translate }}</label>
+      <input id="auditFrom" type="date" class="field-input sm:w-44" [value]="params().dateFrom ?? ''" (change)="onFromChange($event)" />
+    </div>
+    <div>
+      <label class="field-label" for="auditTo">{{ 'audit.filter.to' | translate }}</label>
+      <input id="auditTo" type="date" class="field-input sm:w-44" [value]="params().dateTo ?? ''" [min]="params().dateFrom ?? ''" (change)="onToChange($event)" />
+    </div>
+    <div>
+      <label class="field-label" for="auditEntity">{{ 'audit.filter.entity' | translate }}</label>
+      <select id="auditEntity" class="field-input sm:w-56" (change)="onEntityChange($event)">
+        <option value="" [selected]="!params().entityType">{{ 'audit.filter.allEntities' | translate }}</option>
+        @for (entity of entities(); track entity) {
+          <option [value]="entity" [selected]="params().entityType === entity">{{ entityLabel(entity) }}</option>
+        }
+      </select>
+    </div>
+    <div>
+      <label class="field-label" for="auditAction">{{ 'audit.filter.action' | translate }}</label>
+      <select id="auditAction" class="field-input sm:w-60" (change)="onActionChange($event)">
+        <option value="" [selected]="!params().action">{{ 'audit.filter.allActions' | translate }}</option>
+        @for (item of visibleActions(); track item.action) {
+          <option [value]="item.action" [selected]="params().action === item.action">{{ actionLabel(item.action) }}</option>
+        }
+      </select>
+    </div>
+    <div class="min-w-0 flex-1 sm:max-w-sm">
+      <label class="field-label" for="auditSearch">{{ 'audit.filter.search' | translate }}</label>
+      <input id="auditSearch" type="search" class="field-input" autocomplete="off" maxlength="100" [formControl]="searchControl" [placeholder]="'audit.filter.search' | translate" />
+    </div>
+    <button type="button" class="clear-filters btn-secondary sm:w-auto" [disabled]="!hasFilters()" (click)="clearFilters()">
+      {{ 'audit.filter.clear' | translate }}
+    </button>
+  </div>
+
+  @if (loading() && !result()) {
+    <div class="card text-sm text-slate-500" role="status">{{ 'audit.loading' | translate }}</div>
+  } @else if (loadError(); as message) {
+    <div class="card space-y-4">
+      <div class="alert alert-error" role="alert">
+        <p class="font-medium">{{ 'audit.loadError' | translate }}</p>
+        <p class="mt-1">{{ message }}</p>
+      </div>
+      <button type="button" class="retry btn-secondary" (click)="load()">{{ 'employees.retry' | translate }}</button>
+    </div>
+  } @else if (result(); as page) {
+    @if (page.items.length === 0) {
+      <div class="card empty-state text-sm text-slate-500" [class.opacity-60]="loading()">{{ 'audit.empty' | translate }}</div>
+    } @else {
+      <div class="transition-opacity" [class.opacity-60]="loading()" [attr.aria-busy]="loading()">
+        <div class="hidden overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm lg:block">
+          <table class="audit-table w-full text-left text-sm">
+            <thead class="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
+              <tr>
+                <th scope="col" class="px-4 py-3">{{ 'audit.columns.when' | translate }}</th>
+                <th scope="col" class="px-4 py-3">{{ 'audit.columns.action' | translate }}</th>
+                <th scope="col" class="px-4 py-3">{{ 'audit.columns.actor' | translate }}</th>
+                <th scope="col" class="px-4 py-3">{{ 'audit.columns.subject' | translate }}</th>
+                <th scope="col" class="px-4 py-3"><span class="sr-only">{{ 'audit.details.show' | translate }}</span></th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-200">
+              @for (log of page.items; track log.id) {
+                <tr class="audit-row align-top" [attr.data-id]="log.id" [attr.data-action]="log.action">
+                  <td class="when whitespace-nowrap px-4 py-3 tabular-nums text-slate-700">{{ occurredAt(log) }}</td>
+                  <td class="action px-4 py-3 font-medium text-slate-900">{{ actionLabel(log.action) }}</td>
+                  <td class="actor px-4 py-3">
+                    <p class="actor-name font-medium text-slate-900">{{ actorName(log) }}</p>
+                    @if (log.actorEmail) {
+                      <p class="text-xs text-slate-500">{{ log.actorEmail }}</p>
+                    }
+                  </td>
+                  <td class="subject px-4 py-3 text-slate-700">{{ log.subjectName ?? '—' }}</td>
+                  <td class="px-4 py-3 text-right">
+                    <button type="button" class="toggle-details btn-secondary whitespace-nowrap px-3 py-1.5" [attr.aria-expanded]="isExpanded(log)" (click)="toggle(log)">
+                      {{ (isExpanded(log) ? 'audit.details.hide' : 'audit.details.show') | translate }}
+                    </button>
+                  </td>
+                </tr>
+                @if (isExpanded(log)) {
+                  <tr class="details-row bg-slate-50">
+                    <td colspan="5" class="px-4 py-3">
+                      <ng-container [ngTemplateOutlet]="detailsBlock" [ngTemplateOutletContext]="{ $implicit: log }" />
+                    </td>
+                  </tr>
+                }
+              }
+            </tbody>
+          </table>
+        </div>
+
+        <ul class="space-y-3 lg:hidden">
+          @for (log of page.items; track log.id) {
+            <li class="audit-card card space-y-2 p-4 sm:p-5" [attr.data-id]="log.id">
+              <div class="flex items-start justify-between gap-3">
+                <p class="font-medium text-slate-900">{{ actionLabel(log.action) }}</p>
+                <p class="whitespace-nowrap text-xs tabular-nums text-slate-500">{{ occurredAt(log) }}</p>
+              </div>
+              <p class="text-sm text-slate-700">
+                <span class="text-slate-500">{{ 'audit.columns.actor' | translate }}:</span> {{ actorName(log) }}
+                @if (log.actorEmail) {
+                  <span class="text-xs text-slate-500">({{ log.actorEmail }})</span>
+                }
+              </p>
+              <p class="text-sm text-slate-700">
+                <span class="text-slate-500">{{ 'audit.columns.subject' | translate }}:</span> {{ log.subjectName ?? '—' }}
+              </p>
+              <button type="button" class="toggle-details btn-secondary px-3 py-1.5" [attr.aria-expanded]="isExpanded(log)" (click)="toggle(log)">
+                {{ (isExpanded(log) ? 'audit.details.hide' : 'audit.details.show') | translate }}
+              </button>
+              @if (isExpanded(log)) {
+                <div class="rounded-lg bg-slate-50 p-3">
+                  <ng-container [ngTemplateOutlet]="detailsBlock" [ngTemplateOutletContext]="{ $implicit: log }" />
+                </div>
+              }
+            </li>
+          }
+        </ul>
+      </div>
+    }
+
+    <div class="mt-4 flex flex-col items-center gap-3 sm:flex-row sm:justify-between">
+      <p class="total-count text-sm text-slate-500">{{ 'audit.pagination.total' | translate: { count: page.totalItems } }}</p>
+      <nav class="flex items-center gap-3" [attr.aria-label]="'employees.pagination.page' | translate: { page: params().page, total: totalPages() }">
+        <button type="button" class="btn-secondary page-previous" [disabled]="loading() || params().page <= 1" (click)="goToPage(params().page - 1)">
+          {{ 'employees.pagination.previous' | translate }}
+        </button>
+        <span class="page-label text-sm font-medium text-slate-700" aria-live="polite">
+          {{ 'employees.pagination.page' | translate: { page: params().page, total: totalPages() } }}
+        </span>
+        <button type="button" class="btn-secondary page-next" [disabled]="loading() || params().page >= totalPages()" (click)="goToPage(params().page + 1)">
+          {{ 'employees.pagination.next' | translate }}
+        </button>
+      </nav>
+    </div>
+  }
+</div>
+
+<ng-template #detailsBlock let-log>
+  @let rows = detailRows(log);
+  @if (rows.length === 0) {
+    <p class="details-empty text-sm text-slate-500">{{ 'audit.details.none' | translate }}</p>
+  } @else {
+    <dl class="audit-details space-y-2 text-sm">
+      @for (row of rows; track row.key) {
+        <div class="detail-item" [attr.data-key]="row.key">
+          <dt class="font-medium text-slate-600">{{ row.label }}</dt>
+          @if (row.value !== null) {
+            <dd class="break-words text-slate-900">{{ row.value }}</dd>
+          }
+          @if (row.lines.length > 0) {
+            <dd class="detail-block mt-1 space-y-0.5 border-l-2 border-slate-200 pl-3 text-slate-900">
+              @for (line of row.lines; track $index) {
+                <p class="break-words">{{ line }}</p>
+              }
+            </dd>
+          }
+        </div>
+      }
+    </dl>
+  }
+</ng-template>

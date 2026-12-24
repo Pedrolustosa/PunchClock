@@ -48,6 +48,7 @@ from punch_clock.modules.hour_bank.application.handlers.create_hour_bank_entry_h
 from punch_clock.modules.hour_bank.domain.entry_kind import EntryKind
 from punch_clock.shared.month_lock import MonthClosedError
 from tests.fakes import (
+    FakeAuditLogger,
     FakeMonthLock,
     FakeUnitOfWork,
     FixedClock,
@@ -212,7 +213,9 @@ def holiday_command(day: date) -> CreateHolidayCommand:
 async def test_create_holiday_in_closed_month_is_rejected() -> None:
     holidays = InMemoryHolidayRepository()
     unit_of_work = FakeUnitOfWork()
-    handler = CreateHolidayHandler(holidays, FixedClock(NOW), unit_of_work, closed_lock())
+    handler = CreateHolidayHandler(
+        holidays, FixedClock(NOW), unit_of_work, closed_lock(), FakeAuditLogger()
+    )
 
     with pytest.raises(MonthClosedError):
         await handler.handle(holiday_command(date(2026, 11, 13)))
@@ -229,7 +232,7 @@ async def test_delete_holiday_in_closed_month_is_rejected() -> None:
     december = make_holiday(date(2026, 12, 25))
     holidays = InMemoryHolidayRepository([november, december])
     unit_of_work = FakeUnitOfWork()
-    handler = DeleteHolidayHandler(holidays, unit_of_work, closed_lock())
+    handler = DeleteHolidayHandler(holidays, unit_of_work, closed_lock(), FakeAuditLogger())
 
     with pytest.raises(MonthClosedError):
         await handler.handle(DeleteHolidayCommand(holiday_id=november.id))
@@ -244,7 +247,7 @@ async def test_delete_holiday_in_closed_month_is_rejected() -> None:
 async def test_import_skips_dates_in_closed_month() -> None:
     holidays = InMemoryHolidayRepository()
     handler = ImportNationalHolidaysHandler(
-        holidays, FixedClock(NOW), FakeUnitOfWork(), closed_lock()
+        holidays, FixedClock(NOW), FakeUnitOfWork(), closed_lock(), FakeAuditLogger()
     )
 
     result = await handler.handle(ImportNationalHolidaysCommand(year=2026, actor_id=ADMIN_ID))
@@ -277,6 +280,7 @@ async def test_hour_bank_entry_in_closed_month_is_rejected() -> None:
         RECIFE,
         unit_of_work,
         closed_lock(),
+        FakeAuditLogger(),
     )
 
     with pytest.raises(MonthClosedError):

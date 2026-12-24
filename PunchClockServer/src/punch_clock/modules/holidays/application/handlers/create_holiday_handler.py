@@ -11,6 +11,7 @@ from punch_clock.modules.holidays.application.ports.holiday_repository import (
 )
 from punch_clock.modules.holidays.domain.exceptions import HolidayAlreadyExistsError
 from punch_clock.modules.holidays.domain.holiday import Holiday
+from punch_clock.shared.audit import AuditAction, AuditEvent, AuditLogger
 from punch_clock.shared.clock import Clock
 from punch_clock.shared.month_lock import MonthLock
 from punch_clock.shared.unit_of_work import UnitOfWork
@@ -23,11 +24,13 @@ class CreateHolidayHandler:
         clock: Clock,
         unit_of_work: UnitOfWork,
         month_lock: MonthLock,
+        audit: AuditLogger,
     ) -> None:
         self._holidays = holidays
         self._clock = clock
         self._unit_of_work = unit_of_work
         self._month_lock = month_lock
+        self._audit = audit
 
     async def handle(self, command: CreateHolidayCommand) -> HolidayDto:
         holiday = Holiday(
@@ -43,5 +46,14 @@ class CreateHolidayHandler:
             raise HolidayAlreadyExistsError()
 
         await self._holidays.add(holiday)
+        await self._audit.record(
+            AuditEvent.of(
+                AuditAction.HOLIDAY_CREATED,
+                holiday.id,
+                command.actor_id,
+                None,
+                {"date": holiday.date, "name": holiday.name, "kind": holiday.kind},
+            )
+        )
         await self._unit_of_work.commit()
         return to_holiday_dto(holiday)

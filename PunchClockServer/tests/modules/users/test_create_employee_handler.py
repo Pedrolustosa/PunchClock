@@ -16,6 +16,7 @@ from punch_clock.modules.users.domain.exceptions import (
 from punch_clock.modules.users.domain.user import User
 from punch_clock.modules.users.domain.user_role import UserRole
 from tests.fakes import (
+    FakeAuditLogger,
     FakePasswordHasher,
     FakeUnitOfWork,
     FixedClock,
@@ -39,6 +40,7 @@ def build(
         FakePasswordHasher(),
         FixedClock(NOW),
         unit_of_work,
+        FakeAuditLogger(),
     )
     return handler, users, unit_of_work
 

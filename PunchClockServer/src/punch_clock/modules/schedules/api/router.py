@@ -61,6 +61,7 @@ async def get_employee_schedule(
 async def upsert_schedule(
     user_id: UUID,
     request: UpsertScheduleRequest,
+    current_user: CurrentUserDep,
     handler: UpsertScheduleHandlerDep,
 ) -> ScheduleDto:
     return await handler.handle(
@@ -71,5 +72,6 @@ async def upsert_schedule(
             lunch_minutes=request.lunch_minutes,
             tolerance_minutes=request.tolerance_minutes,
             work_days=tuple(request.work_days),
+            actor_id=current_user.user_id,
         )
     )

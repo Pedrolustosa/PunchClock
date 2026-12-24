@@ -1,4 +1,6 @@
+from collections.abc import Sequence
 from datetime import UTC
+from typing import Any
 
 from punch_clock.modules.adjustments.application.commands.approve_adjustment_command import (
     ApproveAdjustmentCommand,
@@ -22,12 +24,21 @@ from punch_clock.modules.adjustments.domain.exceptions import (
     InvalidAdjustmentError,
 )
 from punch_clock.modules.adjustments.domain.punch_snapshot import PunchSnapshot
+from punch_clock.modules.punches.application.day_validation import Punch
 from punch_clock.modules.punches.application.ports.punch_corrector import PunchCorrector
 from punch_clock.modules.punches.application.ports.punch_repository import PunchRepository
 from punch_clock.modules.users.application.ports.user_repository import UserRepository
+from punch_clock.shared.audit import AuditAction, AuditEvent, AuditLogger
 from punch_clock.shared.clock import Clock
 from punch_clock.shared.month_lock import MonthLock
 from punch_clock.shared.unit_of_work import UnitOfWork
+
+
+def punch_list(punches: Sequence[Punch | PunchSnapshot]) -> list[dict[str, Any]]:
+    return [
+        {"type": punch.type, "punchedAt": punch.punched_at}
+        for punch in sorted(punches, key=lambda item: item.punched_at)
+    ]
 
 
 class ApproveAdjustmentHandler:
@@ -40,6 +51,7 @@ class ApproveAdjustmentHandler:
         clock: Clock,
         unit_of_work: UnitOfWork,
         month_lock: MonthLock,
+        audit: AuditLogger,
     ) -> None:
         self._adjustments = adjustments
         self._punches = punches
@@ -48,6 +60,7 @@ class ApproveAdjustmentHandler:
         self._clock = clock
         self._unit_of_work = unit_of_work
         self._month_lock = month_lock
+        self._audit = audit
 
     async def handle(self, command: ApproveAdjustmentCommand) -> AdminAdjustmentDto:
         request = await self._adjustments.get_by_id(command.adjustment_id)
@@ -64,14 +77,31 @@ class ApproveAdjustmentHandler:
                 request.id, command.admin_id, now, AdjustmentStatus.APPROVED, approved.decision_note
             ):
                 raise AdjustmentNotPendingError("decided")
-            await self._apply(request)
+            day_before, day_after = await self._apply(request)
+            await self._audit.record(
+                AuditEvent.of(
+                    AuditAction.ADJUSTMENT_APPROVED,
+                    request.id,
+                    command.admin_id,
+                    request.user_id,
+                    {
+                        "kind": request.kind,
+                        "workDate": request.work_date,
+                        "note": approved.decision_note,
+                        "dayBefore": day_before,
+                        "dayAfter": day_after,
+                    },
+                )
+            )
             await self._unit_of_work.commit()
         except Exception:
             await self._unit_of_work.rollback()
             raise
         return (await to_admin_adjustment_dtos([approved], self._punches, self._users))[0]
 
-    async def _apply(self, request: AdjustmentRequest) -> None:
+    async def _apply(
+        self, request: AdjustmentRequest
+    ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
         day = await self._punches.list_by_user_and_date(request.user_id, request.work_date)
         try:
             after = check_adjustment(
@@ -85,10 +115,11 @@ class ApproveAdjustmentHandler:
             await self._corrector.add(
                 request.user_id, request.work_date, added.type, added.punched_at
             )
-            return
+            return punch_list(day), punch_list(after)
         target = next(punch for punch in day if punch.id == request.punch_id)
         if request.kind == AdjustmentKind.CHANGE:
             changed = next(punch for punch in after if punch.punch_id == target.id)
             await self._corrector.change_time(target.id, changed.punched_at)
         else:
             await self._corrector.remove(target.id)
+        return punch_list(day), punch_list(after)
