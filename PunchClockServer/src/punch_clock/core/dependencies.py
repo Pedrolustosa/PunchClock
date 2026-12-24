@@ -135,6 +135,7 @@ from punch_clock.modules.hour_bank.application.handlers.create_hour_bank_entry_h
 from punch_clock.modules.hour_bank.application.handlers.get_hour_bank_handler import (
     GetHourBankHandler,
 )
+from punch_clock.modules.hour_bank.application.hour_bank_calculator import HourBankCalculator
 from punch_clock.modules.hour_bank.application.ports.closed_balance_reader import (
     ClosedBalanceReader,
 )
@@ -154,6 +155,16 @@ from punch_clock.modules.punches.application.ports.punch_corrector import PunchC
 from punch_clock.modules.punches.application.ports.punch_repository import PunchRepository
 from punch_clock.modules.punches.infrastructure.punch_corrector import SqlAlchemyPunchCorrector
 from punch_clock.modules.punches.infrastructure.punch_repository import SqlAlchemyPunchRepository
+from punch_clock.modules.reports.application.handlers.balances_handler import BalancesHandler
+from punch_clock.modules.reports.application.handlers.monthly_summary_handler import (
+    MonthlySummaryHandler,
+)
+from punch_clock.modules.reports.application.handlers.occurrences_handler import (
+    OccurrencesHandler,
+)
+from punch_clock.modules.reports.application.handlers.report_filters_handler import (
+    ReportFiltersHandler,
+)
 from punch_clock.modules.roles.application.handlers.list_roles_handler import ListRolesHandler
 from punch_clock.modules.roles.application.ports.role_repository import RoleRepository
 from punch_clock.modules.roles.infrastructure.role_repository import SqlAlchemyRoleRepository
@@ -902,3 +913,55 @@ ListAuditLogsHandlerDep = Annotated[ListAuditLogsHandler, Depends(get_list_audit
 ListAuditActionsHandlerDep = Annotated[
     ListAuditActionsHandler, Depends(get_list_audit_actions_handler)
 ]
+
+
+def get_hour_bank_calculator(
+    entries: HourBankEntryRepositoryDep,
+    timesheets: TimesheetServiceDep,
+    clock: ClockDep,
+    time_zone: WorkTimeZoneDep,
+    closed_balances: ClosedBalanceReaderDep,
+) -> HourBankCalculator:
+    return HourBankCalculator(entries, timesheets, clock, time_zone, closed_balances)
+
+
+HourBankCalculatorDep = Annotated[HourBankCalculator, Depends(get_hour_bank_calculator)]
+
+
+def get_report_filters_handler(users: UserRepositoryDep) -> ReportFiltersHandler:
+    return ReportFiltersHandler(users)
+
+
+def get_monthly_summary_handler(
+    users: UserRepositoryDep,
+    punches: PunchRepositoryDep,
+    timesheets: TimesheetServiceDep,
+    closed_months: ClosedMonthReaderDep,
+    clock: ClockDep,
+    time_zone: WorkTimeZoneDep,
+) -> MonthlySummaryHandler:
+    return MonthlySummaryHandler(users, punches, timesheets, closed_months, clock, time_zone)
+
+
+def get_occurrences_handler(
+    users: UserRepositoryDep,
+    punches: PunchRepositoryDep,
+    timesheets: TimesheetServiceDep,
+    clock: ClockDep,
+    time_zone: WorkTimeZoneDep,
+) -> OccurrencesHandler:
+    return OccurrencesHandler(users, punches, timesheets, clock, time_zone)
+
+
+def get_balances_handler(
+    users: UserRepositoryDep,
+    punches: PunchRepositoryDep,
+    hour_bank: HourBankCalculatorDep,
+) -> BalancesHandler:
+    return BalancesHandler(users, punches, hour_bank)
+
+
+ReportFiltersHandlerDep = Annotated[ReportFiltersHandler, Depends(get_report_filters_handler)]
+MonthlySummaryHandlerDep = Annotated[MonthlySummaryHandler, Depends(get_monthly_summary_handler)]
+OccurrencesHandlerDep = Annotated[OccurrencesHandler, Depends(get_occurrences_handler)]
+BalancesHandlerDep = Annotated[BalancesHandler, Depends(get_balances_handler)]

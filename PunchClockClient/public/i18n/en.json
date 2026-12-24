@@ -18,6 +18,7 @@
     "absences": "Absences",
     "holidays": "Holidays",
     "closures": "Month close",
+    "reports": "Reports",
     "audit": "Audit",
     "employees": "Employees",
     "schedules": "Schedules",
@@ -465,6 +466,76 @@
     },
     "closed": "Month closed.",
     "reopened": "Month reopened."
+  },
+  "reports": {
+    "title": "Reports",
+    "subtitle": "Track attendance and balances for the whole team",
+    "tabs": {
+      "monthlySummary": "Monthly summary",
+      "occurrences": "Occurrences",
+      "hourBank": "Hour bank balances"
+    },
+    "filters": {
+      "department": "Department",
+      "allDepartments": "All departments",
+      "status": "Status",
+      "search": "Search by name, email or registration number",
+      "clear": "Clear filters"
+    },
+    "empty": "No results for the selected filters.",
+    "loading": "Loading report...",
+    "loadError": "Could not load the report.",
+    "retry": "Try again",
+    "monthly": {
+      "month": "Month",
+      "closed": "Month closed",
+      "partial": "Month in progress: partial values.",
+      "columns": {
+        "employee": "Employee",
+        "expected": "Expected",
+        "worked": "Worked",
+        "balance": "Balance",
+        "overtime": "Overtime",
+        "absences": "Absences",
+        "late": "Late",
+        "incomplete": "Incomplete"
+      },
+      "totals": "Total ({{count}} employee(s))"
+    },
+    "occurrences": {
+      "from": "From",
+      "to": "To",
+      "types": "Occurrence types",
+      "periodTooLong": "The period cannot exceed 93 days.",
+      "columns": {
+        "date": "Date",
+        "employee": "Employee",
+        "type": "Occurrence",
+        "value": "Value"
+      },
+      "type": {
+        "UnjustifiedAbsence": "Absence",
+        "Late": "Late arrival",
+        "EarlyLeave": "Early leave",
+        "IncompleteDay": "Incomplete day"
+      }
+    },
+    "hourBank": {
+      "columns": {
+        "employee": "Employee",
+        "balance": "Balance",
+        "calculated": "Calculated",
+        "adjustments": "Adjustments",
+        "since": "Since"
+      },
+      "positive": "Total positive balances",
+      "negative": "Total negative balances",
+      "net": "Net team balance"
+    },
+    "pagination": {
+      "total": "{{count}} result(s)"
+    },
+    "viewTimesheet": "View timesheet"
   },
   "audit": {
     "title": "Audit log",

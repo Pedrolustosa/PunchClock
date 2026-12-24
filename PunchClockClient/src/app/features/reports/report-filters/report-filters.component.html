@@ -1,0 +1,26 @@
+<div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
+  <div>
+    <label class="field-label" for="reportDepartment">{{ 'reports.filters.department' | translate }}</label>
+    <select id="reportDepartment" class="field-input sm:w-56" (change)="onDepartmentChange($event)">
+      <option value="" [selected]="!value().department">{{ 'reports.filters.allDepartments' | translate }}</option>
+      @for (name of options(); track name) {
+        <option [value]="name" [selected]="isSelected(name)">{{ name }}</option>
+      }
+    </select>
+  </div>
+  <div>
+    <label class="field-label" for="reportStatus">{{ 'reports.filters.status' | translate }}</label>
+    <select id="reportStatus" class="field-input sm:w-40" (change)="onStatusChange($event)">
+      @for (status of statuses; track status) {
+        <option [value]="status" [selected]="value().status === status">{{ 'employees.filter.' + status | translate }}</option>
+      }
+    </select>
+  </div>
+  <div class="min-w-0 flex-1 sm:max-w-sm">
+    <label class="field-label" for="reportSearch">{{ 'reports.filters.search' | translate }}</label>
+    <input id="reportSearch" type="search" class="field-input" autocomplete="off" maxlength="100" [formControl]="searchControl" [placeholder]="'reports.filters.search' | translate" />
+  </div>
+  <button type="button" class="clear-filters btn-secondary sm:w-auto" [disabled]="!hasFilters()" (click)="clear()">
+    {{ 'reports.filters.clear' | translate }}
+  </button>
+</div>

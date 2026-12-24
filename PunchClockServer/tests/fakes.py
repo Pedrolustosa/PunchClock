@@ -44,6 +44,7 @@ class InMemoryUserRepository:
     def __init__(self, users: list[User] | None = None) -> None:
         self.users: dict[UUID, User] = {user.id: user for user in users or []}
         self.id_queries: list[set[UUID]] = []
+        self.report_queries = 0
 
     async def get_by_id(self, user_id: UUID) -> User | None:
         return self.users.get(user_id)
@@ -96,6 +97,27 @@ class InMemoryUserRepository:
         matching.sort(key=lambda user: (user.full_name.casefold(), str(user.id)))
         start = (page - 1) * page_size
         return matching[start : start + page_size], len(matching)
+
+    async def list_for_report(
+        self,
+        status: EmployeeStatus,
+        department: str | None,
+        search: str | None,
+    ) -> list[User]:
+        self.report_queries += 1
+        wanted = (department or "").casefold()
+        matching, _ = await self.search(search, status, 1, max(len(self.users), 1))
+        return [
+            user for user in matching if not wanted or (user.department or "").casefold() == wanted
+        ]
+
+    async def list_departments(self) -> list[str]:
+        names = {
+            user.department
+            for user in self.users.values()
+            if user.department and user.department.strip()
+        }
+        return sorted(names, key=lambda name: (name.casefold(), name))
 
     async def count_active_admins(self) -> int:
         return sum(1 for user in self.users.values() if user.is_active and user.is_admin)
