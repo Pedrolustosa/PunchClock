@@ -113,6 +113,23 @@ from punch_clock.modules.closures.infrastructure.closure_repository import (
 from punch_clock.modules.closures.infrastructure.sqlalchemy_month_lock import (
     SqlAlchemyMonthLock,
 )
+from punch_clock.modules.exports.application.export_finisher import ExportFinisher
+from punch_clock.modules.exports.application.handlers.export_balances_handler import (
+    ExportBalancesHandler,
+)
+from punch_clock.modules.exports.application.handlers.export_monthly_summary_handler import (
+    ExportMonthlySummaryHandler,
+)
+from punch_clock.modules.exports.application.handlers.export_occurrences_handler import (
+    ExportOccurrencesHandler,
+)
+from punch_clock.modules.exports.application.handlers.export_timesheet_handler import (
+    ExportTimesheetHandler,
+)
+from punch_clock.modules.exports.application.ports.writer_selector import WriterSelector
+from punch_clock.modules.exports.infrastructure.writers.writer_selector import (
+    DocumentWriterSelector,
+)
 from punch_clock.modules.holidays.application.handlers.create_holiday_handler import (
     CreateHolidayHandler,
 )
@@ -965,3 +982,69 @@ ReportFiltersHandlerDep = Annotated[ReportFiltersHandler, Depends(get_report_fil
 MonthlySummaryHandlerDep = Annotated[MonthlySummaryHandler, Depends(get_monthly_summary_handler)]
 OccurrencesHandlerDep = Annotated[OccurrencesHandler, Depends(get_occurrences_handler)]
 BalancesHandlerDep = Annotated[BalancesHandler, Depends(get_balances_handler)]
+
+
+def get_writer_selector() -> WriterSelector:
+    return DocumentWriterSelector()
+
+
+WriterSelectorDep = Annotated[WriterSelector, Depends(get_writer_selector)]
+
+
+def get_export_finisher(
+    writers: WriterSelectorDep,
+    audit: AuditLoggerDep,
+    unit_of_work: UnitOfWorkDep,
+) -> ExportFinisher:
+    return ExportFinisher(writers, audit, unit_of_work)
+
+
+ExportFinisherDep = Annotated[ExportFinisher, Depends(get_export_finisher)]
+
+
+def get_export_timesheet_handler(
+    timesheets: TimesheetServiceDep,
+    users: UserRepositoryDep,
+    clock: ClockDep,
+    time_zone: WorkTimeZoneDep,
+    finisher: ExportFinisherDep,
+) -> ExportTimesheetHandler:
+    return ExportTimesheetHandler(timesheets, users, clock, time_zone, finisher)
+
+
+def get_export_monthly_summary_handler(
+    reports: MonthlySummaryHandlerDep,
+    closed_months: ClosedMonthReaderDep,
+    clock: ClockDep,
+    time_zone: WorkTimeZoneDep,
+    finisher: ExportFinisherDep,
+) -> ExportMonthlySummaryHandler:
+    return ExportMonthlySummaryHandler(reports, closed_months, clock, time_zone, finisher)
+
+
+def get_export_occurrences_handler(
+    occurrences: OccurrencesHandlerDep,
+    clock: ClockDep,
+    time_zone: WorkTimeZoneDep,
+    finisher: ExportFinisherDep,
+) -> ExportOccurrencesHandler:
+    return ExportOccurrencesHandler(occurrences, clock, time_zone, finisher)
+
+
+def get_export_balances_handler(
+    reports: BalancesHandlerDep,
+    clock: ClockDep,
+    time_zone: WorkTimeZoneDep,
+    finisher: ExportFinisherDep,
+) -> ExportBalancesHandler:
+    return ExportBalancesHandler(reports, clock, time_zone, finisher)
+
+
+ExportTimesheetHandlerDep = Annotated[ExportTimesheetHandler, Depends(get_export_timesheet_handler)]
+ExportMonthlySummaryHandlerDep = Annotated[
+    ExportMonthlySummaryHandler, Depends(get_export_monthly_summary_handler)
+]
+ExportOccurrencesHandlerDep = Annotated[
+    ExportOccurrencesHandler, Depends(get_export_occurrences_handler)
+]
+ExportBalancesHandlerDep = Annotated[ExportBalancesHandler, Depends(get_export_balances_handler)]

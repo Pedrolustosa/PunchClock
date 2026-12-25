@@ -52,6 +52,8 @@
         </svg>
         {{ 'timesheet.print' | translate }}
       </button>
+
+      <app-export-menu class="print:hidden" [endpoint]="exportEndpoint()" [params]="exportParams()" [disabled]="!timesheet() || loading()" />
     </div>
   </div>
 

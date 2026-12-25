@@ -25,6 +25,7 @@ class AuditAction(StrEnum):
     HOUR_BANK_ENTRY_CREATED = "HourBankEntry.Created"
     MONTH_CLOSURE_CLOSED = "MonthClosure.Closed"
     MONTH_CLOSURE_REOPENED = "MonthClosure.Reopened"
+    EXPORT_GENERATED = "Export.Generated"
 
     @property
     def entity_type(self) -> str:

@@ -24,6 +24,14 @@ export function filterQueryParams(filters: ReportFilterValue): Record<string, st
   };
 }
 
+export function exportFilterParams(filters: ReportFilterValue): Record<string, string | null> {
+  return {
+    status: filters.status,
+    department: filters.department,
+    search: filters.search.trim() || null,
+  };
+}
+
 export function parseChoice<T extends string>(value: string | null, options: readonly T[], fallback: T): T {
   return options.includes(value as T) ? (value as T) : fallback;
 }

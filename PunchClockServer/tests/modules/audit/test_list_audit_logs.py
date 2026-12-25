@@ -158,7 +158,10 @@ async def test_actions_lists_the_whole_enum() -> None:
     assert [(item.action, item.entity_type) for item in result.items] == [
         (action.value, action.value.split(".")[0]) for action in AuditAction
     ]
-    assert len(result.items) == 20
+    assert len(result.items) == 21
+    assert ("Export.Generated", "Export") in {
+        (item.action, item.entity_type) for item in result.items
+    }
 
 
 @pytest.mark.parametrize(

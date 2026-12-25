@@ -1,3 +1,7 @@
+<div class="mb-4 flex justify-end">
+  <app-export-menu endpoint="/api/exports/reports/hour-bank-balances" [params]="exportParams()" [disabled]="loading() || !!loadError()" />
+</div>
+
 <app-report-filters class="mb-4" [value]="filters()" (changed)="onFiltersChange($event)" />
 
 @if (loading() && !report()) {

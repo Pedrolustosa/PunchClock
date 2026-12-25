@@ -14,11 +14,13 @@ import { LanguageCode, LanguageService } from '../../../core/services/language.s
 import { formatSignedDuration } from '../../../core/utils/duration';
 import { resolveHttpErrorMessage } from '../../../core/utils/http-error';
 import { formatMinutes } from '../../../core/utils/minutes';
+import { ExportMenuComponent } from '../../../shared/export-menu/export-menu.component';
 import { ReportFiltersComponent } from '../report-filters/report-filters.component';
 import { ReportService } from '../report.service';
 import {
   MONTH_PATTERN,
   balanceClass,
+  exportFilterParams,
   filterQueryParams,
   localMonth,
   parseChoice,
@@ -42,7 +44,7 @@ interface Column {
 
 @Component({
   selector: 'app-monthly-summary-report',
-  imports: [ReportFiltersComponent, RouterLink, TranslatePipe],
+  imports: [ExportMenuComponent, ReportFiltersComponent, RouterLink, TranslatePipe],
   templateUrl: './monthly-summary-report.component.html',
   styleUrl: './monthly-summary-report.component.scss',
 })
@@ -80,6 +82,15 @@ export class MonthlySummaryReportComponent {
   protected readonly filters = computed<ReportFilterValue>(() => {
     const params = this.params();
     return { status: params.status, department: params.department, search: params.search };
+  });
+  protected readonly exportParams = computed(() => {
+    const params = this.params();
+    return {
+      month: params.month,
+      ...exportFilterParams(params),
+      sortBy: params.sortBy,
+      direction: params.direction,
+    };
   });
   protected readonly isCurrentMonth = computed(() => this.params().month === this.currentMonth);
   protected readonly canGoNext = computed(() => this.params().month < this.currentMonth);

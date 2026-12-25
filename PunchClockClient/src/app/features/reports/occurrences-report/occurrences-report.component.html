@@ -18,6 +18,7 @@
       }
     </div>
   </fieldset>
+  <app-export-menu class="sm:ml-auto" endpoint="/api/exports/reports/occurrences" [params]="exportParams()" [disabled]="loading() || !!loadError() || periodError()" />
 </div>
 
 <app-report-filters class="mb-4" [value]="filters()" (changed)="onFiltersChange($event)" />

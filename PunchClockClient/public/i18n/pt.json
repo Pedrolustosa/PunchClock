@@ -537,6 +537,15 @@
     },
     "viewTimesheet": "Ver espelho"
   },
+  "export": {
+    "button": "Exportar",
+    "pdf": "PDF",
+    "excel": "Excel (.xlsx)",
+    "csv": "CSV",
+    "generating": "Gerando...",
+    "done": "Arquivo gerado.",
+    "error": "Não foi possível gerar o arquivo."
+  },
   "audit": {
     "title": "Log de auditoria",
     "subtitle": "Quem fez o quê e quando",
@@ -577,7 +586,8 @@
       "Absence": "Ausência",
       "Holiday": "Feriado",
       "HourBankEntry": "Lançamento do banco de horas",
-      "MonthClosure": "Fechamento do mês"
+      "MonthClosure": "Fechamento do mês",
+      "Export": "Exportação"
     },
     "action": {
       "Auth.Registered": "Usuário se cadastrou",
@@ -599,7 +609,8 @@
       "Holiday.ImportedNational": "Feriados nacionais importados",
       "HourBankEntry.Created": "Lançamento no banco de horas",
       "MonthClosure.Closed": "Mês fechado",
-      "MonthClosure.Reopened": "Mês reaberto"
+      "MonthClosure.Reopened": "Mês reaberto",
+      "Export.Generated": "Arquivo exportado"
     },
     "field": {
       "email": "E-mail",
@@ -629,7 +640,15 @@
       "created": "Criados",
       "skipped": "Ignorados",
       "month": "Mês",
-      "employeeCount": "Funcionários"
+      "employeeCount": "Funcionários",
+      "format": "Formato",
+      "lang": "Idioma",
+      "rowCount": "Linhas",
+      "status": "Situação",
+      "search": "Busca",
+      "types": "Tipos",
+      "dateFrom": "De",
+      "dateTo": "Até"
     }
   },
   "employees": {

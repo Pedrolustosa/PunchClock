@@ -4,9 +4,9 @@ from math import ceil
 from zoneinfo import ZoneInfo
 
 from punch_clock.modules.punches.application.ports.punch_repository import PunchRepository
+from punch_clock.modules.reports.application.collected_occurrences import CollectedOccurrences
 from punch_clock.modules.reports.application.eligibility import started_by
 from punch_clock.modules.reports.application.employee_loader import load_report_employees
-from punch_clock.modules.reports.application.mappers import to_occurrence_dto
 from punch_clock.modules.reports.application.ports.timesheet_assembler import (
     TimesheetAssembler,
 )
@@ -60,6 +60,20 @@ class OccurrencesHandler:
         self._time_zone = time_zone
 
     async def handle(self, query: OccurrencesQuery) -> OccurrencesResponse:
+        collected = await self.collect(query)
+        start = (query.page - 1) * query.page_size
+        return OccurrencesResponse(
+            date_from=query.date_from,
+            date_to=query.date_to,
+            items=collected.items(start, start + query.page_size),
+            page=query.page,
+            page_size=query.page_size,
+            total_items=collected.total,
+            total_pages=ceil(collected.total / query.page_size),
+            summary=collected.summary,
+        )
+
+    async def collect(self, query: OccurrencesQuery) -> CollectedOccurrences:
         today = self._clock.now().astimezone(UTC).astimezone(self._time_zone).date()
         check_period(query.date_from, query.date_to, today)
 
@@ -96,18 +110,8 @@ class OccurrencesHandler:
             if occurrence.type in wanted
         ]
         counts = Counter(occurrence.type for occurrence in occurrences)
-        start = (query.page - 1) * query.page_size
-        by_id = {user.id: user for user in eligible}
-        return OccurrencesResponse(
-            date_from=query.date_from,
-            date_to=query.date_to,
-            items=[
-                to_occurrence_dto(occurrence, by_id)
-                for occurrence in occurrences[start : start + query.page_size]
-            ],
-            page=query.page,
-            page_size=query.page_size,
-            total_items=len(occurrences),
-            total_pages=ceil(len(occurrences) / query.page_size),
+        return CollectedOccurrences(
+            occurrences=occurrences,
+            employees={user.id: user for user in eligible},
             summary={kind: counts.get(kind, 0) for kind in OccurrenceType},
         )

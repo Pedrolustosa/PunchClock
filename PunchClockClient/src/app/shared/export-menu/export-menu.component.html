@@ -1,0 +1,54 @@
+<div class="export-menu relative inline-block print:hidden">
+  <button
+    #trigger
+    type="button"
+    class="export-button btn-secondary"
+    [id]="buttonId"
+    aria-haspopup="menu"
+    [attr.aria-expanded]="open()"
+    [attr.aria-controls]="menuId"
+    [attr.aria-busy]="busy()"
+    [disabled]="disabled() || busy()"
+    (click)="toggle()"
+  >
+    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M12 4v11" />
+      <path d="M7 10l5 5 5-5" />
+      <path d="M5 20h14" />
+    </svg>
+    {{ (busy() ? 'export.generating' : 'export.button') | translate }}
+  </button>
+
+  @if (open()) {
+    <ul
+      class="export-options absolute right-0 z-30 mt-2 w-48 rounded-xl border border-slate-200 bg-white py-1 shadow-lg"
+      role="menu"
+      [id]="menuId"
+      [attr.aria-labelledby]="buttonId"
+      (keydown)="onMenuKeydown($event)"
+    >
+      @for (option of options; track option.format) {
+        <li role="none">
+          <button
+            type="button"
+            role="menuitem"
+            class="export-option block w-full px-4 py-2 text-left text-sm text-slate-700 hover:bg-slate-50 focus:bg-slate-100 focus:outline-none"
+            [attr.data-format]="option.format"
+            (click)="choose(option.format)"
+          >
+            {{ option.label | translate }}
+          </button>
+        </li>
+      }
+    </ul>
+  }
+
+  @if (error(); as message) {
+    <div class="export-error alert alert-error absolute right-0 z-20 mt-2 w-72 shadow-lg" role="alert">
+      <p class="font-medium">{{ 'export.error' | translate }}</p>
+      <p class="export-error-message mt-1">{{ message }}</p>
+    </div>
+  } @else if (done()) {
+    <p class="export-done alert alert-success absolute right-0 z-20 mt-2 w-48 shadow-lg" role="status">{{ 'export.done' | translate }}</p>
+  }
+</div>

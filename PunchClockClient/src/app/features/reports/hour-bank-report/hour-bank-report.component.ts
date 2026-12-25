@@ -13,10 +13,12 @@ import {
 import { LanguageCode, LanguageService } from '../../../core/services/language.service';
 import { formatSignedDuration } from '../../../core/utils/duration';
 import { resolveHttpErrorMessage } from '../../../core/utils/http-error';
+import { ExportMenuComponent } from '../../../shared/export-menu/export-menu.component';
 import { ReportFiltersComponent } from '../report-filters/report-filters.component';
 import { ReportService } from '../report.service';
 import {
   balanceClass,
+  exportFilterParams,
   filterQueryParams,
   parseChoice,
   parseDirection,
@@ -32,7 +34,7 @@ type LoadResult = { report: BalancesReport } | { error: unknown };
 
 @Component({
   selector: 'app-hour-bank-report',
-  imports: [ReportFiltersComponent, RouterLink, TranslatePipe],
+  imports: [ExportMenuComponent, ReportFiltersComponent, RouterLink, TranslatePipe],
   templateUrl: './hour-bank-report.component.html',
   styleUrl: './hour-bank-report.component.scss',
 })
@@ -58,6 +60,15 @@ export class HourBankReportComponent {
   protected readonly filters = computed<ReportFilterValue>(() => {
     const params = this.params();
     return { status: params.status, department: params.department, search: params.search };
+  });
+
+  protected readonly exportParams = computed(() => {
+    const params = this.params();
+    return {
+      ...exportFilterParams(params),
+      sortBy: params.sortBy,
+      direction: params.direction,
+    };
   });
 
   private readonly locale = computed(() => LOCALES[this.languageService.currentLanguage()]);
