@@ -13,6 +13,7 @@ from punch_clock.modules.adjustments.api.router import router as adjustments_rou
 from punch_clock.modules.audit.api.router import router as audit_router
 from punch_clock.modules.auth.api.router import router as auth_router
 from punch_clock.modules.closures.api.router import router as closures_router
+from punch_clock.modules.exports.api.router import router as exports_router
 from punch_clock.modules.holidays.api.router import router as holidays_router
 from punch_clock.modules.hour_bank.api.router import router as hour_bank_router
 from punch_clock.modules.punches.api.router import router as punches_router
@@ -45,6 +46,7 @@ def create_app() -> FastAPI:
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],
+        expose_headers=["Content-Disposition"],
     )
     register_exception_handlers(app)
     app.include_router(auth_router)
@@ -60,6 +62,7 @@ def create_app() -> FastAPI:
     app.include_router(holidays_router)
     app.include_router(closures_router)
     app.include_router(reports_router)
+    app.include_router(exports_router)
     app.include_router(audit_router)
     return app
 

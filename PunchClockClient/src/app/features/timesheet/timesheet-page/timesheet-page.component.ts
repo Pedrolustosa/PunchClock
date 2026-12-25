@@ -12,6 +12,7 @@ import { AuthService } from '../../../core/services/auth.service';
 import { LanguageCode, LanguageService } from '../../../core/services/language.service';
 import { formatSignedDuration } from '../../../core/utils/duration';
 import { resolveHttpErrorMessage } from '../../../core/utils/http-error';
+import { ExportMenuComponent } from '../../../shared/export-menu/export-menu.component';
 import { formatMinutes } from '../../../core/utils/minutes';
 import { ScheduleService } from '../../schedules/schedule.service';
 import { TimesheetService } from '../timesheet.service';
@@ -82,7 +83,7 @@ function shiftMonth(month: string, delta: number): string {
 
 @Component({
   selector: 'app-timesheet-page',
-  imports: [NgTemplateOutlet, RouterLink, TranslatePipe],
+  imports: [ExportMenuComponent, NgTemplateOutlet, RouterLink, TranslatePipe],
   templateUrl: './timesheet-page.component.html',
   styleUrl: './timesheet-page.component.scss',
 })
@@ -119,6 +120,15 @@ export class TimesheetPageComponent {
   protected readonly isOwnTimesheet = computed(
     () => this.timesheet()?.userId === this.currentUserId(),
   );
+  protected readonly exportEndpoint = computed(() => {
+    const userId = this.timesheet()?.userId;
+    return !userId || userId === this.currentUserId()
+      ? '/api/exports/timesheet/me'
+      : `/api/exports/timesheet/${userId}`;
+  });
+  protected readonly exportParams = computed(() => ({
+    month: this.timesheet()?.month ?? this.selectedMonth(),
+  }));
   private readonly adjustmentStart = computed(() =>
     shiftDays(todayIn(this.timeZone()), -ADJUSTMENT_WINDOW_DAYS),
   );

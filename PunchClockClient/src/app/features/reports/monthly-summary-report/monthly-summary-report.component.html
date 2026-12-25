@@ -18,6 +18,7 @@
       }
     </div>
   </div>
+  <app-export-menu endpoint="/api/exports/reports/monthly-summary" [params]="exportParams()" [disabled]="loading() || !!loadError()" />
 </div>
 
 <app-report-filters class="mb-4" [value]="filters()" (changed)="onFiltersChange($event)" />

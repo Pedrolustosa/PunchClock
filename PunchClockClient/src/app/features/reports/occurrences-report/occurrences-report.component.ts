@@ -15,11 +15,13 @@ import {
 import { LanguageCode, LanguageService } from '../../../core/services/language.service';
 import { resolveHttpErrorMessage } from '../../../core/utils/http-error';
 import { formatMinutes } from '../../../core/utils/minutes';
+import { ExportMenuComponent } from '../../../shared/export-menu/export-menu.component';
 import { ReportFiltersComponent } from '../report-filters/report-filters.component';
 import { ReportService } from '../report.service';
 import {
   DATE_PATTERN,
   daysBetween,
+  exportFilterParams,
   filterQueryParams,
   localToday,
   parseFilters,
@@ -49,7 +51,7 @@ function parseTypes(values: string[]): OccurrenceType[] {
 
 @Component({
   selector: 'app-occurrences-report',
-  imports: [ReportFiltersComponent, RouterLink, TranslatePipe],
+  imports: [ExportMenuComponent, ReportFiltersComponent, RouterLink, TranslatePipe],
   templateUrl: './occurrences-report.component.html',
   styleUrl: './occurrences-report.component.scss',
 })
@@ -85,6 +87,15 @@ export class OccurrencesReportComponent {
   protected readonly periodError = computed(() => {
     const { dateFrom, dateTo } = this.params();
     return daysBetween(dateFrom, dateTo) > MAX_PERIOD_DAYS;
+  });
+  protected readonly exportParams = computed(() => {
+    const params = this.params();
+    return {
+      dateFrom: params.dateFrom,
+      dateTo: params.dateTo,
+      types: params.types,
+      ...exportFilterParams(params),
+    };
   });
   protected readonly totalPages = computed(() => Math.max(this.report()?.totalPages ?? 0, 1));
 

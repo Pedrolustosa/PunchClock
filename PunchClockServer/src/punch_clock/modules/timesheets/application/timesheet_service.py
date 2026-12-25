@@ -45,6 +45,7 @@ from punch_clock.modules.timesheets.application.ports.closed_month_reader import
 from punch_clock.modules.timesheets.application.responses.timesheet_response import (
     TimesheetResponse,
 )
+from punch_clock.modules.timesheets.application.timesheet_view import TimesheetView
 from punch_clock.modules.timesheets.domain.absence_mark import AbsenceMark
 from punch_clock.modules.timesheets.domain.build_timesheet import build_timesheet
 from punch_clock.modules.timesheets.domain.day_coverage import DayCoverage
@@ -122,6 +123,9 @@ class TimesheetService:
         self._first_work_dates: dict[UUID, date | None] = {}
 
     async def build(self, user_id: UUID, month: str | None) -> TimesheetResponse:
+        return (await self.build_view(user_id, month)).timesheet
+
+    async def build_view(self, user_id: UUID, month: str | None) -> TimesheetView:
         now = self._clock.now().astimezone(UTC)
         today = now.astimezone(self._time_zone).date()
         period = MonthPeriod.parse(month) if month else MonthPeriod.containing(today)
@@ -129,14 +133,15 @@ class TimesheetService:
             raise FutureMonthError()
 
         user = await self._load_user(user_id)
-        timesheet, _ = await self._calculate(user, period, today, now)
-        return to_timesheet_response(
+        timesheet, schedule = await self._calculate(user, period, today, now)
+        response = to_timesheet_response(
             user.id,
             user.full_name,
             self._time_zone.key,
             timesheet,
             await self._closure_of(period),
         )
+        return TimesheetView(timesheet=response, schedule=schedule)
 
     async def month_totals(self, user_id: UUID, period: MonthPeriod) -> TimesheetTotalsDto:
         return (await self.month_summary(user_id, period)).totals

@@ -537,6 +537,15 @@
     },
     "viewTimesheet": "View timesheet"
   },
+  "export": {
+    "button": "Export",
+    "pdf": "PDF",
+    "excel": "Excel (.xlsx)",
+    "csv": "CSV",
+    "generating": "Generating...",
+    "done": "File generated.",
+    "error": "Could not generate the file."
+  },
   "audit": {
     "title": "Audit log",
     "subtitle": "Who did what and when",
@@ -577,7 +586,8 @@
       "Absence": "Absence",
       "Holiday": "Holiday",
       "HourBankEntry": "Hour bank entry",
-      "MonthClosure": "Month close"
+      "MonthClosure": "Month close",
+      "Export": "Export"
     },
     "action": {
       "Auth.Registered": "User signed up",
@@ -599,7 +609,8 @@
       "Holiday.ImportedNational": "National holidays imported",
       "HourBankEntry.Created": "Hour bank entry created",
       "MonthClosure.Closed": "Month closed",
-      "MonthClosure.Reopened": "Month reopened"
+      "MonthClosure.Reopened": "Month reopened",
+      "Export.Generated": "File exported"
     },
     "field": {
       "email": "Email",
@@ -629,7 +640,15 @@
       "created": "Created",
       "skipped": "Skipped",
       "month": "Month",
-      "employeeCount": "Employees"
+      "employeeCount": "Employees",
+      "format": "Format",
+      "lang": "Language",
+      "rowCount": "Rows",
+      "status": "Status",
+      "search": "Search",
+      "types": "Types",
+      "dateFrom": "From",
+      "dateTo": "To"
     }
   },
   "employees": {
