@@ -162,6 +162,30 @@ from punch_clock.modules.hour_bank.application.ports.hour_bank_entry_repository 
 from punch_clock.modules.hour_bank.infrastructure.hour_bank_entry_repository import (
     SqlAlchemyHourBankEntryRepository,
 )
+from punch_clock.modules.notifications.application.handlers.get_unread_count_handler import (
+    GetUnreadCountHandler,
+)
+from punch_clock.modules.notifications.application.handlers.list_my_notifications_handler import (
+    ListMyNotificationsHandler,
+)
+from punch_clock.modules.notifications.application.handlers.mark_all_read_handler import (
+    MarkAllReadHandler,
+)
+from punch_clock.modules.notifications.application.handlers.mark_notification_read_handler import (
+    MarkNotificationReadHandler,
+)
+from punch_clock.modules.notifications.application.incomplete_day_checker import (
+    IncompleteDayChecker,
+)
+from punch_clock.modules.notifications.application.ports.notification_repository import (
+    NotificationRepository,
+)
+from punch_clock.modules.notifications.application.services.notification_publisher_service import (
+    NotificationPublisherService,
+)
+from punch_clock.modules.notifications.infrastructure.notification_repository import (
+    SqlAlchemyNotificationRepository,
+)
 from punch_clock.modules.punches.application.handlers.get_today_punches_handler import (
     GetTodayPunchesHandler,
 )
@@ -251,6 +275,7 @@ from punch_clock.modules.users.infrastructure.user_repository import SqlAlchemyU
 from punch_clock.shared.audit import AuditLogger
 from punch_clock.shared.clock import Clock, SystemClock
 from punch_clock.shared.month_lock import MonthLock
+from punch_clock.shared.notifications import NotificationPublisher
 from punch_clock.shared.team_access import TeamAccess
 from punch_clock.shared.unit_of_work import UnitOfWork
 
@@ -331,6 +356,22 @@ def get_audit_logger(
 
 
 AuditLoggerDep = Annotated[AuditLogger, Depends(get_audit_logger)]
+
+
+def get_notification_repository(session: SessionDep) -> NotificationRepository:
+    return SqlAlchemyNotificationRepository(session)
+
+
+NotificationRepositoryDep = Annotated[NotificationRepository, Depends(get_notification_repository)]
+
+
+def get_notification_publisher(
+    users: UserRepositoryDep, notifications: NotificationRepositoryDep, clock: ClockDep
+) -> NotificationPublisher:
+    return NotificationPublisherService(users, notifications, clock)
+
+
+NotificationPublisherDep = Annotated[NotificationPublisher, Depends(get_notification_publisher)]
 
 
 def get_session_revoker(
@@ -551,8 +592,9 @@ def get_upsert_schedule_handler(
     clock: ClockDep,
     unit_of_work: UnitOfWorkDep,
     audit: AuditLoggerDep,
+    notifications: NotificationPublisherDep,
 ) -> UpsertScheduleHandler:
-    return UpsertScheduleHandler(users, schedules, clock, unit_of_work, audit)
+    return UpsertScheduleHandler(users, schedules, clock, unit_of_work, audit, notifications)
 
 
 RegisterHandlerDep = Annotated[RegisterHandler, Depends(get_register_handler)]
@@ -633,9 +675,10 @@ def get_create_hour_bank_entry_handler(
     unit_of_work: UnitOfWorkDep,
     month_lock: MonthLockDep,
     audit: AuditLoggerDep,
+    notifications: NotificationPublisherDep,
 ) -> CreateHourBankEntryHandler:
     return CreateHourBankEntryHandler(
-        users, entries, clock, time_zone, unit_of_work, month_lock, audit
+        users, entries, clock, time_zone, unit_of_work, month_lock, audit, notifications
     )
 
 
@@ -661,6 +704,8 @@ def get_create_adjustment_handler(
     unit_of_work: UnitOfWorkDep,
     month_lock: MonthLockDep,
     audit: AuditLoggerDep,
+    users: UserRepositoryDep,
+    notifications: NotificationPublisherDep,
 ) -> CreateAdjustmentHandler:
     return CreateAdjustmentHandler(
         adjustments,
@@ -671,6 +716,8 @@ def get_create_adjustment_handler(
         unit_of_work,
         month_lock,
         audit,
+        users,
+        notifications,
     )
 
 
@@ -717,9 +764,19 @@ def get_approve_adjustment_handler(
     month_lock: MonthLockDep,
     audit: AuditLoggerDep,
     team: TeamAccessDep,
+    notifications: NotificationPublisherDep,
 ) -> ApproveAdjustmentHandler:
     return ApproveAdjustmentHandler(
-        adjustments, punches, corrector, users, clock, unit_of_work, month_lock, audit, team
+        adjustments,
+        punches,
+        corrector,
+        users,
+        clock,
+        unit_of_work,
+        month_lock,
+        audit,
+        team,
+        notifications,
     )
 
 
@@ -732,9 +789,10 @@ def get_reject_adjustment_handler(
     month_lock: MonthLockDep,
     audit: AuditLoggerDep,
     team: TeamAccessDep,
+    notifications: NotificationPublisherDep,
 ) -> RejectAdjustmentHandler:
     return RejectAdjustmentHandler(
-        adjustments, punches, users, clock, unit_of_work, month_lock, audit, team
+        adjustments, punches, users, clock, unit_of_work, month_lock, audit, team, notifications
     )
 
 
@@ -799,8 +857,11 @@ def get_create_absence_handler(
     unit_of_work: UnitOfWorkDep,
     month_lock: MonthLockDep,
     audit: AuditLoggerDep,
+    notifications: NotificationPublisherDep,
 ) -> CreateAbsenceHandler:
-    return CreateAbsenceHandler(users, absences, clock, time_zone, unit_of_work, month_lock, audit)
+    return CreateAbsenceHandler(
+        users, absences, clock, time_zone, unit_of_work, month_lock, audit, notifications
+    )
 
 
 def get_delete_absence_handler(
@@ -808,8 +869,9 @@ def get_delete_absence_handler(
     unit_of_work: UnitOfWorkDep,
     month_lock: MonthLockDep,
     audit: AuditLoggerDep,
+    notifications: NotificationPublisherDep,
 ) -> DeleteAbsenceHandler:
-    return DeleteAbsenceHandler(absences, unit_of_work, month_lock, audit)
+    return DeleteAbsenceHandler(absences, unit_of_work, month_lock, audit, notifications)
 
 
 def get_list_absences_handler(
@@ -928,9 +990,10 @@ def get_close_month_handler(
     time_zone: WorkTimeZoneDep,
     unit_of_work: UnitOfWorkDep,
     audit: AuditLoggerDep,
+    notifications: NotificationPublisherDep,
 ) -> CloseMonthHandler:
     return CloseMonthHandler(
-        closures, adjustments, users, builder, clock, time_zone, unit_of_work, audit
+        closures, adjustments, users, builder, clock, time_zone, unit_of_work, audit, notifications
     )
 
 
@@ -1118,3 +1181,43 @@ def get_team_summary_handler(
 
 GetTeamTodayHandlerDep = Annotated[GetTeamTodayHandler, Depends(get_team_today_handler)]
 GetTeamSummaryHandlerDep = Annotated[GetTeamSummaryHandler, Depends(get_team_summary_handler)]
+
+
+def get_list_my_notifications_handler(
+    notifications: NotificationRepositoryDep,
+    users: UserRepositoryDep,
+    timesheets: TimesheetServiceDep,
+    clock: ClockDep,
+    time_zone: WorkTimeZoneDep,
+    unit_of_work: UnitOfWorkDep,
+) -> ListMyNotificationsHandler:
+    checker = IncompleteDayChecker(notifications, timesheets, clock, time_zone)
+    return ListMyNotificationsHandler(notifications, users, checker, unit_of_work)
+
+
+def get_get_unread_count_handler(
+    notifications: NotificationRepositoryDep,
+) -> GetUnreadCountHandler:
+    return GetUnreadCountHandler(notifications)
+
+
+def get_mark_notification_read_handler(
+    notifications: NotificationRepositoryDep, clock: ClockDep, unit_of_work: UnitOfWorkDep
+) -> MarkNotificationReadHandler:
+    return MarkNotificationReadHandler(notifications, clock, unit_of_work)
+
+
+def get_mark_all_read_handler(
+    notifications: NotificationRepositoryDep, clock: ClockDep, unit_of_work: UnitOfWorkDep
+) -> MarkAllReadHandler:
+    return MarkAllReadHandler(notifications, clock, unit_of_work)
+
+
+ListMyNotificationsHandlerDep = Annotated[
+    ListMyNotificationsHandler, Depends(get_list_my_notifications_handler)
+]
+GetUnreadCountHandlerDep = Annotated[GetUnreadCountHandler, Depends(get_get_unread_count_handler)]
+MarkNotificationReadHandlerDep = Annotated[
+    MarkNotificationReadHandler, Depends(get_mark_notification_read_handler)
+]
+MarkAllReadHandlerDep = Annotated[MarkAllReadHandler, Depends(get_mark_all_read_handler)]

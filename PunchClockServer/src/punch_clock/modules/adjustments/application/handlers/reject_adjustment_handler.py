@@ -21,6 +21,11 @@ from punch_clock.modules.users.application.ports.user_repository import UserRepo
 from punch_clock.shared.audit import AuditAction, AuditEvent, AuditLogger
 from punch_clock.shared.clock import Clock
 from punch_clock.shared.month_lock import MonthLock
+from punch_clock.shared.notifications import (
+    NotificationKind,
+    NotificationPublisher,
+    NotificationRequest,
+)
 from punch_clock.shared.team_access import TeamAccess
 from punch_clock.shared.unit_of_work import UnitOfWork
 
@@ -36,6 +41,7 @@ class RejectAdjustmentHandler:
         month_lock: MonthLock,
         audit: AuditLogger,
         team: TeamAccess,
+        notifications: NotificationPublisher,
     ) -> None:
         self._team = team
         self._adjustments = adjustments
@@ -45,6 +51,7 @@ class RejectAdjustmentHandler:
         self._unit_of_work = unit_of_work
         self._month_lock = month_lock
         self._audit = audit
+        self._notifications = notifications
 
     async def handle(self, command: RejectAdjustmentCommand) -> AdminAdjustmentDto:
         request = await self._adjustments.get_by_id(command.adjustment_id)
@@ -77,6 +84,19 @@ class RejectAdjustmentHandler:
                     "workDate": request.work_date,
                     "note": rejected.decision_note,
                 },
+            )
+        )
+        await self._notifications.publish(
+            NotificationRequest(
+                kind=NotificationKind.ADJUSTMENT_REJECTED,
+                params={
+                    "adjustmentKind": request.kind.value,
+                    "workDate": request.work_date.isoformat(),
+                    "note": rejected.decision_note,
+                },
+                link="/adjustments",
+                actor_id=command.actor.user_id,
+                recipient_ids=(request.user_id,),
             )
         )
         await self._unit_of_work.commit()

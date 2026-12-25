@@ -39,6 +39,7 @@ from punch_clock.modules.users.domain.user_role import UserRole
 from tests.fakes import (
     FakeAuditLogger,
     FakeMonthLock,
+    FakeNotificationPublisher,
     FakeUnitOfWork,
     FixedClock,
     InMemoryAbsenceRepository,
@@ -61,6 +62,7 @@ class Scenario:
         self.unit_of_work = FakeUnitOfWork()
         self.month_lock = FakeMonthLock()
         self.audit = FakeAuditLogger()
+        self.notifications = FakeNotificationPublisher()
 
     def create_handler(self) -> CreateAbsenceHandler:
         return CreateAbsenceHandler(
@@ -71,10 +73,13 @@ class Scenario:
             self.unit_of_work,
             self.month_lock,
             self.audit,
+            self.notifications,
         )
 
     def delete_handler(self) -> DeleteAbsenceHandler:
-        return DeleteAbsenceHandler(self.absences, self.unit_of_work, self.month_lock, self.audit)
+        return DeleteAbsenceHandler(
+            self.absences, self.unit_of_work, self.month_lock, self.audit, self.notifications
+        )
 
     def list_handler(self) -> ListAbsencesHandler:
         return ListAbsencesHandler(self.absences, self.users)

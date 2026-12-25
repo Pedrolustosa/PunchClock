@@ -75,6 +75,7 @@ from punch_clock.shared.month_lock import MonthClosedError
 from tests.fakes import (
     FakeAuditLogger,
     FakeMonthLock,
+    FakeNotificationPublisher,
     FakeUnitOfWork,
     FixedClock,
     InMemoryHolidayRepository,
@@ -359,6 +360,7 @@ def hour_bank_handler(
         unit_of_work=FakeUnitOfWork(),
         month_lock=month_lock,
         audit=audit,
+        notifications=FakeNotificationPublisher(),
     )
 
 

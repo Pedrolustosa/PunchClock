@@ -5,6 +5,7 @@ import { Observable, catchError, finalize, map, of, shareReplay, tap, throwError
 import { environment } from '../../../environments/environment';
 import { AuthResponse, LoginRequest, RegisterRequest } from '../models/auth.model';
 import { User } from '../models/user.model';
+import { NotificationService } from './notification.service';
 import { TokenStorageService } from './token-storage.service';
 
 @Injectable({ providedIn: 'root' })
@@ -12,6 +13,7 @@ export class AuthService {
   private readonly http = inject(HttpClient);
   private readonly router = inject(Router);
   private readonly storage = inject(TokenStorageService);
+  private readonly notifications = inject(NotificationService);
   private readonly baseUrl = `${environment.apiUrl}/api/auth`;
   private readonly userState = signal<User | null>(this.storage.getUser());
   private refreshInFlight: Observable<AuthResponse> | null = null;
@@ -52,6 +54,7 @@ export class AuthService {
   }
 
   logout(): Observable<void> {
+    this.notifications.stopPolling();
     const refreshToken = this.storage.getRefreshToken();
     const request$ = refreshToken
       ? this.http.post<void>(`${this.baseUrl}/logout`, { refreshToken })
@@ -64,6 +67,7 @@ export class AuthService {
   }
 
   forceLogout(): void {
+    this.notifications.stopPolling();
     this.storage.clear();
     this.userState.set(null);
     void this.router.navigate(['/login']);

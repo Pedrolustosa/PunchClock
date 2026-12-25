@@ -34,6 +34,7 @@ from punch_clock.modules.users.domain.user import User
 from punch_clock.modules.users.domain.user_role import UserRole
 from tests.fakes import (
     FakeAuditLogger,
+    FakeNotificationPublisher,
     FakeUnitOfWork,
     FixedClock,
     InMemoryAbsenceRepository,
@@ -134,6 +135,7 @@ class ClosureScenario:
         self.closures = InMemoryClosureRepository()
         self.unit_of_work = FakeUnitOfWork(self.closures)
         self.audit = FakeAuditLogger()
+        self.notifications = FakeNotificationPublisher()
         self.clock = FixedClock(now)
         self.reader = InMemoryClosedMonthReader(self.closures, self.users)
         self.summaries: MonthSummaryProvider = self.timesheets()
@@ -163,6 +165,7 @@ class ClosureScenario:
             RECIFE,
             self.unit_of_work,
             self.audit,
+            self.notifications,
         )
 
     def preview_handler(self) -> PreviewClosureHandler:

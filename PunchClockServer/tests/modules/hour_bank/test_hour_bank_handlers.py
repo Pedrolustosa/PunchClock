@@ -27,6 +27,7 @@ from tests.fakes import (
     FakeAuditLogger,
     FakeMonthLock,
     FakeMonthTotalsProvider,
+    FakeNotificationPublisher,
     FakeTeamAccess,
     FakeUnitOfWork,
     FixedClock,
@@ -67,6 +68,7 @@ def create_handler(
         unit_of_work=unit_of_work,
         month_lock=FakeMonthLock(),
         audit=FakeAuditLogger(),
+        notifications=FakeNotificationPublisher(),
     )
 
 

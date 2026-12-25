@@ -46,6 +46,7 @@ from punch_clock.modules.users.domain.user_role import UserRole
 from punch_clock.shared.audit import AuditAction
 from tests.fakes import (
     FakeAuditLogger,
+    FakeNotificationPublisher,
     FakePasswordHasher,
     FakeSessionRevoker,
     FakeUnitOfWork,
@@ -388,6 +389,7 @@ async def test_schedule_update_records_before_and_after() -> None:
         FixedClock(NOW),
         FakeUnitOfWork(),
         audit,
+        FakeNotificationPublisher(),
     )
 
     await handler.handle(schedule_command(target.id, time(8, 0)))
@@ -430,6 +432,7 @@ async def test_schedule_update_with_existing_schedule_uses_it_as_before() -> Non
         FixedClock(NOW),
         FakeUnitOfWork(),
         audit,
+        FakeNotificationPublisher(),
     )
 
     await handler.handle(schedule_command(target.id, time(8, 0)))
@@ -451,6 +454,7 @@ async def test_schedule_for_unknown_user_records_nothing() -> None:
         FixedClock(NOW),
         FakeUnitOfWork(),
         audit,
+        FakeNotificationPublisher(),
     )
 
     with pytest.raises(UserNotFoundError):

@@ -912,5 +912,31 @@
       "monthClosed": "The month {{month}} is closed and cannot be changed.",
       "generic": "Something went wrong. Please try again."
     }
+  },
+  "notifications": {
+    "title": "Notifications",
+    "subtitle": "Notices about adjustments, absences, hour bank and month closes",
+    "bell": "Notifications",
+    "bellUnread": "{{count}} unread notification(s)",
+    "markAllRead": "Mark all as read",
+    "viewAll": "View all",
+    "unreadOnly": "Unread only",
+    "empty": "No notifications here.",
+    "loading": "Loading notifications...",
+    "loadError": "Could not load the notifications.",
+    "retry": "Try again",
+    "unreadMarker": "Unread",
+    "kind": {
+      "AdjustmentRequested": "{{employeeName}} requested an adjustment ({{adjustmentKind}}) for {{workDate}}.",
+      "AdjustmentApproved": "Your adjustment ({{adjustmentKind}}) for {{workDate}} was approved.",
+      "AdjustmentRejected": "Your adjustment ({{adjustmentKind}}) for {{workDate}} was rejected.",
+      "AbsenceRegistered": "An absence ({{absenceKind}}) was recorded for you from {{startDate}} to {{endDate}}.",
+      "AbsenceRemoved": "The absence ({{absenceKind}}) from {{startDate}} to {{endDate}} was removed.",
+      "HourBankEntryRegistered": "An entry of {{amount}} ({{entryKind}}) was made to your hour bank for {{workDate}}.",
+      "ScheduleChanged": "Your schedule was changed: {{startTime}} to {{endTime}}.",
+      "MonthClosed": "{{month}} was closed.",
+      "IncompleteDay": "{{date}} is incomplete (no exit punch). Request an adjustment."
+    },
+    "noteLabel": "Note: {{note}}"
   }
 }

@@ -1,0 +1,74 @@
+<div class="mx-auto max-w-3xl">
+  <div class="mb-6">
+    <h1 class="text-2xl font-semibold text-slate-900">{{ 'notifications.title' | translate }}</h1>
+    <p class="mt-1 text-sm text-slate-500">{{ 'notifications.subtitle' | translate }}</p>
+  </div>
+
+  <div class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <label class="unread-filter inline-flex items-center gap-2 text-sm text-slate-700">
+      <input type="checkbox" class="h-4 w-4 rounded border-slate-300 text-indigo-600" [checked]="params().unreadOnly" (change)="onUnreadOnlyChange($event)" />
+      {{ 'notifications.unreadOnly' | translate }}
+    </label>
+    <button type="button" class="mark-all btn-secondary sm:w-auto" [disabled]="markingAll() || !hasUnread()" (click)="markAllRead()">
+      {{ 'notifications.markAllRead' | translate }}
+    </button>
+  </div>
+
+  @if (loading() && !result()) {
+    <div class="card text-sm text-slate-500" role="status">{{ 'notifications.loading' | translate }}</div>
+  } @else if (loadError(); as message) {
+    <div class="card space-y-4">
+      <div class="alert alert-error" role="alert">
+        <p class="font-medium">{{ 'notifications.loadError' | translate }}</p>
+        <p class="mt-1">{{ message }}</p>
+      </div>
+      <button type="button" class="retry btn-secondary" (click)="load()">{{ 'notifications.retry' | translate }}</button>
+    </div>
+  } @else if (result()) {
+    @if (views().length === 0) {
+      <div class="card empty-state text-sm text-slate-500" [class.opacity-60]="loading()">{{ 'notifications.empty' | translate }}</div>
+    } @else {
+      <ul class="notification-items divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition-opacity" [class.opacity-60]="loading()" [attr.aria-busy]="loading()">
+        @for (view of views(); track view.id) {
+          <li>
+            <button
+              type="button"
+              class="notification-item flex w-full gap-3 px-4 py-3 text-left hover:bg-slate-50 focus:bg-slate-100 focus:outline-none"
+              [class.bg-indigo-50]="!view.isRead"
+              [attr.data-kind]="view.notification.kind"
+              (click)="openItem(view)"
+            >
+              <span class="mt-1.5 h-2 w-2 shrink-0 rounded-full" [class.bg-indigo-600]="!view.isRead" aria-hidden="true"></span>
+              <span class="min-w-0 flex-1">
+                <span class="item-message block text-sm text-slate-800">{{ view.message }}</span>
+                @if (view.note) {
+                  <span class="item-note mt-0.5 block text-xs text-slate-600">{{ view.note }}</span>
+                }
+                <span class="mt-1 flex items-center gap-2 text-xs text-slate-500">
+                  <span class="item-time">{{ view.relativeTime }}</span>
+                  @if (!view.isRead) {
+                    <span class="unread-marker font-medium text-indigo-700">{{ 'notifications.unreadMarker' | translate }}</span>
+                  }
+                </span>
+              </span>
+            </button>
+          </li>
+        }
+      </ul>
+    }
+
+    <div class="mt-4 flex justify-center sm:justify-end">
+      <nav class="flex items-center gap-3" [attr.aria-label]="'employees.pagination.page' | translate: { page: params().page, total: totalPages() }">
+        <button type="button" class="btn-secondary page-previous" [disabled]="loading() || params().page <= 1" (click)="goToPage(params().page - 1)">
+          {{ 'employees.pagination.previous' | translate }}
+        </button>
+        <span class="page-label text-sm font-medium text-slate-700" aria-live="polite">
+          {{ 'employees.pagination.page' | translate: { page: params().page, total: totalPages() } }}
+        </span>
+        <button type="button" class="btn-secondary page-next" [disabled]="loading() || params().page >= totalPages()" (click)="goToPage(params().page + 1)">
+          {{ 'employees.pagination.next' | translate }}
+        </button>
+      </nav>
+    </div>
+  }
+</div>

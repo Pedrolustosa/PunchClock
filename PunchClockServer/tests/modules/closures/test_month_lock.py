@@ -50,6 +50,7 @@ from punch_clock.shared.month_lock import MonthClosedError
 from tests.fakes import (
     FakeAuditLogger,
     FakeMonthLock,
+    FakeNotificationPublisher,
     FakeUnitOfWork,
     FixedClock,
     InMemoryClosureRepository,
@@ -282,6 +283,7 @@ async def test_hour_bank_entry_in_closed_month_is_rejected() -> None:
         unit_of_work,
         closed_lock(),
         FakeAuditLogger(),
+        FakeNotificationPublisher(),
     )
 
     with pytest.raises(MonthClosedError):
