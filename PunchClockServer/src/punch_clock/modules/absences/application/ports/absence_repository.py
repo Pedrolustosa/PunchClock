@@ -1,3 +1,4 @@
+from collections.abc import Collection
 from datetime import date
 from typing import Protocol
 from uuid import UUID
@@ -16,6 +17,8 @@ class AbsenceRepository(Protocol):
     async def exists_overlap(self, user_id: UUID, start: date, end: date) -> bool: ...
 
     async def list_overlapping(self, user_id: UUID, start: date, end: date) -> list[Absence]: ...
+
+    async def list_covering_date(self, day: date, user_ids: Collection[UUID]) -> list[Absence]: ...
 
     async def search(
         self,

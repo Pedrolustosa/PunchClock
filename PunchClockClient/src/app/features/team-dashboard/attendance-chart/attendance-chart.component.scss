@@ -1,0 +1,11 @@
+:host {
+  display: block;
+}
+
+.attendance-svg {
+  max-height: 18rem;
+}
+
+.bar:hover .segment {
+  opacity: 0.85;
+}

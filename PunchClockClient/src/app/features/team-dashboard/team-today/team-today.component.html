@@ -1,0 +1,135 @@
+<section class="space-y-4" aria-labelledby="teamTodayTitle">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <h2 id="teamTodayTitle" class="text-lg font-semibold text-slate-900">{{ 'teamDashboard.today.title' | translate }}</h2>
+    @if (statusFilter()) {
+      <button type="button" class="clear-filter text-sm font-medium text-indigo-700 hover:underline" (click)="clearFilter()">
+        {{ 'teamDashboard.today.clearFilter' | translate }}
+      </button>
+    }
+  </div>
+
+  @if (updateFailed()) {
+    <p class="update-failed rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800" role="status">
+      {{ 'teamDashboard.updateFailed' | translate }}
+    </p>
+  }
+
+  @if (loading() && !today()) {
+    <div class="space-y-3" role="status" [attr.aria-label]="'teamDashboard.loading' | translate">
+      <div class="grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-7">
+        @for (placeholder of [1, 2, 3, 4, 5, 6, 7]; track placeholder) {
+          <div class="h-20 animate-pulse rounded-2xl bg-slate-200"></div>
+        }
+      </div>
+      <div class="h-48 animate-pulse rounded-2xl bg-slate-200"></div>
+    </div>
+  } @else if (loadError(); as message) {
+    <div class="card space-y-4">
+      <div class="alert alert-error" role="alert">
+        <p class="font-medium">{{ 'teamDashboard.loadError' | translate }}</p>
+        <p class="mt-1">{{ message }}</p>
+      </div>
+      <button type="button" class="today-retry btn-secondary" (click)="retry()">{{ 'teamDashboard.retry' | translate }}</button>
+    </div>
+  } @else if (today()) {
+    <ul class="count-cards grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-7">
+      @for (card of cards(); track card.filter) {
+        <li>
+          <button
+            type="button"
+            class="count-card flex h-full w-full flex-col items-start rounded-2xl border bg-white p-4 text-left shadow-sm transition hover:border-indigo-300"
+            [class.border-indigo-500]="statusFilter() === card.filter"
+            [class.ring-2]="statusFilter() === card.filter"
+            [class.ring-indigo-500/30]="statusFilter() === card.filter"
+            [class.border-slate-200]="statusFilter() !== card.filter"
+            [attr.aria-pressed]="statusFilter() === card.filter"
+            [attr.data-filter]="card.filter"
+            (click)="toggleFilter(card.filter)"
+          >
+            <span class="text-xs font-medium text-slate-500">{{ card.label | translate }}</span>
+            <span class="card-count mt-1 text-2xl font-semibold tabular-nums text-slate-900">{{ card.count }}</span>
+          </button>
+        </li>
+      }
+    </ul>
+
+    @if (items().length === 0) {
+      <div class="today-empty card text-sm text-slate-500">{{ emptyKey() | translate }}</div>
+    } @else {
+      <div class="hidden overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm md:block">
+        <table class="today-table w-full text-left text-sm">
+          <thead class="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
+            <tr>
+              <th scope="col" class="px-4 py-3">{{ 'teamDashboard.today.columns.employee' | translate }}</th>
+              <th scope="col" class="px-4 py-3">{{ 'teamDashboard.department' | translate }}</th>
+              <th scope="col" class="px-4 py-3">{{ 'teamDashboard.today.columns.status' | translate }}</th>
+              <th scope="col" class="px-4 py-3 text-right">{{ 'teamDashboard.today.columns.expectedStart' | translate }}</th>
+              <th scope="col" class="px-4 py-3 text-right">{{ 'teamDashboard.today.columns.firstEntry' | translate }}</th>
+              <th scope="col" class="px-4 py-3 text-right">{{ 'teamDashboard.today.columns.lastPunch' | translate }}</th>
+              <th scope="col" class="px-4 py-3 text-right">{{ 'teamDashboard.today.columns.worked' | translate }}</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-200">
+            @for (item of items(); track item.userId) {
+              <tr class="today-row" [attr.data-id]="item.userId" [attr.data-status]="item.status">
+                <td class="px-4 py-3">
+                  <a class="employee-link font-medium text-indigo-700 hover:underline" [routerLink]="['/timesheet']" [queryParams]="{ userId: item.userId }">{{ item.fullName }}</a>
+                  <p class="text-xs text-slate-500">{{ item.email }}</p>
+                </td>
+                <td class="px-4 py-3 text-slate-600">{{ item.department || '—' }}</td>
+                <td class="px-4 py-3">
+                  <ng-container *ngTemplateOutlet="badge; context: { $implicit: item }" />
+                </td>
+                <td class="px-4 py-3 text-right tabular-nums">{{ item.expectedStart ?? '—' }}</td>
+                <td class="first-entry px-4 py-3 text-right tabular-nums">{{ formatTime(item.firstEntryAt) }}</td>
+                <td class="last-punch px-4 py-3 text-right tabular-nums">{{ formatTime(item.lastPunchAt) }}</td>
+                <td class="worked px-4 py-3 text-right tabular-nums">{{ formatWorked(item.workedSeconds) }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <ul class="today-cards space-y-3 md:hidden">
+        @for (item of items(); track item.userId) {
+          <li class="today-card card p-4" [attr.data-id]="item.userId" [attr.data-status]="item.status">
+            <div class="flex items-start justify-between gap-3">
+              <div class="min-w-0">
+                <a class="employee-link font-medium text-indigo-700 hover:underline" [routerLink]="['/timesheet']" [queryParams]="{ userId: item.userId }">{{ item.fullName }}</a>
+                <p class="truncate text-xs text-slate-500">{{ item.department || '—' }}</p>
+              </div>
+              <ng-container *ngTemplateOutlet="badge; context: { $implicit: item }" />
+            </div>
+            <dl class="mt-3 grid grid-cols-2 gap-2 text-xs">
+              <div>
+                <dt class="text-slate-500">{{ 'teamDashboard.today.columns.expectedStart' | translate }}</dt>
+                <dd class="tabular-nums text-slate-900">{{ item.expectedStart ?? '—' }}</dd>
+              </div>
+              <div>
+                <dt class="text-slate-500">{{ 'teamDashboard.today.columns.worked' | translate }}</dt>
+                <dd class="tabular-nums text-slate-900">{{ formatWorked(item.workedSeconds) }}</dd>
+              </div>
+              <div>
+                <dt class="text-slate-500">{{ 'teamDashboard.today.columns.firstEntry' | translate }}</dt>
+                <dd class="tabular-nums text-slate-900">{{ formatTime(item.firstEntryAt) }}</dd>
+              </div>
+              <div>
+                <dt class="text-slate-500">{{ 'teamDashboard.today.columns.lastPunch' | translate }}</dt>
+                <dd class="tabular-nums text-slate-900">{{ formatTime(item.lastPunchAt) }}</dd>
+              </div>
+            </dl>
+          </li>
+        }
+      </ul>
+    }
+  }
+</section>
+
+<ng-template #badge let-item>
+  <span class="status-badge ring-1 ring-inset" [class]="badgeClass(item.status)">
+    {{ 'teamDashboard.status.' + item.status | translate }}
+    @if (item.status === 'Absent' && item.absenceKind) {
+      <span class="absence-kind">· {{ 'absences.kind.' + item.absenceKind | translate }}</span>
+    }
+  </span>
+</ng-template>

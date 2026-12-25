@@ -1,0 +1,56 @@
+<section class="card space-y-4" aria-labelledby="attendanceChartTitle">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <h2 id="attendanceChartTitle" class="text-lg font-semibold text-slate-900">{{ 'teamDashboard.chart.title' | translate }}</h2>
+    <ul class="chart-legend flex flex-wrap gap-4 text-xs text-slate-600">
+      @for (item of series; track item.key) {
+        <li class="inline-flex items-center gap-1.5">
+          <span class="h-3 w-3 rounded-sm" [style.background-color]="item.color" aria-hidden="true"></span>
+          {{ item.label | translate }}
+        </li>
+      }
+    </ul>
+  </div>
+
+  @if (bars().length === 0) {
+    <p class="chart-empty text-sm text-slate-500">{{ 'teamDashboard.chart.empty' | translate }}</p>
+  } @else {
+    <svg class="attendance-svg h-auto w-full" [attr.viewBox]="'0 0 ' + width + ' ' + height" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+      @for (tick of ticks(); track tick.value) {
+        <line class="grid-line" [attr.x1]="margin.left" [attr.x2]="plotRight" [attr.y1]="tick.y" [attr.y2]="tick.y" stroke="#e2e8f0" stroke-width="1" />
+        <text class="y-tick" [attr.x]="margin.left - 6" [attr.y]="tick.y" text-anchor="end" dominant-baseline="middle" font-size="11" fill="#64748b">{{ tick.value }}</text>
+      }
+      @for (bar of bars(); track bar.day.date) {
+        <g class="bar" [attr.data-date]="bar.day.date">
+          <title>{{ 'teamDashboard.chart.tooltip' | translate: bar.tooltip }}</title>
+          @for (segment of bar.segments; track segment.key) {
+            <rect [attr.class]="'segment segment-' + segment.key" [attr.x]="bar.x" [attr.y]="segment.y" [attr.width]="bar.width" [attr.height]="segment.height" [attr.fill]="segment.color" />
+          }
+          <text class="x-label" [attr.x]="bar.labelX" [attr.y]="baseline + 18" text-anchor="middle" font-size="11" fill="#64748b">{{ bar.label }}</text>
+        </g>
+      }
+      <line [attr.x1]="margin.left" [attr.x2]="plotRight" [attr.y1]="baseline" [attr.y2]="baseline" stroke="#94a3b8" stroke-width="1" />
+    </svg>
+
+    <table class="chart-table sr-only">
+      <caption>{{ 'teamDashboard.chart.title' | translate }}</caption>
+      <thead>
+        <tr>
+          <th scope="col">{{ 'reports.occurrences.columns.date' | translate }}</th>
+          <th scope="col">{{ 'teamDashboard.chart.present' | translate }}</th>
+          <th scope="col">{{ 'teamDashboard.chart.absent' | translate }}</th>
+          <th scope="col">{{ 'teamDashboard.chart.excused' | translate }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (bar of bars(); track bar.day.date) {
+          <tr>
+            <th scope="row">{{ bar.label }}</th>
+            <td>{{ bar.day.present }}</td>
+            <td>{{ bar.day.absent }}</td>
+            <td>{{ bar.day.excused }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
+</section>

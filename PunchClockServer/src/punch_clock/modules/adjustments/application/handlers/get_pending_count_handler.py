@@ -1,4 +1,5 @@
 from punch_clock.modules.adjustments.application.dtos.pending_count_dto import PendingCountDto
+from punch_clock.modules.adjustments.application.pending_counter import count_pending_in_scope
 from punch_clock.modules.adjustments.application.ports.adjustment_repository import (
     AdjustmentRepository,
 )
@@ -15,4 +16,4 @@ class GetPendingCountHandler:
 
     async def handle(self, query: GetPendingCountQuery) -> PendingCountDto:
         scope = await self._team.scope(query.actor)
-        return PendingCountDto(count=await self._adjustments.count_pending(scope.restriction()))
+        return PendingCountDto(count=await count_pending_in_scope(self._adjustments, scope))

@@ -203,6 +203,12 @@ from punch_clock.modules.schedules.application.ports.schedule_repository import 
 from punch_clock.modules.schedules.infrastructure.schedule_repository import (
     SqlAlchemyScheduleRepository,
 )
+from punch_clock.modules.team_dashboard.application.handlers.get_team_summary_handler import (
+    GetTeamSummaryHandler,
+)
+from punch_clock.modules.team_dashboard.application.handlers.get_team_today_handler import (
+    GetTeamTodayHandler,
+)
 from punch_clock.modules.timesheets.application.handlers.get_employee_timesheet_handler import (
     GetEmployeeTimesheetHandler,
 )
@@ -1081,3 +1087,34 @@ ExportOccurrencesHandlerDep = Annotated[
     ExportOccurrencesHandler, Depends(get_export_occurrences_handler)
 ]
 ExportBalancesHandlerDep = Annotated[ExportBalancesHandler, Depends(get_export_balances_handler)]
+
+
+def get_team_today_handler(
+    users: UserRepositoryDep,
+    punches: PunchRepositoryDep,
+    schedules: ScheduleRepositoryDep,
+    absences: AbsenceRepositoryDep,
+    holidays: HolidayRepositoryDep,
+    clock: ClockDep,
+    time_zone: WorkTimeZoneDep,
+    team: TeamAccessDep,
+) -> GetTeamTodayHandler:
+    return GetTeamTodayHandler(
+        users, punches, schedules, absences, holidays, clock, time_zone, team
+    )
+
+
+def get_team_summary_handler(
+    users: UserRepositoryDep,
+    punches: PunchRepositoryDep,
+    timesheets: TimesheetServiceDep,
+    adjustments: AdjustmentRepositoryDep,
+    clock: ClockDep,
+    time_zone: WorkTimeZoneDep,
+    team: TeamAccessDep,
+) -> GetTeamSummaryHandler:
+    return GetTeamSummaryHandler(users, punches, timesheets, adjustments, clock, time_zone, team)
+
+
+GetTeamTodayHandlerDep = Annotated[GetTeamTodayHandler, Depends(get_team_today_handler)]
+GetTeamSummaryHandlerDep = Annotated[GetTeamSummaryHandler, Depends(get_team_summary_handler)]

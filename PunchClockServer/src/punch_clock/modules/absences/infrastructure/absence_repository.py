@@ -1,3 +1,4 @@
+from collections.abc import Collection
 from datetime import date
 from uuid import UUID
 
@@ -104,6 +105,20 @@ class SqlAlchemyAbsenceRepository:
         result = await self._session.execute(
             select(AbsenceModel)
             .where(*overlapping(user_id, start, end))
+            .order_by(AbsenceModel.start_date)
+        )
+        return [to_entity(model) for model in result.scalars()]
+
+    async def list_covering_date(self, day: date, user_ids: Collection[UUID]) -> list[Absence]:
+        if not user_ids:
+            return []
+        result = await self._session.execute(
+            select(AbsenceModel)
+            .where(
+                AbsenceModel.user_id.in_(list(user_ids)),
+                AbsenceModel.start_date <= day,
+                AbsenceModel.end_date >= day,
+            )
             .order_by(AbsenceModel.start_date)
         )
         return [to_entity(model) for model in result.scalars()]

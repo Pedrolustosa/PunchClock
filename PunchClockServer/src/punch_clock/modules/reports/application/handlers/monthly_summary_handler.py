@@ -14,6 +14,7 @@ from punch_clock.modules.reports.application.ports.timesheet_assembler import (
 from punch_clock.modules.reports.application.queries.monthly_summary_query import (
     MonthlySummaryQuery,
 )
+from punch_clock.modules.reports.application.report_calculations import to_monthly_summary_row
 from punch_clock.modules.reports.application.responses.monthly_summary_response import (
     MonthlySummaryResponse,
 )
@@ -66,22 +67,7 @@ class MonthlySummaryHandler:
                     user, period, first_work_dates.get(user.id)
                 )
             ).totals
-            rows.append(
-                MonthlySummaryRow(
-                    user_id=user.id,
-                    full_name=user.full_name,
-                    expected_seconds=totals.expected_seconds,
-                    worked_seconds=totals.worked_seconds,
-                    balance_seconds=totals.balance_seconds,
-                    overtime_seconds=totals.overtime_seconds,
-                    deficit_seconds=totals.deficit_seconds,
-                    late_seconds=totals.late_seconds,
-                    early_leave_seconds=totals.early_leave_seconds,
-                    unjustified_absence_days=totals.unjustified_absence_days,
-                    incomplete_days=totals.incomplete_days,
-                    days_with_records=totals.days_with_records,
-                )
-            )
+            rows.append(to_monthly_summary_row(user, totals))
 
         ordered, summary = summarize_month(rows, query.sort_by, query.direction)
         by_id = {user.id: user for user in eligible}

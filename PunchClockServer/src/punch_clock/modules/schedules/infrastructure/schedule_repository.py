@@ -1,3 +1,4 @@
+from collections.abc import Collection
 from uuid import UUID
 
 from sqlalchemy import select
@@ -40,6 +41,14 @@ class SqlAlchemyScheduleRepository:
 
     async def list_all(self) -> list[WorkSchedule]:
         result = await self._session.execute(select(WorkScheduleModel))
+        return [to_entity(model) for model in result.scalars()]
+
+    async def list_by_user_ids(self, user_ids: Collection[UUID]) -> list[WorkSchedule]:
+        if not user_ids:
+            return []
+        result = await self._session.execute(
+            select(WorkScheduleModel).where(WorkScheduleModel.user_id.in_(list(user_ids)))
+        )
         return [to_entity(model) for model in result.scalars()]
 
     async def save(self, schedule: WorkSchedule) -> None:
