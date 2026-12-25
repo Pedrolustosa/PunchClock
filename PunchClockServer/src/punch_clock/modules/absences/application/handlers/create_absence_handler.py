@@ -23,6 +23,11 @@ from punch_clock.modules.users.domain.exceptions import UserNotFoundError
 from punch_clock.shared.audit import AuditAction, AuditEvent, AuditLogger
 from punch_clock.shared.clock import Clock
 from punch_clock.shared.month_lock import MonthLock
+from punch_clock.shared.notifications import (
+    NotificationKind,
+    NotificationPublisher,
+    NotificationRequest,
+)
 from punch_clock.shared.unit_of_work import UnitOfWork
 
 
@@ -36,6 +41,7 @@ class CreateAbsenceHandler:
         unit_of_work: UnitOfWork,
         month_lock: MonthLock,
         audit: AuditLogger,
+        notifications: NotificationPublisher,
     ) -> None:
         self._users = users
         self._absences = absences
@@ -44,6 +50,7 @@ class CreateAbsenceHandler:
         self._unit_of_work = unit_of_work
         self._month_lock = month_lock
         self._audit = audit
+        self._notifications = notifications
 
     async def handle(self, command: CreateAbsenceCommand) -> AbsenceDto:
         user = await self._users.get_by_id(command.user_id)
@@ -84,6 +91,19 @@ class CreateAbsenceHandler:
                     "endDate": absence.end_date,
                     "note": absence.note,
                 },
+            )
+        )
+        await self._notifications.publish(
+            NotificationRequest(
+                kind=NotificationKind.ABSENCE_REGISTERED,
+                params={
+                    "absenceKind": absence.kind.value,
+                    "startDate": absence.start_date.isoformat(),
+                    "endDate": absence.end_date.isoformat(),
+                },
+                link="/absences",
+                actor_id=command.actor_id,
+                recipient_ids=(user.id,),
             )
         )
         await self._unit_of_work.commit()

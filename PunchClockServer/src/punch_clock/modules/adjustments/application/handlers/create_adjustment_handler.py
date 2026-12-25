@@ -22,9 +22,15 @@ from punch_clock.modules.adjustments.domain.exceptions import (
 from punch_clock.modules.adjustments.domain.punch_snapshot import PunchSnapshot
 from punch_clock.modules.punches.application.day_validation import Punch
 from punch_clock.modules.punches.application.ports.punch_repository import PunchRepository
+from punch_clock.modules.users.application.ports.user_repository import UserRepository
 from punch_clock.shared.audit import AuditAction, AuditEvent, AuditLogger
 from punch_clock.shared.clock import Clock
 from punch_clock.shared.month_lock import MonthLock
+from punch_clock.shared.notifications import (
+    NotificationKind,
+    NotificationPublisher,
+    NotificationRequest,
+)
 from punch_clock.shared.unit_of_work import UnitOfWork
 
 
@@ -39,6 +45,8 @@ class CreateAdjustmentHandler:
         unit_of_work: UnitOfWork,
         month_lock: MonthLock,
         audit: AuditLogger,
+        users: UserRepository,
+        notifications: NotificationPublisher,
     ) -> None:
         self._adjustments = adjustments
         self._punches = punches
@@ -48,6 +56,8 @@ class CreateAdjustmentHandler:
         self._unit_of_work = unit_of_work
         self._month_lock = month_lock
         self._audit = audit
+        self._users = users
+        self._notifications = notifications
 
     async def handle(self, command: CreateAdjustmentCommand) -> AdjustmentDto:
         now = self._clock.now().astimezone(UTC)
@@ -106,6 +116,20 @@ class CreateAdjustmentHandler:
                     "requestedAt": request.requested_at,
                     "reason": request.reason,
                 },
+            )
+        )
+        requester = await self._users.get_by_id(command.user_id)
+        await self._notifications.publish(
+            NotificationRequest(
+                kind=NotificationKind.ADJUSTMENT_REQUESTED,
+                params={
+                    "employeeName": requester.full_name if requester else None,
+                    "adjustmentKind": request.kind.value,
+                    "workDate": request.work_date.isoformat(),
+                },
+                link=f"/adjustments/review/{request.id}",
+                actor_id=command.user_id,
+                approvers_of=command.user_id,
             )
         )
         await self._unit_of_work.commit()

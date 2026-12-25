@@ -1,0 +1,26 @@
+from collections.abc import Collection, Sequence
+from datetime import datetime
+from typing import Protocol
+from uuid import UUID
+
+from punch_clock.modules.notifications.domain.notification import Notification
+
+
+class NotificationRepository(Protocol):
+    async def add_many(self, notifications: Sequence[Notification]) -> None: ...
+
+    async def exists_by_dedupe_key(self, user_id: UUID, key: str) -> bool: ...
+
+    async def existing_dedupe_keys(self, user_id: UUID, keys: Collection[str]) -> set[str]: ...
+
+    async def get_for_user(self, notification_id: UUID, user_id: UUID) -> Notification | None: ...
+
+    async def mark_read(self, notification_id: UUID, user_id: UUID, now: datetime) -> bool: ...
+
+    async def mark_all_read(self, user_id: UUID, now: datetime) -> int: ...
+
+    async def search(
+        self, user_id: UUID, unread_only: bool, page: int, page_size: int
+    ) -> tuple[list[Notification], int]: ...
+
+    async def count_unread(self, user_id: UUID) -> int: ...

@@ -19,6 +19,7 @@ from punch_clock.modules.closures.domain.month_key import month_of, months_betwe
 from punch_clock.modules.closures.domain.month_snapshot import MonthSnapshot
 from punch_clock.modules.holidays.domain.holiday import Holiday
 from punch_clock.modules.hour_bank.domain.hour_bank_entry import HourBankEntry
+from punch_clock.modules.notifications.domain.notification import Notification
 from punch_clock.modules.punches.domain.exceptions import PunchAlreadyRegisteredError
 from punch_clock.modules.punches.domain.punch import Punch
 from punch_clock.modules.punches.domain.punch_origin import PunchOrigin
@@ -38,6 +39,7 @@ from punch_clock.modules.users.domain.user import User
 from punch_clock.modules.users.domain.user_role import UserRole
 from punch_clock.shared.audit import AuditEvent
 from punch_clock.shared.month_lock import MonthClosedError
+from punch_clock.shared.notifications import NotificationRequest
 from punch_clock.shared.team_access import Actor, NotInTeamError, TeamScope
 
 
@@ -131,6 +133,9 @@ class InMemoryUserRepository:
 
     async def count_active_admins(self) -> int:
         return sum(1 for user in self.users.values() if user.is_active and user.is_admin)
+
+    async def get_active_admin_ids(self) -> list[UUID]:
+        return [user.id for user in self.users.values() if user.is_active and user.is_admin]
 
     async def list_direct_report_ids(self, manager_id: UUID) -> list[UUID]:
         return [user.id for user in self.users.values() if user.manager_id == manager_id]
@@ -746,6 +751,93 @@ class FakeAuditLogger:
 
     async def record(self, event: AuditEvent) -> None:
         self.events.append(event)
+
+
+class FakeNotificationPublisher:
+    def __init__(self) -> None:
+        self.requests: list[NotificationRequest] = []
+
+    async def publish(self, request: NotificationRequest) -> None:
+        self.requests.append(request)
+
+
+class InMemoryNotificationRepository:
+    def __init__(self, notifications: list[Notification] | None = None) -> None:
+        self.notifications: list[Notification] = list(notifications or [])
+
+    async def add_many(self, notifications: Sequence[Notification]) -> None:
+        for notification in notifications:
+            if notification.dedupe_key is not None and await self.exists_by_dedupe_key(
+                notification.user_id, notification.dedupe_key
+            ):
+                raise ValueError("Duplicated notification dedupe key.")
+            self.notifications.append(notification)
+
+    async def exists_by_dedupe_key(self, user_id: UUID, key: str) -> bool:
+        return any(
+            item.user_id == user_id and item.dedupe_key == key for item in self.notifications
+        )
+
+    async def existing_dedupe_keys(self, user_id: UUID, keys: Collection[str]) -> set[str]:
+        return {
+            item.dedupe_key
+            for item in self.notifications
+            if item.user_id == user_id and item.dedupe_key in keys and item.dedupe_key is not None
+        }
+
+    async def get_for_user(self, notification_id: UUID, user_id: UUID) -> Notification | None:
+        return next(
+            (
+                item
+                for item in self.notifications
+                if item.id == notification_id and item.user_id == user_id
+            ),
+            None,
+        )
+
+    async def mark_read(self, notification_id: UUID, user_id: UUID, now: datetime) -> bool:
+        found = await self.get_for_user(notification_id, user_id)
+        if found is None:
+            return False
+        if found.read_at is None:
+            self._replace(replace(found, read_at=now))
+        return True
+
+    async def mark_all_read(self, user_id: UUID, now: datetime) -> int:
+        unread = [
+            item for item in self.notifications if item.user_id == user_id and item.read_at is None
+        ]
+        for item in unread:
+            self._replace(replace(item, read_at=now))
+        return len(unread)
+
+    async def search(
+        self, user_id: UUID, unread_only: bool, page: int, page_size: int
+    ) -> tuple[list[Notification], int]:
+        matches = [
+            item
+            for item in self.notifications
+            if item.user_id == user_id and (not unread_only or item.read_at is None)
+        ]
+        matches.sort(key=lambda item: (item.created_at, str(item.id)), reverse=True)
+        start = (page - 1) * page_size
+        return matches[start : start + page_size], len(matches)
+
+    async def count_unread(self, user_id: UUID) -> int:
+        return sum(
+            1 for item in self.notifications if item.user_id == user_id and item.read_at is None
+        )
+
+    def _replace(self, updated: Notification) -> None:
+        self.notifications = [
+            updated if item.id == updated.id else item for item in self.notifications
+        ]
+
+    def snapshot(self) -> list[Notification]:
+        return list(self.notifications)
+
+    def restore(self, saved: list[Notification]) -> None:
+        self.notifications = list(saved)
 
 
 class InMemoryAuditLogRepository:

@@ -14,6 +14,11 @@ from punch_clock.modules.users.application.ports.user_repository import UserRepo
 from punch_clock.modules.users.domain.exceptions import UserNotFoundError
 from punch_clock.shared.audit import AuditAction, AuditEvent, AuditLogger
 from punch_clock.shared.clock import Clock
+from punch_clock.shared.notifications import (
+    NotificationKind,
+    NotificationPublisher,
+    NotificationRequest,
+)
 from punch_clock.shared.unit_of_work import UnitOfWork
 
 
@@ -35,12 +40,14 @@ class UpsertScheduleHandler:
         clock: Clock,
         unit_of_work: UnitOfWork,
         audit: AuditLogger,
+        notifications: NotificationPublisher,
     ) -> None:
         self._users = users
         self._schedules = schedules
         self._clock = clock
         self._unit_of_work = unit_of_work
         self._audit = audit
+        self._notifications = notifications
 
     async def handle(self, command: UpsertScheduleCommand) -> ScheduleDto:
         if await self._users.get_by_id(command.user_id) is None:
@@ -67,6 +74,18 @@ class UpsertScheduleHandler:
                     "before": schedule_details(previous) if previous else None,
                     "after": schedule_details(schedule),
                 },
+            )
+        )
+        await self._notifications.publish(
+            NotificationRequest(
+                kind=NotificationKind.SCHEDULE_CHANGED,
+                params={
+                    "startTime": schedule.start_time.strftime("%H:%M"),
+                    "endTime": schedule.end_time.strftime("%H:%M"),
+                },
+                link="/profile",
+                actor_id=command.actor_id,
+                recipient_ids=(command.user_id,),
             )
         )
         await self._unit_of_work.commit()

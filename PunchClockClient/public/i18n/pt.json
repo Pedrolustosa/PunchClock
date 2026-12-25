@@ -912,5 +912,31 @@
       "monthClosed": "O mês {{month}} está fechado e não pode ser alterado.",
       "generic": "Algo deu errado. Tente novamente."
     }
+  },
+  "notifications": {
+    "title": "Notificações",
+    "subtitle": "Avisos sobre ajustes, ausências, banco de horas e fechamentos",
+    "bell": "Notificações",
+    "bellUnread": "{{count}} notificação(ões) não lida(s)",
+    "markAllRead": "Marcar todas como lidas",
+    "viewAll": "Ver todas",
+    "unreadOnly": "Somente não lidas",
+    "empty": "Nenhuma notificação por aqui.",
+    "loading": "Carregando notificações...",
+    "loadError": "Não foi possível carregar as notificações.",
+    "retry": "Tentar novamente",
+    "unreadMarker": "Não lida",
+    "kind": {
+      "AdjustmentRequested": "{{employeeName}} solicitou um ajuste ({{adjustmentKind}}) para o dia {{workDate}}.",
+      "AdjustmentApproved": "Seu ajuste ({{adjustmentKind}}) do dia {{workDate}} foi aprovado.",
+      "AdjustmentRejected": "Seu ajuste ({{adjustmentKind}}) do dia {{workDate}} foi rejeitado.",
+      "AbsenceRegistered": "Uma ausência ({{absenceKind}}) foi registrada para você de {{startDate}} a {{endDate}}.",
+      "AbsenceRemoved": "A ausência ({{absenceKind}}) de {{startDate}} a {{endDate}} foi removida.",
+      "HourBankEntryRegistered": "Um lançamento de {{amount}} ({{entryKind}}) foi feito no seu banco de horas para {{workDate}}.",
+      "ScheduleChanged": "Sua jornada foi alterada: {{startTime}} às {{endTime}}.",
+      "MonthClosed": "O mês de {{month}} foi fechado.",
+      "IncompleteDay": "O dia {{date}} ficou incompleto (sem Saída). Solicite um ajuste."
+    },
+    "noteLabel": "Observação: {{note}}"
   }
 }

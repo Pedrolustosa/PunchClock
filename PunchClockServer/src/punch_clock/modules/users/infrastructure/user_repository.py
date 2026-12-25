@@ -169,6 +169,15 @@ class SqlAlchemyUserRepository:
         )
         return total or 0
 
+    async def get_active_admin_ids(self) -> list[UUID]:
+        result = await self._session.execute(
+            select(UserModel.id)
+            .join(UserRoleModel, UserRoleModel.user_id == UserModel.id)
+            .where(UserModel.is_active.is_(True), UserRoleModel.role_name == UserRole.ADMIN.value)
+            .distinct()
+        )
+        return list(result.scalars())
+
     async def list_direct_report_ids(self, manager_id: UUID) -> list[UUID]:
         result = await self._session.execute(
             select(UserModel.id).where(UserModel.manager_id == manager_id)

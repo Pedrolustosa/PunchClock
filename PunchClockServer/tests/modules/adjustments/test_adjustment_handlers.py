@@ -42,10 +42,12 @@ from punch_clock.modules.punches.domain.punch_type import PunchType
 from tests.fakes import (
     FakeAuditLogger,
     FakeMonthLock,
+    FakeNotificationPublisher,
     FakeUnitOfWork,
     FixedClock,
     InMemoryAdjustmentRepository,
     InMemoryPunchRepository,
+    InMemoryUserRepository,
 )
 from tests.modules.adjustments.helpers import NOW, make_request
 from tests.modules.timesheets.helpers import RECIFE, local_punch
@@ -65,6 +67,8 @@ class Scenario:
         self.clock = FixedClock(NOW)
         self.month_lock = FakeMonthLock()
         self.audit = FakeAuditLogger()
+        self.notifications = FakeNotificationPublisher()
+        self.users = InMemoryUserRepository()
 
     def create_handler(self) -> CreateAdjustmentHandler:
         return CreateAdjustmentHandler(
@@ -76,6 +80,8 @@ class Scenario:
             self.unit_of_work,
             self.month_lock,
             self.audit,
+            self.users,
+            self.notifications,
         )
 
     def cancel_handler(self) -> CancelAdjustmentHandler:

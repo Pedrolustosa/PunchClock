@@ -1,0 +1,85 @@
+<div class="notification-bell relative">
+  <button
+    #trigger
+    type="button"
+    class="bell-button relative rounded-md p-2 text-slate-600 hover:bg-slate-100"
+    aria-haspopup="dialog"
+    [attr.aria-expanded]="open()"
+    [attr.aria-controls]="panelId"
+    [attr.aria-label]="(count() > 0 ? 'notifications.bellUnread' : 'notifications.bell') | translate: { count: count() }"
+    (click)="toggle()"
+  >
+    <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9" />
+      <path d="M13.73 21a2 2 0 01-3.46 0" />
+    </svg>
+    @if (count() > 0) {
+      <span class="bell-badge absolute -right-0.5 -top-0.5 min-w-5 rounded-full bg-rose-600 px-1.5 text-center text-[11px] font-semibold leading-5 text-white" aria-hidden="true">{{ badge() }}</span>
+    }
+  </button>
+
+  @if (open()) {
+    <section
+      #panel
+      class="bell-panel absolute right-0 z-40 mt-2 w-80 max-w-[calc(100vw-2rem)] rounded-xl border border-slate-200 bg-white shadow-lg focus:outline-none sm:w-96"
+      role="dialog"
+      tabindex="-1"
+      [id]="panelId"
+      [attr.aria-label]="'notifications.title' | translate"
+    >
+      <header class="flex items-center justify-between gap-2 border-b border-slate-100 px-4 py-3">
+        <h2 class="text-sm font-semibold text-slate-900">{{ 'notifications.title' | translate }}</h2>
+        <button type="button" class="mark-all text-xs font-medium text-indigo-600 hover:text-indigo-700 disabled:cursor-not-allowed disabled:text-slate-400" [disabled]="markingAll() || !hasUnread()" (click)="markAllRead()">
+          {{ 'notifications.markAllRead' | translate }}
+        </button>
+      </header>
+
+      <div class="max-h-96 overflow-y-auto">
+        @if (loading() && views().length === 0) {
+          <p class="bell-loading px-4 py-6 text-center text-sm text-slate-500" role="status">{{ 'notifications.loading' | translate }}</p>
+        } @else if (loadError()) {
+          <div class="bell-error space-y-3 px-4 py-4" role="alert">
+            <p class="text-sm text-rose-700">{{ 'notifications.loadError' | translate }}</p>
+            <button type="button" class="retry btn-secondary" (click)="load()">{{ 'notifications.retry' | translate }}</button>
+          </div>
+        } @else if (views().length === 0) {
+          <p class="bell-empty px-4 py-6 text-center text-sm text-slate-500">{{ 'notifications.empty' | translate }}</p>
+        } @else {
+          <ul class="divide-y divide-slate-100" [attr.aria-busy]="loading()">
+            @for (view of views(); track view.id) {
+              <li>
+                <button
+                  type="button"
+                  class="bell-item flex w-full gap-3 px-4 py-3 text-left hover:bg-slate-50 focus:bg-slate-100 focus:outline-none"
+                  [class.bg-indigo-50]="!view.isRead"
+                  [attr.data-kind]="view.notification.kind"
+                  (click)="openItem(view)"
+                >
+                  <span class="mt-1.5 h-2 w-2 shrink-0 rounded-full" [class.bg-indigo-600]="!view.isRead" aria-hidden="true"></span>
+                  <span class="min-w-0 flex-1">
+                    <span class="item-message block text-sm text-slate-800">{{ view.message }}</span>
+                    @if (view.note) {
+                      <span class="item-note mt-0.5 block text-xs text-slate-600">{{ view.note }}</span>
+                    }
+                    <span class="mt-1 flex items-center gap-2 text-xs text-slate-500">
+                      <span class="item-time">{{ view.relativeTime }}</span>
+                      @if (!view.isRead) {
+                        <span class="unread-marker font-medium text-indigo-700">{{ 'notifications.unreadMarker' | translate }}</span>
+                      }
+                    </span>
+                  </span>
+                </button>
+              </li>
+            }
+          </ul>
+        }
+      </div>
+
+      <footer class="border-t border-slate-100 px-4 py-2 text-center">
+        <a routerLink="/notifications" class="view-all text-sm font-medium text-indigo-600 hover:text-indigo-700" (click)="close()">
+          {{ 'notifications.viewAll' | translate }}
+        </a>
+      </footer>
+    </section>
+  }
+</div>
