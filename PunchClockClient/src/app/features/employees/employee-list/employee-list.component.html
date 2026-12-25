@@ -1,18 +1,25 @@
 <div class="mx-auto max-w-6xl">
   <div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
     <div>
-      <h1 class="text-2xl font-semibold text-slate-900">{{ 'employees.title' | translate }}</h1>
-      <p class="mt-1 text-sm text-slate-500">{{ 'employees.subtitle' | translate }}</p>
+      @if (isTeamView()) {
+        <h1 class="text-2xl font-semibold text-slate-900">{{ 'employees.team.title' | translate }}</h1>
+        <p class="mt-1 text-sm text-slate-500">{{ 'employees.team.subtitle' | translate }}</p>
+      } @else {
+        <h1 class="text-2xl font-semibold text-slate-900">{{ 'employees.title' | translate }}</h1>
+        <p class="mt-1 text-sm text-slate-500">{{ 'employees.subtitle' | translate }}</p>
+      }
     </div>
-    <a routerLink="/employees/new" [queryParams]="listQueryParams()" class="btn-primary sm:w-auto">
-      <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-        <path d="M12 5v14M5 12h14" />
-      </svg>
-      {{ 'employees.new' | translate }}
-    </a>
+    @if (isAdmin()) {
+      <a routerLink="/employees/new" [queryParams]="listQueryParams()" class="btn-primary sm:w-auto">
+        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path d="M12 5v14M5 12h14" />
+        </svg>
+        {{ 'employees.new' | translate }}
+      </a>
+    }
   </div>
 
-  <div class="mb-4 grid gap-3 sm:grid-cols-[1fr_auto]">
+  <div class="mb-4 grid gap-3 sm:grid-cols-[1fr_auto] lg:grid-cols-[1fr_auto_auto]">
     <div>
       <label class="sr-only" for="employeeSearch">{{ 'employees.search' | translate }}</label>
       <input
@@ -32,6 +39,17 @@
         }
       </select>
     </div>
+    @if (isAdmin()) {
+      <div class="flex items-center gap-2">
+        <label class="text-sm font-medium text-slate-700" for="employeeManager">{{ 'employees.filter.manager' | translate }}</label>
+        <select id="employeeManager" class="field-input sm:w-52" [formControl]="managerControl">
+          <option value="">{{ 'employees.filter.allManagers' | translate }}</option>
+          @for (manager of managers(); track manager.id) {
+            <option [value]="manager.id">{{ manager.fullName }}</option>
+          }
+        </select>
+      </div>
+    }
   </div>
 
   @if (notice(); as key) {
@@ -55,7 +73,7 @@
     </div>
   } @else if (result(); as page) {
     @if (page.items.length === 0) {
-      <div class="card text-sm text-slate-500" [class.opacity-60]="loading()">{{ 'employees.empty' | translate }}</div>
+      <div class="card text-sm text-slate-500" [class.opacity-60]="loading()">{{ (isTeamView() ? 'employees.team.empty' : 'employees.empty') | translate }}</div>
     } @else {
       <div class="transition-opacity" [class.opacity-60]="loading()" [attr.aria-busy]="loading()">
         <div class="hidden overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm lg:block">
@@ -66,6 +84,9 @@
                 <th scope="col" class="px-4 py-3">{{ 'employees.columns.registration' | translate }}</th>
                 <th scope="col" class="px-4 py-3">{{ 'employees.columns.jobTitle' | translate }}</th>
                 <th scope="col" class="px-4 py-3">{{ 'employees.columns.department' | translate }}</th>
+                @if (isAdmin()) {
+                  <th scope="col" class="px-4 py-3">{{ 'employees.columns.manager' | translate }}</th>
+                }
                 <th scope="col" class="px-4 py-3">{{ 'employees.columns.roles' | translate }}</th>
                 <th scope="col" class="px-4 py-3">{{ 'employees.columns.status' | translate }}</th>
                 <th scope="col" class="px-4 py-3 text-right">{{ 'employees.columns.actions' | translate }}</th>
@@ -83,6 +104,9 @@
                   <td class="px-4 py-4 font-mono text-slate-700">{{ employee.registrationNumber ?? '—' }}</td>
                   <td class="px-4 py-4 text-slate-700">{{ employee.jobTitle ?? '—' }}</td>
                   <td class="px-4 py-4 text-slate-700">{{ employee.department ?? '—' }}</td>
+                  @if (isAdmin()) {
+                    <td class="manager-cell px-4 py-4 text-slate-700">{{ employee.managerName ?? '—' }}</td>
+                  }
                   <td class="px-4 py-4">
                     <div class="flex flex-wrap gap-1.5">
                       @for (role of employee.roles; track role) {
@@ -125,6 +149,12 @@
                   <dt class="text-xs font-medium uppercase tracking-wide text-slate-500">{{ 'employees.columns.department' | translate }}</dt>
                   <dd class="mt-0.5 text-slate-800">{{ employee.department ?? '—' }}</dd>
                 </div>
+                @if (isAdmin()) {
+                  <div>
+                    <dt class="text-xs font-medium uppercase tracking-wide text-slate-500">{{ 'employees.columns.manager' | translate }}</dt>
+                    <dd class="mt-0.5 text-slate-800">{{ employee.managerName ?? '—' }}</dd>
+                  </div>
+                }
                 <div>
                   <dt class="text-xs font-medium uppercase tracking-wide text-slate-500">{{ 'employees.columns.roles' | translate }}</dt>
                   <dd class="mt-1 flex flex-wrap gap-1.5">
@@ -174,28 +204,33 @@
 
 <ng-template #actions let-employee>
   <div class="flex flex-wrap justify-end gap-2">
-    <a class="btn-secondary px-3 py-1.5" [routerLink]="['/employees', employee.id]" [queryParams]="listQueryParams()">{{ 'employees.actions.edit' | translate }}</a>
-    <a class="btn-secondary px-3 py-1.5" [routerLink]="['/schedules', employee.id]">{{ 'employees.actions.schedule' | translate }}</a>
-    @if (employee.isActive) {
-      @if (employee.id !== currentUserId()) {
+    @if (isAdmin()) {
+      <a class="btn-secondary px-3 py-1.5" [routerLink]="['/employees', employee.id]" [queryParams]="listQueryParams()">{{ 'employees.actions.edit' | translate }}</a>
+      <a class="btn-secondary px-3 py-1.5" [routerLink]="['/schedules', employee.id]">{{ 'employees.actions.schedule' | translate }}</a>
+      @if (employee.isActive) {
+        @if (employee.id !== currentUserId()) {
+          <button
+            type="button"
+            class="btn-secondary px-3 py-1.5 text-red-700 hover:bg-red-50"
+            [disabled]="updatingId() === employee.id"
+            (click)="askDeactivation(employee)"
+          >
+            {{ 'employees.actions.deactivate' | translate }}
+          </button>
+        }
+      } @else {
         <button
           type="button"
-          class="btn-secondary px-3 py-1.5 text-red-700 hover:bg-red-50"
+          class="btn-secondary px-3 py-1.5 text-emerald-700 hover:bg-emerald-50"
           [disabled]="updatingId() === employee.id"
-          (click)="askDeactivation(employee)"
+          (click)="activate(employee)"
         >
-          {{ 'employees.actions.deactivate' | translate }}
+          {{ 'employees.actions.activate' | translate }}
         </button>
       }
     } @else {
-      <button
-        type="button"
-        class="btn-secondary px-3 py-1.5 text-emerald-700 hover:bg-emerald-50"
-        [disabled]="updatingId() === employee.id"
-        (click)="activate(employee)"
-      >
-        {{ 'employees.actions.activate' | translate }}
-      </button>
+      <a class="team-timesheet btn-secondary px-3 py-1.5" routerLink="/timesheet" [queryParams]="{ userId: employee.id }">{{ 'nav.timesheet' | translate }}</a>
+      <a class="team-hour-bank btn-secondary px-3 py-1.5" routerLink="/hour-bank" [queryParams]="{ userId: employee.id }">{{ 'nav.hourBank' | translate }}</a>
     }
   </div>
 </ng-template>

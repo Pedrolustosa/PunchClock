@@ -1,6 +1,7 @@
-import { Component } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
+import { AuthService } from '../../../core/services/auth.service';
 
 interface ReportTab {
   path: string;
@@ -14,6 +15,13 @@ interface ReportTab {
   styleUrl: './reports-shell.component.scss',
 })
 export class ReportsShellComponent {
+  private readonly authService = inject(AuthService);
+
+  protected readonly subtitleKey = computed(() =>
+    this.authService.currentUser()?.roles.includes('Admin')
+      ? 'reports.subtitle'
+      : 'reports.subtitleTeam',
+  );
   protected readonly tabs: readonly ReportTab[] = [
     { path: 'monthly-summary', label: 'reports.tabs.monthlySummary' },
     { path: 'occurrences', label: 'reports.tabs.occurrences' },

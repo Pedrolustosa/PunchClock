@@ -18,6 +18,7 @@ from punch_clock.modules.adjustments.application.requests.list_all_adjustments_p
 from punch_clock.modules.adjustments.domain.adjustment_status import AdjustmentStatus
 from punch_clock.modules.adjustments.domain.exceptions import AdjustmentNotFoundError
 from punch_clock.modules.punches.domain.punch_type import PunchType
+from tests.fakes import admin_actor
 from tests.modules.adjustments.decision_helpers import (
     ADMIN,
     ANA,
@@ -37,14 +38,18 @@ def listing(
     page: int = 1,
     page_size: int = 10,
 ) -> ListAllAdjustmentsQuery:
-    return ListAllAdjustmentsQuery(status=status, search=search, page=page, page_size=page_size)
+    return ListAllAdjustmentsQuery(
+        status=status, search=search, page=page, page_size=page_size, actor=admin_actor()
+    )
 
 
 async def test_detail_of_applicable_pending_has_before_and_after() -> None:
     request = add_exit()
     scenario = DecisionScenario(partial_day(), [request])
 
-    detail = await scenario.detail_handler().handle(GetAdjustmentDetailQuery(request.id))
+    detail = await scenario.detail_handler().handle(
+        GetAdjustmentDetailQuery(request.id, actor=admin_actor())
+    )
 
     assert detail.is_applicable is True
     assert detail.invalid_reason is None
@@ -68,7 +73,9 @@ async def test_detail_of_invalid_pending_has_reason_and_no_after() -> None:
     day = [*partial_day(), local_punch(ANA.id, DAY, PunchType.EXIT, 18)]
     scenario = DecisionScenario(day, [request])
 
-    detail = await scenario.detail_handler().handle(GetAdjustmentDetailQuery(request.id))
+    detail = await scenario.detail_handler().handle(
+        GetAdjustmentDetailQuery(request.id, actor=admin_actor())
+    )
 
     assert detail.is_applicable is False
     assert detail.day_after is None
@@ -80,7 +87,9 @@ async def test_detail_of_decided_request_has_no_days() -> None:
     request = add_exit().reject(ADMIN.id, NOW, "Sem comprovação")
     scenario = DecisionScenario(partial_day(), [request])
 
-    detail = await scenario.detail_handler().handle(GetAdjustmentDetailQuery(request.id))
+    detail = await scenario.detail_handler().handle(
+        GetAdjustmentDetailQuery(request.id, actor=admin_actor())
+    )
 
     assert detail.day_before is None
     assert detail.day_after is None
@@ -91,7 +100,11 @@ async def test_detail_of_decided_request_has_no_days() -> None:
 
 async def test_detail_of_unknown_is_not_found() -> None:
     with pytest.raises(AdjustmentNotFoundError):
-        await DecisionScenario().detail_handler().handle(GetAdjustmentDetailQuery(uuid4()))
+        await (
+            DecisionScenario()
+            .detail_handler()
+            .handle(GetAdjustmentDetailQuery(uuid4(), actor=admin_actor()))
+        )
 
 
 def build_queue() -> tuple[DecisionScenario, dict[str, object]]:
@@ -183,7 +196,7 @@ async def test_list_resolves_users_and_punches_in_one_batch_each() -> None:
 async def test_pending_count() -> None:
     scenario, _ = build_queue()
 
-    result = await scenario.count_handler().handle(GetPendingCountQuery())
+    result = await scenario.count_handler().handle(GetPendingCountQuery(actor=admin_actor()))
 
     assert result.count == 3
 

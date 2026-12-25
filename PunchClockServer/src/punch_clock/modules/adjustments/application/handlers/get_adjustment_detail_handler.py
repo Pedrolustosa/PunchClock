@@ -25,6 +25,7 @@ from punch_clock.modules.adjustments.domain.punch_snapshot import PunchSnapshot
 from punch_clock.modules.punches.application.day_validation import PUNCH_ORDER
 from punch_clock.modules.punches.application.ports.punch_repository import PunchRepository
 from punch_clock.modules.users.application.ports.user_repository import UserRepository
+from punch_clock.shared.team_access import TeamAccess
 
 
 def to_day_punch_dtos(punches: Sequence[PunchSnapshot]) -> list[DayPunchDto]:
@@ -38,7 +39,9 @@ class GetAdjustmentDetailHandler:
         adjustments: AdjustmentRepository,
         punches: PunchRepository,
         users: UserRepository,
+        team: TeamAccess,
     ) -> None:
+        self._team = team
         self._adjustments = adjustments
         self._punches = punches
         self._users = users
@@ -47,6 +50,7 @@ class GetAdjustmentDetailHandler:
         request = await self._adjustments.get_by_id(query.adjustment_id)
         if request is None:
             raise AdjustmentNotFoundError()
+        await self._team.ensure_can_access(query.actor, request.user_id)
         base = (await to_admin_adjustment_dtos([request], self._punches, self._users))[0]
         if request.status != AdjustmentStatus.PENDING:
             return AdjustmentDetailDto(

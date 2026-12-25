@@ -120,6 +120,20 @@
             <p class="field-error">{{ error.key | translate: error.params }}</p>
           }
         </div>
+
+        <div class="sm:col-span-2">
+          <label class="field-label" for="managerId">
+            {{ 'employees.form.manager' | translate }}
+            <span class="font-normal text-slate-400">({{ 'auth.register.optional' | translate }})</span>
+          </label>
+          <select id="managerId" class="field-input" formControlName="managerId" aria-describedby="managerHint">
+            <option value="">{{ 'employees.form.noManager' | translate }}</option>
+            @for (manager of managerOptions(); track manager.id) {
+              <option [value]="manager.id">{{ manager.fullName }}</option>
+            }
+          </select>
+          <p id="managerHint" class="mt-1 text-xs text-slate-500">{{ 'employees.form.managerHint' | translate }}</p>
+        </div>
       </div>
 
       <fieldset formGroupName="roles">

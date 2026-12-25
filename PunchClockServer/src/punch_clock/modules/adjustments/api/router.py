@@ -14,7 +14,7 @@ from punch_clock.core.dependencies import (
     ListMyAdjustmentsHandlerDep,
     RejectAdjustmentHandlerDep,
 )
-from punch_clock.core.security import CurrentUserDep, require_roles
+from punch_clock.core.security import ActorDep, CurrentUserDep, require_roles
 from punch_clock.modules.adjustments.application.commands.approve_adjustment_command import (
     ApproveAdjustmentCommand,
 )
@@ -72,7 +72,7 @@ from punch_clock.modules.adjustments.application.responses.paged_admin_adjustmen
 from punch_clock.modules.users.domain.user_role import UserRole
 
 router = APIRouter(prefix="/api/adjustments", tags=["Adjustments"])
-admin_only = [Depends(require_roles(UserRole.ADMIN))]
+reviewers = [Depends(require_roles(UserRole.ADMIN, UserRole.MANAGER))]
 
 
 @router.post("", status_code=status.HTTP_201_CREATED)
@@ -121,14 +121,15 @@ async def get_my_adjustment(
     )
 
 
-@router.get("/pending-count", dependencies=admin_only)
-async def get_pending_count(handler: GetPendingCountHandlerDep) -> PendingCountDto:
-    return await handler.handle(GetPendingCountQuery())
+@router.get("/pending-count", dependencies=reviewers)
+async def get_pending_count(actor: ActorDep, handler: GetPendingCountHandlerDep) -> PendingCountDto:
+    return await handler.handle(GetPendingCountQuery(actor=actor))
 
 
-@router.get("", dependencies=admin_only)
+@router.get("", dependencies=reviewers)
 async def list_all_adjustments(
     params: Annotated[ListAllAdjustmentsParams, Query()],
+    actor: ActorDep,
     handler: ListAllAdjustmentsHandlerDep,
 ) -> PagedAdminAdjustmentsResponse:
     return await handler.handle(
@@ -137,45 +138,47 @@ async def list_all_adjustments(
             search=params.search,
             page=params.page,
             page_size=params.page_size,
+            actor=actor,
         )
     )
 
 
-@router.get("/{adjustment_id}", dependencies=admin_only)
+@router.get("/{adjustment_id}", dependencies=reviewers)
 async def get_adjustment_detail(
     adjustment_id: UUID,
+    actor: ActorDep,
     handler: GetAdjustmentDetailHandlerDep,
 ) -> AdjustmentDetailDto:
-    return await handler.handle(GetAdjustmentDetailQuery(adjustment_id=adjustment_id))
+    return await handler.handle(GetAdjustmentDetailQuery(adjustment_id=adjustment_id, actor=actor))
 
 
-@router.post("/{adjustment_id}/approve", dependencies=admin_only)
+@router.post("/{adjustment_id}/approve", dependencies=reviewers)
 async def approve_adjustment(
     adjustment_id: UUID,
-    current_user: CurrentUserDep,
+    actor: ActorDep,
     handler: ApproveAdjustmentHandlerDep,
     request: ApproveAdjustmentRequest | None = None,
 ) -> AdminAdjustmentDto:
     return await handler.handle(
         ApproveAdjustmentCommand(
             adjustment_id=adjustment_id,
-            admin_id=current_user.user_id,
+            actor=actor,
             note=request.note if request else None,
         )
     )
 
 
-@router.post("/{adjustment_id}/reject", dependencies=admin_only)
+@router.post("/{adjustment_id}/reject", dependencies=reviewers)
 async def reject_adjustment(
     adjustment_id: UUID,
     request: RejectAdjustmentRequest,
-    current_user: CurrentUserDep,
+    actor: ActorDep,
     handler: RejectAdjustmentHandlerDep,
 ) -> AdminAdjustmentDto:
     return await handler.handle(
         RejectAdjustmentCommand(
             adjustment_id=adjustment_id,
-            admin_id=current_user.user_id,
+            actor=actor,
             note=request.note,
         )
     )

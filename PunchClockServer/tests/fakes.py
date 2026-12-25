@@ -38,6 +38,7 @@ from punch_clock.modules.users.domain.user import User
 from punch_clock.modules.users.domain.user_role import UserRole
 from punch_clock.shared.audit import AuditEvent
 from punch_clock.shared.month_lock import MonthClosedError
+from punch_clock.shared.team_access import Actor, NotInTeamError, TeamScope
 
 
 class InMemoryUserRepository:
@@ -79,12 +80,16 @@ class InMemoryUserRepository:
         status: EmployeeStatus,
         page: int,
         page_size: int,
+        manager_id: UUID | None = None,
+        user_ids: Collection[UUID] | None = None,
     ) -> tuple[list[User], int]:
         term = (search or "").casefold()
         matching = [
             user
             for user in self.users.values()
-            if (
+            if (user_ids is None or user.id in user_ids)
+            and (manager_id is None or user.manager_id == manager_id)
+            and (
                 not term
                 or term in user.full_name.casefold()
                 or term in user.email.casefold()
@@ -103,30 +108,94 @@ class InMemoryUserRepository:
         status: EmployeeStatus,
         department: str | None,
         search: str | None,
+        user_ids: Collection[UUID] | None = None,
     ) -> list[User]:
         self.report_queries += 1
         wanted = (department or "").casefold()
-        matching, _ = await self.search(search, status, 1, max(len(self.users), 1))
+        matching, _ = await self.search(
+            search, status, 1, max(len(self.users), 1), user_ids=user_ids
+        )
         return [
             user for user in matching if not wanted or (user.department or "").casefold() == wanted
         ]
 
-    async def list_departments(self) -> list[str]:
+    async def list_departments(self, user_ids: Collection[UUID] | None = None) -> list[str]:
         names = {
             user.department
             for user in self.users.values()
-            if user.department and user.department.strip()
+            if user.department
+            and user.department.strip()
+            and (user_ids is None or user.id in user_ids)
         }
         return sorted(names, key=lambda name: (name.casefold(), name))
 
     async def count_active_admins(self) -> int:
         return sum(1 for user in self.users.values() if user.is_active and user.is_admin)
 
+    async def list_direct_report_ids(self, manager_id: UUID) -> list[UUID]:
+        return [user.id for user in self.users.values() if user.manager_id == manager_id]
+
+    async def count_active_reports(self, manager_id: UUID) -> int:
+        return sum(
+            1
+            for user in self.users.values()
+            if user.manager_id == manager_id and user.is_active and user.id != manager_id
+        )
+
+    async def get_manager_chain(self, user_id: UUID, max_depth: int) -> list[UUID]:
+        chain: list[UUID] = []
+        current = self.users.get(user_id)
+        while current is not None and current.manager_id is not None and len(chain) < max_depth:
+            chain.append(current.manager_id)
+            if current.manager_id == user_id:
+                break
+            current = self.users.get(current.manager_id)
+        return chain
+
+    async def list_managers(self) -> list[User]:
+        return sorted(
+            (user for user in self.users.values() if user.is_active and user.is_manager),
+            key=lambda user: (user.full_name.casefold(), str(user.id)),
+        )
+
     async def add(self, user: User) -> None:
         self.users[user.id] = user
 
     async def update(self, user: User) -> None:
         self.users[user.id] = user
+
+
+class FakeTeamAccess:
+    def __init__(self, users: InMemoryUserRepository) -> None:
+        self._users = users
+        self.checks: list[tuple[UUID, UUID]] = []
+
+    async def scope(self, actor: Actor) -> TeamScope:
+        if actor.is_admin:
+            return TeamScope(all_users=True)
+        if not actor.is_manager:
+            return TeamScope(all_users=False)
+        reports = await self._users.list_direct_report_ids(actor.user_id)
+        return TeamScope(
+            all_users=False, user_ids=frozenset(id_ for id_ in reports if id_ != actor.user_id)
+        )
+
+    async def ensure_can_access(self, actor: Actor, target_user_id: UUID) -> None:
+        self.checks.append((actor.user_id, target_user_id))
+        if not (await self.scope(actor)).includes(target_user_id):
+            raise NotInTeamError()
+
+
+def admin_actor(user_id: UUID | None = None) -> Actor:
+    return Actor(user_id=user_id or uuid4(), roles=frozenset({UserRole.ADMIN.value}))
+
+
+def manager_actor(user_id: UUID) -> Actor:
+    return Actor(user_id=user_id, roles=frozenset({UserRole.MANAGER.value, UserRole.USER.value}))
+
+
+def actor_of(user: User) -> Actor:
+    return Actor(user_id=user.id, roles=frozenset(role.value for role in user.roles))
 
 
 class InMemoryRoleRepository:
@@ -359,11 +428,14 @@ class InMemoryAdjustmentRepository:
         search: str | None,
         page: int,
         page_size: int,
+        user_ids: Collection[UUID] | None = None,
     ) -> tuple[list[AdjustmentRequest], int]:
         term = (search or "").casefold()
 
         def matches(request: AdjustmentRequest) -> bool:
             if status is not None and request.status != status:
+                return False
+            if user_ids is not None and request.user_id not in user_ids:
                 return False
             if not term:
                 return True
@@ -386,9 +458,12 @@ class InMemoryAdjustmentRepository:
         start = (page - 1) * page_size
         return ordered[start : start + page_size], len(ordered)
 
-    async def count_pending(self) -> int:
+    async def count_pending(self, user_ids: Collection[UUID] | None = None) -> int:
         return sum(
-            1 for request in self.requests.values() if request.status == AdjustmentStatus.PENDING
+            1
+            for request in self.requests.values()
+            if request.status == AdjustmentStatus.PENDING
+            and (user_ids is None or request.user_id in user_ids)
         )
 
     async def count_pending_in_period(self, start: date, end: date) -> int:
@@ -759,6 +834,7 @@ def make_user(
     full_name: str = "John Doe",
     is_active: bool = True,
     registration_number: str | None = None,
+    manager_id: UUID | None = None,
 ) -> User:
     return User(
         id=uuid4(),
@@ -770,6 +846,7 @@ def make_user(
         created_at=datetime.now(UTC),
         is_active=is_active,
         registration_number=registration_number,
+        manager_id=manager_id,
     )
 
 

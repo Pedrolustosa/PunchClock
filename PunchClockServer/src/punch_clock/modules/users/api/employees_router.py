@@ -7,10 +7,11 @@ from punch_clock.core.dependencies import (
     CreateEmployeeHandlerDep,
     GetEmployeeHandlerDep,
     ListEmployeesHandlerDep,
+    ListManagersHandlerDep,
     SetEmployeeActiveHandlerDep,
     UpdateEmployeeHandlerDep,
 )
-from punch_clock.core.security import CurrentUserDep, require_roles
+from punch_clock.core.security import ActorDep, CurrentUserDep, require_roles
 from punch_clock.modules.users.application.commands.create_employee_command import (
     CreateEmployeeCommand,
 )
@@ -25,6 +26,7 @@ from punch_clock.modules.users.application.queries.get_employee_query import Get
 from punch_clock.modules.users.application.queries.list_employees_query import (
     ListEmployeesQuery,
 )
+from punch_clock.modules.users.application.queries.list_managers_query import ListManagersQuery
 from punch_clock.modules.users.application.requests.create_employee_request import (
     CreateEmployeeRequest,
 )
@@ -37,21 +39,21 @@ from punch_clock.modules.users.application.requests.set_employee_active_request 
 from punch_clock.modules.users.application.requests.update_employee_request import (
     UpdateEmployeeRequest,
 )
+from punch_clock.modules.users.application.responses.managers_response import ManagersResponse
 from punch_clock.modules.users.application.responses.paged_employees_response import (
     PagedEmployeesResponse,
 )
 from punch_clock.modules.users.domain.user_role import UserRole
 
-router = APIRouter(
-    prefix="/api/employees",
-    tags=["Employees"],
-    dependencies=[Depends(require_roles(UserRole.ADMIN))],
-)
+router = APIRouter(prefix="/api/employees", tags=["Employees"])
+admin_only = [Depends(require_roles(UserRole.ADMIN))]
+team_readers = [Depends(require_roles(UserRole.ADMIN, UserRole.MANAGER))]
 
 
-@router.get("")
+@router.get("", dependencies=team_readers)
 async def list_employees(
     request: Annotated[ListEmployeesRequest, Query()],
+    actor: ActorDep,
     handler: ListEmployeesHandlerDep,
 ) -> PagedEmployeesResponse:
     return await handler.handle(
@@ -60,16 +62,25 @@ async def list_employees(
             status=request.status,
             page=request.page,
             page_size=request.page_size,
+            manager_id=request.manager_id,
+            actor=actor,
         )
     )
 
 
-@router.get("/{employee_id}")
-async def get_employee(employee_id: UUID, handler: GetEmployeeHandlerDep) -> EmployeeDto:
-    return await handler.handle(GetEmployeeQuery(employee_id=employee_id))
+@router.get("/managers", dependencies=admin_only)
+async def list_managers(handler: ListManagersHandlerDep) -> ManagersResponse:
+    return await handler.handle(ListManagersQuery())
 
 
-@router.post("", status_code=status.HTTP_201_CREATED)
+@router.get("/{employee_id}", dependencies=team_readers)
+async def get_employee(
+    employee_id: UUID, actor: ActorDep, handler: GetEmployeeHandlerDep
+) -> EmployeeDto:
+    return await handler.handle(GetEmployeeQuery(employee_id=employee_id, actor=actor))
+
+
+@router.post("", status_code=status.HTTP_201_CREATED, dependencies=admin_only)
 async def create_employee(
     request: CreateEmployeeRequest,
     current_user: CurrentUserDep,
@@ -85,11 +96,12 @@ async def create_employee(
             job_title=request.job_title,
             department=request.department,
             actor_id=current_user.user_id,
+            manager_id=request.manager_id,
         )
     )
 
 
-@router.put("/{employee_id}")
+@router.put("/{employee_id}", dependencies=admin_only)
 async def update_employee(
     employee_id: UUID,
     request: UpdateEmployeeRequest,
@@ -106,11 +118,12 @@ async def update_employee(
             registration_number=request.registration_number,
             job_title=request.job_title,
             department=request.department,
+            manager_id=request.manager_id,
         )
     )
 
 
-@router.put("/{employee_id}/active")
+@router.put("/{employee_id}/active", dependencies=admin_only)
 async def set_employee_active(
     employee_id: UUID,
     request: SetEmployeeActiveRequest,

@@ -16,7 +16,12 @@ from punch_clock.modules.adjustments.domain.exceptions import (
 from punch_clock.modules.punches.domain.punch_origin import PunchOrigin
 from punch_clock.modules.punches.domain.punch_type import PunchType
 from punch_clock.shared.exceptions import ForbiddenError
-from tests.fakes import FakeUnitOfWork, InMemoryAdjustmentRepository, InMemoryUserRepository
+from tests.fakes import (
+    FakeUnitOfWork,
+    InMemoryAdjustmentRepository,
+    InMemoryUserRepository,
+    admin_actor,
+)
 from tests.modules.adjustments.decision_helpers import (
     ADMIN,
     ANA,
@@ -31,7 +36,9 @@ from tests.modules.timesheets.helpers import local_punch
 
 
 def approve(request_id, note: str | None = "Conferido") -> ApproveAdjustmentCommand:
-    return ApproveAdjustmentCommand(adjustment_id=request_id, admin_id=ADMIN.id, note=note)
+    return ApproveAdjustmentCommand(
+        adjustment_id=request_id, actor=admin_actor(ADMIN.id), note=note
+    )
 
 
 async def test_add_creates_punch_marked_as_adjustment() -> None:

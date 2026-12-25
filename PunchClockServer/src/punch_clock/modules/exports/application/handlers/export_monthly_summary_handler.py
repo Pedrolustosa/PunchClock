@@ -61,7 +61,7 @@ class ExportMonthlySummaryHandler:
             query.format,
             query.lang,
             lambda extension: monthly_summary_file_name(query.lang, report.month, extension),
-            query.actor_id,
+            query.actor.user_id,
             {
                 "month": report.month,
                 **filter_details(filters),

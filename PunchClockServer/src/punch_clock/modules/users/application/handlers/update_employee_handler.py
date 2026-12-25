@@ -6,9 +6,12 @@ from punch_clock.modules.users.application.commands.update_employee_command impo
 )
 from punch_clock.modules.users.application.dtos.employee_dto import EmployeeDto
 from punch_clock.modules.users.application.employee_rules import (
+    ensure_has_no_active_reports,
     ensure_keeps_an_active_admin,
     ensure_roles_exist,
     ensure_unique_identity,
+    manager_name_of,
+    resolve_manager,
 )
 from punch_clock.modules.users.application.mappers import to_employee_dto
 from punch_clock.modules.users.application.ports.user_repository import UserRepository
@@ -70,6 +73,17 @@ class UpdateEmployeeHandler:
                 raise CannotRemoveOwnAdminRoleError()
             await ensure_keeps_an_active_admin(self._users, user)
 
+        if user.is_manager and UserRole.MANAGER not in command.roles:
+            await ensure_has_no_active_reports(self._users, user)
+
+        previous_manager = await manager_name_of(self._users, user)
+        manager_name = previous_manager
+        manager_id = user.manager_id
+        if command.manager_id != user.manager_id:
+            manager = await resolve_manager(self._users, user.id, command.manager_id)
+            manager_id = manager.id if manager else None
+            manager_name = manager.full_name if manager else None
+
         updated = user.update_profile(
             full_name=command.full_name.strip(),
             email=email,
@@ -77,9 +91,12 @@ class UpdateEmployeeHandler:
             registration_number=command.registration_number,
             job_title=command.job_title,
             department=command.department,
+            manager_id=manager_id,
         )
         await self._users.update(updated)
         changes = employee_changes(user, updated)
+        if user.manager_id != updated.manager_id:
+            changes["manager"] = [previous_manager, manager_name]
         if changes:
             await self._audit.record(
                 AuditEvent.of(
@@ -91,4 +108,4 @@ class UpdateEmployeeHandler:
                 )
             )
         await self._unit_of_work.commit()
-        return to_employee_dto(updated)
+        return to_employee_dto(updated, manager_name)

@@ -24,6 +24,7 @@ from tests.fakes import (
     FakeAuditLogger,
     FakeMonthLock,
     FakePunchCorrector,
+    FakeTeamAccess,
     FakeUnitOfWork,
     FixedClock,
     InMemoryAdjustmentRepository,
@@ -103,6 +104,7 @@ class DecisionScenario:
             self.unit_of_work,
             self.month_lock,
             self.audit,
+            FakeTeamAccess(self.users),
         )
 
     def reject_handler(self) -> RejectAdjustmentHandler:
@@ -114,13 +116,18 @@ class DecisionScenario:
             self.unit_of_work,
             self.month_lock,
             self.audit,
+            FakeTeamAccess(self.users),
         )
 
     def detail_handler(self) -> GetAdjustmentDetailHandler:
-        return GetAdjustmentDetailHandler(self.adjustments, self.punches, self.users)
+        return GetAdjustmentDetailHandler(
+            self.adjustments, self.punches, self.users, FakeTeamAccess(self.users)
+        )
 
     def list_handler(self) -> ListAllAdjustmentsHandler:
-        return ListAllAdjustmentsHandler(self.adjustments, self.punches, self.users)
+        return ListAllAdjustmentsHandler(
+            self.adjustments, self.punches, self.users, FakeTeamAccess(self.users)
+        )
 
     def count_handler(self) -> GetPendingCountHandler:
-        return GetPendingCountHandler(self.adjustments)
+        return GetPendingCountHandler(self.adjustments, FakeTeamAccess(self.users))

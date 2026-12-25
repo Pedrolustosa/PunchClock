@@ -8,7 +8,7 @@ from punch_clock.modules.users.application.queries.list_employees_query import (
 )
 from punch_clock.modules.users.domain.employee_status import EmployeeStatus
 from punch_clock.modules.users.infrastructure.user_repository import escape_like
-from tests.fakes import InMemoryUserRepository, make_user
+from tests.fakes import FakeTeamAccess, InMemoryUserRepository, admin_actor, make_user
 
 PEOPLE = [
     make_user(email="ana@punchclock.dev", full_name="Ana Souza", registration_number="EMP-001"),
@@ -18,17 +18,23 @@ PEOPLE = [
 ]
 
 
+def with_team(users: InMemoryUserRepository) -> tuple[InMemoryUserRepository, FakeTeamAccess]:
+    return users, FakeTeamAccess(users)
+
+
 def query(
     search: str | None = None,
     status: EmployeeStatus = EmployeeStatus.ALL,
     page: int = 1,
     page_size: int = 10,
 ) -> ListEmployeesQuery:
-    return ListEmployeesQuery(search=search, status=status, page=page, page_size=page_size)
+    return ListEmployeesQuery(
+        search=search, status=status, page=page, page_size=page_size, actor=admin_actor()
+    )
 
 
 async def names(search: str | None = None, status: EmployeeStatus = EmployeeStatus.ALL) -> list:
-    handler = ListEmployeesHandler(InMemoryUserRepository(PEOPLE))
+    handler = ListEmployeesHandler(*with_team(InMemoryUserRepository(PEOPLE)))
     result = await handler.handle(query(search=search, status=status))
     return [item.full_name for item in result.items]
 
@@ -62,7 +68,7 @@ async def test_paginates_with_totals() -> None:
     people = [
         make_user(email=f"user{i:02}@punchclock.dev", full_name=f"User {i:02}") for i in range(25)
     ]
-    handler = ListEmployeesHandler(InMemoryUserRepository(people))
+    handler = ListEmployeesHandler(*with_team(InMemoryUserRepository(people)))
 
     first = await handler.handle(query(page=1, page_size=10))
     last = await handler.handle(query(page=3, page_size=10))
@@ -79,7 +85,7 @@ async def test_paginates_with_totals() -> None:
 
 
 async def test_empty_result_has_zero_pages() -> None:
-    handler = ListEmployeesHandler(InMemoryUserRepository())
+    handler = ListEmployeesHandler(*with_team(InMemoryUserRepository()))
 
     result = await handler.handle(query())
 

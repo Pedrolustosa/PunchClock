@@ -222,6 +222,9 @@ from punch_clock.modules.users.application.handlers.get_profile_handler import G
 from punch_clock.modules.users.application.handlers.list_employees_handler import (
     ListEmployeesHandler,
 )
+from punch_clock.modules.users.application.handlers.list_managers_handler import (
+    ListManagersHandler,
+)
 from punch_clock.modules.users.application.handlers.remove_role_handler import RemoveRoleHandler
 from punch_clock.modules.users.application.handlers.set_employee_active_handler import (
     SetEmployeeActiveHandler,
@@ -237,10 +240,12 @@ from punch_clock.modules.users.application.ports.user_repository import UserRepo
 from punch_clock.modules.users.infrastructure.refresh_token_session_revoker import (
     RefreshTokenSessionRevoker,
 )
+from punch_clock.modules.users.infrastructure.team_access import SqlAlchemyTeamAccess
 from punch_clock.modules.users.infrastructure.user_repository import SqlAlchemyUserRepository
 from punch_clock.shared.audit import AuditLogger
 from punch_clock.shared.clock import Clock, SystemClock
 from punch_clock.shared.month_lock import MonthLock
+from punch_clock.shared.team_access import TeamAccess
 from punch_clock.shared.unit_of_work import UnitOfWork
 
 SettingsDep = Annotated[Settings, Depends(get_settings)]
@@ -297,6 +302,13 @@ PunchRepositoryDep = Annotated[PunchRepository, Depends(get_punch_repository)]
 ScheduleRepositoryDep = Annotated[ScheduleRepository, Depends(get_schedule_repository)]
 ClockDep = Annotated[Clock, Depends(get_clock)]
 WorkTimeZoneDep = Annotated[ZoneInfo, Depends(get_work_time_zone)]
+
+
+def get_team_access(session: SessionDep) -> TeamAccess:
+    return SqlAlchemyTeamAccess(session)
+
+
+TeamAccessDep = Annotated[TeamAccess, Depends(get_team_access)]
 
 
 def get_audit_log_repository(session: SessionDep) -> AuditLogRepository:
@@ -395,12 +407,18 @@ def get_list_roles_handler(roles: RoleRepositoryDep) -> ListRolesHandler:
     return ListRolesHandler(roles)
 
 
-def get_list_employees_handler(users: UserRepositoryDep) -> ListEmployeesHandler:
-    return ListEmployeesHandler(users)
+def get_list_employees_handler(
+    users: UserRepositoryDep, team: TeamAccessDep
+) -> ListEmployeesHandler:
+    return ListEmployeesHandler(users, team)
 
 
-def get_get_employee_handler(users: UserRepositoryDep) -> GetEmployeeHandler:
-    return GetEmployeeHandler(users)
+def get_list_managers_handler(users: UserRepositoryDep) -> ListManagersHandler:
+    return ListManagersHandler(users)
+
+
+def get_get_employee_handler(users: UserRepositoryDep, team: TeamAccessDep) -> GetEmployeeHandler:
+    return GetEmployeeHandler(users, team)
 
 
 def get_create_employee_handler(
@@ -541,6 +559,7 @@ AssignRoleHandlerDep = Annotated[AssignRoleHandler, Depends(get_assign_role_hand
 RemoveRoleHandlerDep = Annotated[RemoveRoleHandler, Depends(get_remove_role_handler)]
 ListRolesHandlerDep = Annotated[ListRolesHandler, Depends(get_list_roles_handler)]
 ListEmployeesHandlerDep = Annotated[ListEmployeesHandler, Depends(get_list_employees_handler)]
+ListManagersHandlerDep = Annotated[ListManagersHandler, Depends(get_list_managers_handler)]
 GetEmployeeHandlerDep = Annotated[GetEmployeeHandler, Depends(get_get_employee_handler)]
 CreateEmployeeHandlerDep = Annotated[CreateEmployeeHandler, Depends(get_create_employee_handler)]
 UpdateEmployeeHandlerDep = Annotated[UpdateEmployeeHandler, Depends(get_update_employee_handler)]
@@ -565,8 +584,9 @@ def get_get_my_timesheet_handler(timesheets: TimesheetServiceDep) -> GetMyTimesh
 
 def get_get_employee_timesheet_handler(
     timesheets: TimesheetServiceDep,
+    team: TeamAccessDep,
 ) -> GetEmployeeTimesheetHandler:
-    return GetEmployeeTimesheetHandler(timesheets)
+    return GetEmployeeTimesheetHandler(timesheets, team)
 
 
 GetMyTimesheetHandlerDep = Annotated[GetMyTimesheetHandler, Depends(get_get_my_timesheet_handler)]
@@ -592,9 +612,10 @@ def get_get_hour_bank_handler(
     clock: ClockDep,
     time_zone: WorkTimeZoneDep,
     closed_balances: ClosedBalanceReaderDep,
+    team: TeamAccessDep,
 ) -> GetHourBankHandler:
     return GetHourBankHandler(
-        users, punches, entries, timesheets, clock, time_zone, closed_balances
+        users, punches, entries, timesheets, clock, time_zone, closed_balances, team=team
     )
 
 
@@ -689,9 +710,10 @@ def get_approve_adjustment_handler(
     unit_of_work: UnitOfWorkDep,
     month_lock: MonthLockDep,
     audit: AuditLoggerDep,
+    team: TeamAccessDep,
 ) -> ApproveAdjustmentHandler:
     return ApproveAdjustmentHandler(
-        adjustments, punches, corrector, users, clock, unit_of_work, month_lock, audit
+        adjustments, punches, corrector, users, clock, unit_of_work, month_lock, audit, team
     )
 
 
@@ -703,9 +725,10 @@ def get_reject_adjustment_handler(
     unit_of_work: UnitOfWorkDep,
     month_lock: MonthLockDep,
     audit: AuditLoggerDep,
+    team: TeamAccessDep,
 ) -> RejectAdjustmentHandler:
     return RejectAdjustmentHandler(
-        adjustments, punches, users, clock, unit_of_work, month_lock, audit
+        adjustments, punches, users, clock, unit_of_work, month_lock, audit, team
     )
 
 
@@ -713,20 +736,24 @@ def get_list_all_adjustments_handler(
     adjustments: AdjustmentRepositoryDep,
     punches: PunchRepositoryDep,
     users: UserRepositoryDep,
+    team: TeamAccessDep,
 ) -> ListAllAdjustmentsHandler:
-    return ListAllAdjustmentsHandler(adjustments, punches, users)
+    return ListAllAdjustmentsHandler(adjustments, punches, users, team)
 
 
 def get_get_adjustment_detail_handler(
     adjustments: AdjustmentRepositoryDep,
     punches: PunchRepositoryDep,
     users: UserRepositoryDep,
+    team: TeamAccessDep,
 ) -> GetAdjustmentDetailHandler:
-    return GetAdjustmentDetailHandler(adjustments, punches, users)
+    return GetAdjustmentDetailHandler(adjustments, punches, users, team)
 
 
-def get_get_pending_count_handler(adjustments: AdjustmentRepositoryDep) -> GetPendingCountHandler:
-    return GetPendingCountHandler(adjustments)
+def get_get_pending_count_handler(
+    adjustments: AdjustmentRepositoryDep, team: TeamAccessDep
+) -> GetPendingCountHandler:
+    return GetPendingCountHandler(adjustments, team)
 
 
 CreateAdjustmentHandlerDep = Annotated[
@@ -945,8 +972,10 @@ def get_hour_bank_calculator(
 HourBankCalculatorDep = Annotated[HourBankCalculator, Depends(get_hour_bank_calculator)]
 
 
-def get_report_filters_handler(users: UserRepositoryDep) -> ReportFiltersHandler:
-    return ReportFiltersHandler(users)
+def get_report_filters_handler(
+    users: UserRepositoryDep, team: TeamAccessDep
+) -> ReportFiltersHandler:
+    return ReportFiltersHandler(users, team)
 
 
 def get_monthly_summary_handler(
@@ -956,8 +985,9 @@ def get_monthly_summary_handler(
     closed_months: ClosedMonthReaderDep,
     clock: ClockDep,
     time_zone: WorkTimeZoneDep,
+    team: TeamAccessDep,
 ) -> MonthlySummaryHandler:
-    return MonthlySummaryHandler(users, punches, timesheets, closed_months, clock, time_zone)
+    return MonthlySummaryHandler(users, punches, timesheets, closed_months, clock, time_zone, team)
 
 
 def get_occurrences_handler(
@@ -966,16 +996,18 @@ def get_occurrences_handler(
     timesheets: TimesheetServiceDep,
     clock: ClockDep,
     time_zone: WorkTimeZoneDep,
+    team: TeamAccessDep,
 ) -> OccurrencesHandler:
-    return OccurrencesHandler(users, punches, timesheets, clock, time_zone)
+    return OccurrencesHandler(users, punches, timesheets, clock, time_zone, team)
 
 
 def get_balances_handler(
     users: UserRepositoryDep,
     punches: PunchRepositoryDep,
     hour_bank: HourBankCalculatorDep,
+    team: TeamAccessDep,
 ) -> BalancesHandler:
-    return BalancesHandler(users, punches, hour_bank)
+    return BalancesHandler(users, punches, hour_bank, team)
 
 
 ReportFiltersHandlerDep = Annotated[ReportFiltersHandler, Depends(get_report_filters_handler)]
@@ -1008,8 +1040,9 @@ def get_export_timesheet_handler(
     clock: ClockDep,
     time_zone: WorkTimeZoneDep,
     finisher: ExportFinisherDep,
+    team: TeamAccessDep,
 ) -> ExportTimesheetHandler:
-    return ExportTimesheetHandler(timesheets, users, clock, time_zone, finisher)
+    return ExportTimesheetHandler(timesheets, users, clock, time_zone, finisher, team)
 
 
 def get_export_monthly_summary_handler(

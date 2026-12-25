@@ -9,7 +9,7 @@ import { LanguageCode, LanguageService } from '../../../core/services/language.s
 import { formatSignedDuration } from '../../../core/utils/duration';
 import { resolveHttpErrorMessage } from '../../../core/utils/http-error';
 import { formatMinutes } from '../../../core/utils/minutes';
-import { ScheduleService } from '../../schedules/schedule.service';
+import { EmployeePickerComponent } from '../../../shared/employee-picker/employee-picker.component';
 import { EntryFormComponent } from '../entry-form/entry-form.component';
 import { HourBankService } from '../hour-bank.service';
 
@@ -20,22 +20,16 @@ const LOCALES: Record<LanguageCode, string> = {
 
 const MONTH_PATTERN = /^\d{4}-(0[1-9]|1[0-2])$/;
 
-interface EmployeeOption {
-  id: string;
-  label: string;
-}
-
 type LoadResult = { bank: HourBank } | { error: unknown };
 
 @Component({
   selector: 'app-hour-bank-page',
-  imports: [RouterLink, TranslatePipe, EntryFormComponent],
+  imports: [EmployeePickerComponent, RouterLink, TranslatePipe, EntryFormComponent],
   templateUrl: './hour-bank-page.component.html',
   styleUrl: './hour-bank-page.component.scss',
 })
 export class HourBankPageComponent {
   private readonly hourBankService = inject(HourBankService);
-  private readonly scheduleService = inject(ScheduleService);
   private readonly authService = inject(AuthService);
   private readonly languageService = inject(LanguageService);
   private readonly translate = inject(TranslateService);
@@ -47,7 +41,6 @@ export class HourBankPageComponent {
   protected readonly loading = signal(true);
   protected readonly loadError = signal<string | null>(null);
   protected readonly requestedUserId = signal<string | null>(null);
-  protected readonly employees = signal<EmployeeOption[]>([]);
   protected readonly formOpen = signal(false);
   protected readonly savedMessage = signal(false);
 
@@ -55,18 +48,13 @@ export class HourBankPageComponent {
   protected readonly isAdmin = computed(
     () => this.authService.currentUser()?.roles.includes('Admin') ?? false,
   );
+  protected readonly canPickEmployee = computed(() => {
+    const roles = this.authService.currentUser()?.roles ?? [];
+    return roles.includes('Admin') || roles.includes('Manager');
+  });
   protected readonly selectedUserId = computed(
     () => this.requestedUserId() ?? this.currentUserId(),
   );
-
-  protected readonly employeeOptions = computed<EmployeeOption[]>(() => {
-    const options = this.employees();
-    const bank = this.bank();
-    if (!bank || options.some((option) => option.id === bank.userId)) {
-      return options;
-    }
-    return [...options, { id: bank.userId, label: bank.fullName }];
-  });
 
   private readonly locale = computed(() => LOCALES[this.languageService.currentLanguage()]);
   private readonly monthFormatter = computed(
@@ -111,24 +99,11 @@ export class HourBankPageComponent {
       .subscribe((result) => this.applyResult(result));
 
     this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((query) => {
-      this.requestedUserId.set(this.isAdmin() ? query.get('userId') || null : null);
+      this.requestedUserId.set(this.canPickEmployee() ? query.get('userId') || null : null);
       this.formOpen.set(false);
       this.savedMessage.set(false);
       this.reload();
     });
-
-    if (this.isAdmin()) {
-      this.scheduleService
-        .loadAll()
-        .pipe(takeUntilDestroyed())
-        .subscribe({
-          next: (items) =>
-            this.employees.set(
-              items.map(({ user }) => ({ id: user.id, label: `${user.fullName} — ${user.email}` })),
-            ),
-          error: () => this.employees.set([]),
-        });
-    }
   }
 
   protected reload(): void {
@@ -137,11 +112,10 @@ export class HourBankPageComponent {
     this.requests.next(this.requestedUserId());
   }
 
-  protected onEmployeeChange(event: Event): void {
-    const userId = (event.target as HTMLSelectElement).value;
+  protected onEmployeeSelected(userId: string | null): void {
     void this.router.navigate([], {
       relativeTo: this.route,
-      queryParams: { userId: userId === this.currentUserId() ? null : userId },
+      queryParams: { userId },
     });
   }
 
@@ -183,7 +157,7 @@ export class HourBankPageComponent {
   protected timesheetParams(bank: HourBank, month: MonthBalance): Record<string, string | null> {
     return {
       month: month.month,
-      userId: this.isAdmin() && bank.userId !== this.currentUserId() ? bank.userId : null,
+      userId: this.canPickEmployee() && bank.userId !== this.currentUserId() ? bank.userId : null,
     };
   }
 

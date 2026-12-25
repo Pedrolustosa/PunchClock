@@ -22,6 +22,7 @@ from punch_clock.modules.reports.domain.occurrences import OccurrenceType, extra
 from punch_clock.modules.timesheets.application.month_period import MonthPeriod
 from punch_clock.modules.users.application.ports.user_repository import UserRepository
 from punch_clock.shared.clock import Clock
+from punch_clock.shared.team_access import TeamAccess
 
 MAX_PERIOD_DAYS = 93
 
@@ -52,7 +53,9 @@ class OccurrencesHandler:
         timesheets: TimesheetAssembler,
         clock: Clock,
         time_zone: ZoneInfo,
+        team: TeamAccess,
     ) -> None:
+        self._team = team
         self._users = users
         self._punches = punches
         self._timesheets = timesheets
@@ -77,7 +80,9 @@ class OccurrencesHandler:
         today = self._clock.now().astimezone(UTC).astimezone(self._time_zone).date()
         check_period(query.date_from, query.date_to, today)
 
-        employees = await load_report_employees(self._users, query.filters)
+        employees = await load_report_employees(
+            self._users, query.filters, await self._team.scope(query.actor)
+        )
         first_work_dates = await self._punches.get_first_work_dates()
         eligible = started_by(employees, first_work_dates, query.date_to)
 

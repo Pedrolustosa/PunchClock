@@ -1,6 +1,8 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+
+from punch_clock.shared.team_access import Actor
 
 
 @dataclass(frozen=True, slots=True)
 class GetPendingCountQuery:
-    pass
+    actor: Actor = field(kw_only=True)

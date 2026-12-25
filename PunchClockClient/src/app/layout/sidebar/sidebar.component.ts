@@ -36,6 +36,11 @@ export class SidebarComponent {
   protected readonly isAdmin = computed(
     () => this.authService.currentUser()?.roles.includes('Admin') ?? false,
   );
+  protected readonly isManager = computed(
+    () => this.authService.currentUser()?.roles.includes('Manager') ?? false,
+  );
+  protected readonly canReview = computed(() => this.isAdmin() || this.isManager());
+  protected readonly isTeamManager = computed(() => this.isManager() && !this.isAdmin());
   protected readonly pendingCount = this.adjustmentService.pendingCount;
   protected readonly ownAdjustmentsActive = computed(() => {
     const path = this.url().split(/[?#]/)[0];
@@ -48,7 +53,7 @@ export class SidebarComponent {
 
   constructor() {
     effect(() => {
-      if (this.isAdmin()) {
+      if (this.canReview()) {
         untracked(() => this.adjustmentService.refreshPendingCount());
       }
     });

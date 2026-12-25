@@ -14,3 +14,4 @@ class CreateEmployeeCommand:
     job_title: str | None
     department: str | None
     actor_id: UUID | None = None
+    manager_id: UUID | None = None

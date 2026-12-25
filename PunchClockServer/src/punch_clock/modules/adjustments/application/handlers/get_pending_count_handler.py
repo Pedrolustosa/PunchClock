@@ -5,11 +5,14 @@ from punch_clock.modules.adjustments.application.ports.adjustment_repository imp
 from punch_clock.modules.adjustments.application.queries.get_pending_count_query import (
     GetPendingCountQuery,
 )
+from punch_clock.shared.team_access import TeamAccess
 
 
 class GetPendingCountHandler:
-    def __init__(self, adjustments: AdjustmentRepository) -> None:
+    def __init__(self, adjustments: AdjustmentRepository, team: TeamAccess) -> None:
         self._adjustments = adjustments
+        self._team = team
 
     async def handle(self, query: GetPendingCountQuery) -> PendingCountDto:
-        return PendingCountDto(count=await self._adjustments.count_pending())
+        scope = await self._team.scope(query.actor)
+        return PendingCountDto(count=await self._adjustments.count_pending(scope.restriction()))

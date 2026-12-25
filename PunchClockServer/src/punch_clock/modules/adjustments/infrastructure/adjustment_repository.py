@@ -1,3 +1,4 @@
+from collections.abc import Collection
 from datetime import date, datetime
 from uuid import UUID
 
@@ -52,9 +53,13 @@ def by_user(
 
 
 def filter_all(
-    status: AdjustmentStatus | None, search: str | None
+    status: AdjustmentStatus | None,
+    search: str | None,
+    user_ids: Collection[UUID] | None = None,
 ) -> Select[tuple[AdjustmentRequestModel]]:
     statement = select(AdjustmentRequestModel)
+    if user_ids is not None:
+        statement = statement.where(AdjustmentRequestModel.user_id.in_(list(user_ids)))
     if status is not None:
         statement = statement.where(AdjustmentRequestModel.status == status.value)
     if search:
@@ -187,8 +192,9 @@ class SqlAlchemyAdjustmentRepository:
         search: str | None,
         page: int,
         page_size: int,
+        user_ids: Collection[UUID] | None = None,
     ) -> tuple[list[AdjustmentRequest], int]:
-        filtered = filter_all(status, search)
+        filtered = filter_all(status, search, user_ids)
         total = await self._session.scalar(select(func.count()).select_from(filtered.subquery()))
         is_pending = AdjustmentRequestModel.status == AdjustmentStatus.PENDING.value
         result = await self._session.execute(
@@ -203,12 +209,13 @@ class SqlAlchemyAdjustmentRepository:
         )
         return [to_entity(model) for model in result.scalars()], total or 0
 
-    async def count_pending(self) -> int:
-        total = await self._session.scalar(
-            select(func.count()).where(
-                AdjustmentRequestModel.status == AdjustmentStatus.PENDING.value
-            )
+    async def count_pending(self, user_ids: Collection[UUID] | None = None) -> int:
+        statement = select(func.count()).where(
+            AdjustmentRequestModel.status == AdjustmentStatus.PENDING.value
         )
+        if user_ids is not None:
+            statement = statement.where(AdjustmentRequestModel.user_id.in_(list(user_ids)))
+        total = await self._session.scalar(statement)
         return total or 0
 
     async def count_pending_in_period(self, start: date, end: date) -> int:

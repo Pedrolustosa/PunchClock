@@ -23,6 +23,7 @@ from punch_clock.modules.reports.application.queries.occurrences_query import (
 from punch_clock.modules.reports.domain.occurrences import OccurrenceType
 from punch_clock.modules.timesheets.application.timesheet_view import TimesheetView
 from punch_clock.modules.users.domain.user import User
+from tests.fakes import admin_actor
 from tests.modules.exports.helpers import (
     ADJUSTED_DAY,
     EARLY_MINUTE_DAY,
@@ -225,7 +226,9 @@ async def test_timesheet_content_is_the_same_in_both_languages() -> None:
 
 async def test_monthly_summary_document() -> None:
     scenario = ExportScenario()
-    report = await scenario.monthly().handle(MonthlySummaryQuery(month="2026-11"))
+    report = await scenario.monthly().handle(
+        MonthlySummaryQuery(month="2026-11", actor=admin_actor())
+    )
     document = build_monthly_summary_document(
         ExportLang.PT,
         report,
@@ -272,7 +275,9 @@ async def test_monthly_summary_document() -> None:
 async def test_occurrences_document_counts_each_type() -> None:
     scenario = ExportScenario()
     collected = await scenario.occurrences().collect(
-        OccurrencesQuery(date_from=date(2026, 11, 1), date_to=date(2026, 11, 30))
+        OccurrencesQuery(
+            date_from=date(2026, 11, 1), date_to=date(2026, 11, 30), actor=admin_actor()
+        )
     )
     document = build_occurrences_document(
         ExportLang.EN,
@@ -311,7 +316,7 @@ async def test_occurrences_document_counts_each_type() -> None:
 
 async def test_balances_document_has_totals() -> None:
     scenario = ExportScenario()
-    report = await scenario.balances().handle(BalancesQuery())
+    report = await scenario.balances().handle(BalancesQuery(actor=admin_actor()))
     document = build_balances_document(ExportLang.PT, report, ReportFilterSummary(), GENERATED_AT)
 
     table = document.tables[0]
@@ -333,7 +338,9 @@ async def test_balances_document_has_totals() -> None:
 
 async def test_reports_have_same_content_in_both_languages() -> None:
     scenario = ExportScenario()
-    report = await scenario.monthly().handle(MonthlySummaryQuery(month="2026-11"))
+    report = await scenario.monthly().handle(
+        MonthlySummaryQuery(month="2026-11", actor=admin_actor())
+    )
     documents = [
         build_monthly_summary_document(
             lang, report, ReportFilterSummary(), None, RECIFE, GENERATED_AT, partial=False

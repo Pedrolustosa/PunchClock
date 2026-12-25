@@ -25,6 +25,7 @@ from punch_clock.modules.punches.application.ports.punch_repository import Punch
 from punch_clock.modules.users.application.ports.user_repository import UserRepository
 from punch_clock.modules.users.domain.exceptions import UserNotFoundError
 from punch_clock.shared.clock import Clock
+from punch_clock.shared.team_access import TeamAccess
 
 
 class GetHourBankHandler:
@@ -37,8 +38,11 @@ class GetHourBankHandler:
         clock: Clock,
         time_zone: ZoneInfo,
         closed_balances: ClosedBalanceReader | None = None,
+        *,
+        team: TeamAccess,
     ) -> None:
         self._users = users
+        self._team = team
         self._punches = punches
         self._time_zone = time_zone
         self._calculator = HourBankCalculator(
@@ -48,6 +52,8 @@ class GetHourBankHandler:
     async def handle(
         self, query: GetMyHourBankQuery | GetEmployeeHourBankQuery
     ) -> HourBankResponse:
+        if isinstance(query, GetEmployeeHourBankQuery):
+            await self._team.ensure_can_access(query.actor, query.user_id)
         user = await self._users.get_by_id(query.user_id)
         if user is None:
             raise UserNotFoundError()

@@ -20,6 +20,7 @@ from punch_clock.modules.timesheets.application.timesheet_service import Timeshe
 from punch_clock.modules.users.domain.user import User
 from punch_clock.modules.users.domain.user_role import UserRole
 from tests.fakes import (
+    FakeTeamAccess,
     FixedClock,
     InMemoryAbsenceRepository,
     InMemoryHolidayRepository,
@@ -125,16 +126,27 @@ class ReportScenario:
             self.closed_months,
         )
 
+    def team(self) -> FakeTeamAccess:
+        return FakeTeamAccess(self.users)
+
     def calculator(self) -> HourBankCalculator:
         return HourBankCalculator(self.entries, self.timesheets(), self.clock, RECIFE)
 
     def monthly(self) -> MonthlySummaryHandler:
         return MonthlySummaryHandler(
-            self.users, self.punches, self.timesheets(), self.closed_months, self.clock, RECIFE
+            self.users,
+            self.punches,
+            self.timesheets(),
+            self.closed_months,
+            self.clock,
+            RECIFE,
+            self.team(),
         )
 
     def occurrences(self) -> OccurrencesHandler:
-        return OccurrencesHandler(self.users, self.punches, self.timesheets(), self.clock, RECIFE)
+        return OccurrencesHandler(
+            self.users, self.punches, self.timesheets(), self.clock, RECIFE, self.team()
+        )
 
     def balances(self) -> BalancesHandler:
-        return BalancesHandler(self.users, self.punches, self.calculator())
+        return BalancesHandler(self.users, self.punches, self.calculator(), self.team())

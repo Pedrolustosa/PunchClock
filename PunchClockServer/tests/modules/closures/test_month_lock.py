@@ -56,6 +56,7 @@ from tests.fakes import (
     InMemoryHolidayRepository,
     InMemoryHourBankEntryRepository,
     InMemoryUserRepository,
+    admin_actor,
 )
 from tests.modules.absences.helpers import make_absence
 from tests.modules.absences.test_absence_handlers import ADMIN as ABSENCE_ADMIN
@@ -110,13 +111,13 @@ async def test_deciding_adjustment_in_closed_month_is_rejected(decision: str) ->
         if decision == "approve":
             await scenario.approve_handler().handle(
                 ApproveAdjustmentCommand(
-                    adjustment_id=request.id, admin_id=DECISION_ADMIN.id, note=None
+                    adjustment_id=request.id, actor=admin_actor(DECISION_ADMIN.id), note=None
                 )
             )
         else:
             await scenario.reject_handler().handle(
                 RejectAdjustmentCommand(
-                    adjustment_id=request.id, admin_id=DECISION_ADMIN.id, note="Sem prova"
+                    adjustment_id=request.id, actor=admin_actor(DECISION_ADMIN.id), note="Sem prova"
                 )
             )
 
@@ -134,13 +135,13 @@ async def test_deciding_adjustment_in_open_month_works(decision: str) -> None:
     if decision == "approve":
         await scenario.approve_handler().handle(
             ApproveAdjustmentCommand(
-                adjustment_id=request.id, admin_id=DECISION_ADMIN.id, note=None
+                adjustment_id=request.id, actor=admin_actor(DECISION_ADMIN.id), note=None
             )
         )
     else:
         await scenario.reject_handler().handle(
             RejectAdjustmentCommand(
-                adjustment_id=request.id, admin_id=DECISION_ADMIN.id, note="Sem prova"
+                adjustment_id=request.id, actor=admin_actor(DECISION_ADMIN.id), note="Sem prova"
             )
         )
 

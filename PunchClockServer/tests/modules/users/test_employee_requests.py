@@ -82,7 +82,7 @@ def test_details_longer_than_80_characters_are_rejected(field: str) -> None:
     assert error_fields(error.value) == [field]
 
 
-@pytest.mark.parametrize("roles", [[], ["Manager"]])
+@pytest.mark.parametrize("roles", [[], ["Supervisor"]])
 def test_invalid_roles_are_rejected(roles: list[str]) -> None:
     with pytest.raises(ValidationError) as error:
         CreateEmployeeRequest.model_validate(create_payload(roles=roles))

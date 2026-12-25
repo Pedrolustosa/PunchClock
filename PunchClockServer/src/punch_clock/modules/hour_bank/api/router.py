@@ -6,7 +6,7 @@ from punch_clock.core.dependencies import (
     CreateHourBankEntryHandlerDep,
     GetHourBankHandlerDep,
 )
-from punch_clock.core.security import CurrentUserDep, require_roles
+from punch_clock.core.security import ActorDep, CurrentUserDep, require_roles
 from punch_clock.modules.hour_bank.application.commands.create_hour_bank_entry_command import (
     CreateHourBankEntryCommand,
 )
@@ -36,12 +36,13 @@ async def get_my_hour_bank(
     return await handler.handle(GetMyHourBankQuery(user_id=current_user.user_id))
 
 
-@router.get("/{user_id}", dependencies=[Depends(require_roles(UserRole.ADMIN))])
+@router.get("/{user_id}", dependencies=[Depends(require_roles(UserRole.ADMIN, UserRole.MANAGER))])
 async def get_employee_hour_bank(
     user_id: UUID,
+    actor: ActorDep,
     handler: GetHourBankHandlerDep,
 ) -> HourBankResponse:
-    return await handler.handle(GetEmployeeHourBankQuery(user_id=user_id))
+    return await handler.handle(GetEmployeeHourBankQuery(user_id=user_id, actor=actor))
 
 
 @router.post(

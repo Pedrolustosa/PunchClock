@@ -10,6 +10,8 @@ export interface Employee extends User {
   jobTitle: string | null;
   department: string | null;
   createdAt: string;
+  managerId: string | null;
+  managerName: string | null;
 }
 
 export interface PagedEmployees {
@@ -25,6 +27,7 @@ export interface EmployeeListParams {
   status: EmployeeStatusFilter;
   page: number;
   pageSize: number;
+  managerId?: string | null;
 }
 
 export interface UpdateEmployeePayload {
@@ -34,10 +37,21 @@ export interface UpdateEmployeePayload {
   registrationNumber: string | null;
   jobTitle: string | null;
   department: string | null;
+  managerId: string | null;
 }
 
 export interface CreateEmployeePayload extends UpdateEmployeePayload {
   password: string;
+}
+
+export interface ManagerOption {
+  id: string;
+  fullName: string;
+  email: string;
+}
+
+export interface ManagersResponse {
+  items: ManagerOption[];
 }
 
 export interface Role {

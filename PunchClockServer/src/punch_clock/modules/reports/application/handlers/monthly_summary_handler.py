@@ -25,6 +25,7 @@ from punch_clock.modules.timesheets.application.ports.closed_month_reader import
 )
 from punch_clock.modules.users.application.ports.user_repository import UserRepository
 from punch_clock.shared.clock import Clock
+from punch_clock.shared.team_access import TeamAccess
 
 
 class MonthlySummaryHandler:
@@ -36,7 +37,9 @@ class MonthlySummaryHandler:
         closed_months: ClosedMonthReader,
         clock: Clock,
         time_zone: ZoneInfo,
+        team: TeamAccess,
     ) -> None:
+        self._team = team
         self._users = users
         self._punches = punches
         self._timesheets = timesheets
@@ -50,7 +53,9 @@ class MonthlySummaryHandler:
         if period.first_day > today:
             raise FutureReportMonthError()
 
-        employees = await load_report_employees(self._users, query.filters)
+        employees = await load_report_employees(
+            self._users, query.filters, await self._team.scope(query.actor)
+        )
         first_work_dates = await self._punches.get_first_work_dates()
         eligible = started_by(employees, first_work_dates, period.last_day)
 

@@ -13,7 +13,7 @@ def to_user_dto(user: User) -> UserDto:
     )
 
 
-def to_employee_dto(user: User) -> EmployeeDto:
+def to_employee_dto(user: User, manager_name: str | None = None) -> EmployeeDto:
     return EmployeeDto(
         id=user.id,
         full_name=user.full_name,
@@ -25,4 +25,6 @@ def to_employee_dto(user: User) -> EmployeeDto:
         job_title=user.job_title,
         department=user.department,
         created_at=user.created_at,
+        manager_id=user.manager_id,
+        manager_name=manager_name if user.manager_id else None,
     )

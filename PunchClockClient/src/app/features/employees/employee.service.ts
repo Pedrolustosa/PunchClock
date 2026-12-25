@@ -1,11 +1,13 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, map } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
   CreateEmployeePayload,
   Employee,
   EmployeeListParams,
+  ManagerOption,
+  ManagersResponse,
   PagedEmployees,
   Role,
   UpdateEmployeePayload,
@@ -24,7 +26,16 @@ export class EmployeeService {
     if (params.search.trim()) {
       query = query.set('search', params.search.trim());
     }
+    if (params.managerId) {
+      query = query.set('managerId', params.managerId);
+    }
     return this.http.get<PagedEmployees>(this.url, { params: query });
+  }
+
+  managers(): Observable<ManagerOption[]> {
+    return this.http
+      .get<ManagersResponse>(`${this.url}/managers`)
+      .pipe(map((response) => response.items));
   }
 
   get(id: string): Observable<Employee> {

@@ -27,11 +27,13 @@ from tests.fakes import (
     FakeAuditLogger,
     FakeMonthLock,
     FakeMonthTotalsProvider,
+    FakeTeamAccess,
     FakeUnitOfWork,
     FixedClock,
     InMemoryHourBankEntryRepository,
     InMemoryPunchRepository,
     InMemoryUserRepository,
+    admin_actor,
     make_user,
 )
 from tests.modules.hour_bank.helpers import NOW, TODAY, make_entry
@@ -80,6 +82,7 @@ def get_handler(
         month_totals=totals,
         clock=FixedClock(NOW),
         time_zone=RECIFE,
+        team=FakeTeamAccess(InMemoryUserRepository()),
     )
 
 
@@ -132,7 +135,7 @@ async def test_get_rejects_unknown_user() -> None:
     )
 
     with pytest.raises(UserNotFoundError):
-        await handler.handle(GetEmployeeHourBankQuery(user_id=uuid4()))
+        await handler.handle(GetEmployeeHourBankQuery(user_id=uuid4(), actor=admin_actor()))
 
 
 async def test_get_calls_month_totals_once_per_month() -> None:
@@ -172,7 +175,7 @@ async def test_get_includes_creator_name_and_orders_entries() -> None:
     totals = FakeMonthTotalsProvider()
 
     response = await get_handler(InMemoryPunchRepository(), entries, totals).handle(
-        GetEmployeeHourBankQuery(user_id=ANA.id)
+        GetEmployeeHourBankQuery(user_id=ANA.id, actor=admin_actor())
     )
 
     assert response.full_name == "Ana Souza"
