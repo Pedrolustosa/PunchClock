@@ -164,6 +164,15 @@ export const routes: Routes = [
         ],
       },
       {
+        path: 'inconsistencies',
+        canActivate: [roleGuard],
+        data: { roles: ['Admin', 'Manager'] },
+        loadComponent: () =>
+          import('./features/inconsistencies/inconsistency-list/inconsistency-list.component').then(
+            (m) => m.InconsistencyListComponent,
+          ),
+      },
+      {
         path: 'audit',
         canActivate: [roleGuard],
         data: { roles: ['Admin'] },

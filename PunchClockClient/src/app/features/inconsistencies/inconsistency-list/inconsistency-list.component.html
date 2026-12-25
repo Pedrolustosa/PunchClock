@@ -1,0 +1,184 @@
+<div class="mx-auto max-w-6xl">
+  <div class="mb-6">
+    <h1 class="text-2xl font-semibold text-slate-900">{{ 'inconsistencies.title' | translate }}</h1>
+    <p class="page-subtitle mt-1 text-sm text-slate-500">{{ 'inconsistencies.subtitle' | translate }}</p>
+  </div>
+
+  <div class="filters mb-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
+    <div>
+      <label class="field-label" for="findingFrom">{{ 'inconsistencies.filters.from' | translate }}</label>
+      <input id="findingFrom" type="date" class="field-input sm:w-44" [value]="periodFrom()" [max]="today" (change)="onFromChange($event)" />
+    </div>
+    <div>
+      <label class="field-label" for="findingTo">{{ 'inconsistencies.filters.to' | translate }}</label>
+      <input id="findingTo" type="date" class="field-input sm:w-44" [value]="periodTo()" [min]="periodFrom()" [max]="today" (change)="onToChange($event)" />
+    </div>
+    <div>
+      <label class="field-label" for="findingEmployee">{{ 'inconsistencies.filters.employee' | translate }}</label>
+      <select id="findingEmployee" class="field-input sm:w-60" (change)="onEmployeeChange($event)">
+        <option value="" [selected]="!params().userId">{{ 'inconsistencies.filters.allEmployees' | translate }}</option>
+        @if (selectedEmployeeMissing()) {
+          <option [value]="params().userId" selected>{{ params().userId }}</option>
+        }
+        @for (employee of employees(); track employee.id) {
+          <option [value]="employee.id" [selected]="employee.id === params().userId">{{ employee.fullName }}{{ employee.isActive ? '' : ' ' + ('employees.picker.inactive' | translate) }}</option>
+        }
+      </select>
+    </div>
+    <div>
+      <label class="field-label" for="findingDepartment">{{ 'inconsistencies.filters.department' | translate }}</label>
+      <select id="findingDepartment" class="field-input sm:w-52" (change)="onDepartmentChange($event)">
+        <option value="" [selected]="!params().department">{{ 'reports.filters.allDepartments' | translate }}</option>
+        @for (name of departments(); track name) {
+          <option [value]="name" [selected]="name === params().department">{{ name }}</option>
+        }
+      </select>
+    </div>
+    <div>
+      <label class="field-label" for="findingSeverity">{{ 'inconsistencies.filters.severity' | translate }}</label>
+      <select id="findingSeverity" class="field-input sm:w-40" (change)="onSeverityChange($event)">
+        <option value="" [selected]="!params().severity">{{ 'inconsistencies.filters.all' | translate }}</option>
+        @for (severity of severities; track severity) {
+          <option [value]="severity" [selected]="severity === params().severity">{{ 'inconsistencies.severity.' + severity | translate }}</option>
+        }
+      </select>
+    </div>
+    <div>
+      <label class="field-label" for="findingCode">{{ 'inconsistencies.filters.code' | translate }}</label>
+      <select id="findingCode" class="field-input sm:w-56" (change)="onCodeChange($event)">
+        <option value="" [selected]="!params().code">{{ 'inconsistencies.filters.all' | translate }}</option>
+        @for (code of codes; track code) {
+          <option [value]="code" [selected]="code === params().code">{{ 'inconsistencies.code.' + code | translate }}</option>
+        }
+      </select>
+    </div>
+    <label class="include-dismissed flex items-center gap-2 py-2.5 text-sm text-slate-700">
+      <input type="checkbox" class="h-4 w-4 rounded border-slate-300 text-indigo-600" [checked]="params().includeDismissed" (change)="onIncludeDismissedChange($event)" />
+      {{ 'inconsistencies.filters.includeDismissed' | translate }}
+    </label>
+    <button type="button" class="clear-filters btn-secondary sm:w-auto" [disabled]="!hasFilters()" (click)="clearFilters()">
+      {{ 'reports.filters.clear' | translate }}
+    </button>
+  </div>
+
+  @if (actionError(); as message) {
+    <div class="action-error alert alert-error mb-4" role="alert">{{ message }}</div>
+  }
+
+  @if (loading() && !result()) {
+    <div class="card text-sm text-slate-500" role="status">{{ 'inconsistencies.loading' | translate }}</div>
+  } @else if (loadError(); as message) {
+    <div class="card space-y-4">
+      <div class="alert alert-error" role="alert">
+        <p class="font-medium">{{ 'inconsistencies.loadError' | translate }}</p>
+        <p class="load-error-message mt-1">{{ message }}</p>
+      </div>
+      <button type="button" class="retry btn-secondary" (click)="load()">{{ 'inconsistencies.retry' | translate }}</button>
+    </div>
+  } @else if (result(); as page) {
+    <div class="summary mb-4 flex flex-col gap-3" [class.opacity-60]="loading()">
+      <div class="flex flex-wrap items-center gap-2">
+        @for (severity of severities; track severity) {
+          <button
+            type="button"
+            class="severity-chip inline-flex items-center gap-2 rounded-full border px-3 py-1 text-sm font-medium transition"
+            [class.border-indigo-500]="params().severity === severity"
+            [class.bg-indigo-50]="params().severity === severity"
+            [class.text-indigo-700]="params().severity === severity"
+            [class.border-slate-200]="params().severity !== severity"
+            [class.bg-white]="params().severity !== severity"
+            [class.text-slate-700]="params().severity !== severity"
+            [attr.aria-pressed]="params().severity === severity"
+            [attr.data-severity]="severity"
+            (click)="toggleSeverity(severity)"
+          >
+            {{ 'inconsistencies.severity.' + severity | translate }}
+            <span class="chip-count rounded-full bg-slate-100 px-2 text-xs tabular-nums text-slate-700">{{ page.summary.bySeverity[severity] ?? 0 }}</span>
+          </button>
+        }
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        @for (code of codes; track code) {
+          @if ((page.summary.byCode[code] ?? 0) > 0 || params().code === code) {
+            <button
+              type="button"
+              class="code-chip inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-medium transition"
+              [class.border-indigo-500]="params().code === code"
+              [class.bg-indigo-50]="params().code === code"
+              [class.text-indigo-700]="params().code === code"
+              [class.border-slate-200]="params().code !== code"
+              [class.bg-white]="params().code !== code"
+              [class.text-slate-600]="params().code !== code"
+              [attr.aria-pressed]="params().code === code"
+              [attr.data-code]="code"
+              (click)="toggleCode(code)"
+            >
+              {{ 'inconsistencies.code.' + code | translate }}
+              <span class="chip-count tabular-nums">{{ page.summary.byCode[code] ?? 0 }}</span>
+            </button>
+          }
+        }
+      </div>
+    </div>
+
+    @if (page.items.length === 0) {
+      <div class="card empty-state text-sm text-slate-500" [class.opacity-60]="loading()">{{ 'inconsistencies.empty' | translate }}</div>
+    } @else {
+      <div class="space-y-6 transition-opacity" [class.opacity-60]="loading()" [attr.aria-busy]="loading()">
+        @for (group of groups(); track group.date) {
+          <section class="finding-group" [attr.data-date]="group.date">
+            <h2 class="group-date mb-2 text-sm font-semibold text-slate-700 first-letter:uppercase">{{ formatDate(group.date) }}</h2>
+            <div class="divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+              @for (finding of group.items; track trackFinding(finding)) {
+                <app-finding-row
+                  [finding]="finding"
+                  [explainerEnabled]="page.explainerEnabled"
+                  [busy]="saving()"
+                  (dismiss)="openDismiss($event)"
+                  (restore)="openRestore($event)"
+                />
+              }
+            </div>
+          </section>
+        }
+      </div>
+
+      <div class="mt-6 flex flex-col items-center justify-between gap-3 sm:flex-row">
+        <p class="total-count text-sm text-slate-500">{{ 'inconsistencies.total' | translate: { count: page.totalItems } }}</p>
+        <nav class="flex items-center gap-3" [attr.aria-label]="'employees.pagination.page' | translate: { page: params().page, total: totalPages() }">
+          <button type="button" class="btn-secondary page-previous" [disabled]="loading() || params().page <= 1" (click)="goToPage(params().page - 1)">
+            {{ 'employees.pagination.previous' | translate }}
+          </button>
+          <span class="page-label text-sm font-medium text-slate-700" aria-live="polite">
+            {{ 'employees.pagination.page' | translate: { page: params().page, total: totalPages() } }}
+          </span>
+          <button type="button" class="btn-secondary page-next" [disabled]="loading() || params().page >= totalPages()" (click)="goToPage(params().page + 1)">
+            {{ 'employees.pagination.next' | translate }}
+          </button>
+        </nav>
+      </div>
+    }
+  }
+</div>
+
+@if (dismissTarget(); as target) {
+  <app-dismiss-dialog
+    [description]="describe(target)"
+    [busy]="saving()"
+    [error]="dialogError()"
+    (confirmed)="confirmDismiss($event)"
+    (cancelled)="closeDialogs()"
+  />
+}
+
+@if (restoreTarget(); as target) {
+  <app-confirm-dialog
+    [title]="'inconsistencies.restore' | translate"
+    [message]="('inconsistencies.restoreConfirm' | translate) + ' ' + describe(target)"
+    [confirmLabel]="'inconsistencies.restore' | translate"
+    [cancelLabel]="'common.cancel' | translate"
+    [busy]="saving()"
+    (confirmed)="confirmRestore()"
+    (cancelled)="closeDialogs()"
+  />
+}

@@ -26,6 +26,9 @@ class AuditAction(StrEnum):
     MONTH_CLOSURE_CLOSED = "MonthClosure.Closed"
     MONTH_CLOSURE_REOPENED = "MonthClosure.Reopened"
     EXPORT_GENERATED = "Export.Generated"
+    INCONSISTENCY_DISMISSED = "Inconsistency.Dismissed"
+    INCONSISTENCY_RESTORED = "Inconsistency.Restored"
+    INCONSISTENCY_EXPLAINED = "Inconsistency.Explained"
 
     @property
     def entity_type(self) -> str:

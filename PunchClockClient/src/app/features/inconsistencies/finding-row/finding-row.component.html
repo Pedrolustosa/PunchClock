@@ -1,0 +1,56 @@
+@let item = finding();
+<div class="finding-row px-4 py-4 sm:px-5" [class.finding-dismissed]="item.dismissed" [attr.data-code]="item.code" [attr.data-user]="item.userId">
+  <div class="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between" [class.opacity-60]="item.dismissed">
+    <div class="min-w-0 flex-1">
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="severity-badge inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold" [class]="severityClass()" [attr.data-severity]="item.severity">
+          {{ 'inconsistencies.severity.' + item.severity | translate }}
+        </span>
+        <span class="code-label text-sm font-medium text-slate-700">{{ 'inconsistencies.code.' + item.code | translate }}</span>
+        <span class="text-slate-300" aria-hidden="true">·</span>
+        <span class="employee-name text-sm font-semibold text-slate-900">{{ item.employeeName }}</span>
+        @if (item.department) {
+          <span class="department text-xs text-slate-500">{{ item.department }}</span>
+        }
+      </div>
+      <p class="finding-description mt-1.5 text-sm text-slate-600">{{ descriptionKey() | translate: descriptionParams() }}</p>
+      @if (item.dismissed) {
+        <p class="dismissed-by mt-1.5 text-xs text-slate-500">{{ 'inconsistencies.dismissedBy' | translate: { name: item.dismissedByName ?? '', date: dismissedAt() } }}</p>
+        @if (item.note) {
+          <p class="dismissed-note mt-0.5 text-xs italic text-slate-500">{{ item.note }}</p>
+        }
+      }
+    </div>
+    <div class="flex flex-wrap items-center gap-2 lg:justify-end">
+      <a class="open-timesheet text-sm font-medium text-indigo-700 hover:underline" [routerLink]="['/timesheet']" [queryParams]="timesheetQuery()">{{ 'inconsistencies.openTimesheet' | translate }}</a>
+      @if (explainerEnabled() && !item.dismissed) {
+        <button type="button" class="explain-button btn-secondary px-3 py-1.5" [disabled]="explaining()" (click)="explain()">{{ 'inconsistencies.explain' | translate }}</button>
+      }
+      @if (item.dismissed) {
+        <button type="button" class="restore-button btn-secondary px-3 py-1.5" [disabled]="busy()" (click)="restore.emit(item)">{{ 'inconsistencies.restore' | translate }}</button>
+      } @else {
+        <button type="button" class="dismiss-button btn-secondary px-3 py-1.5" [disabled]="busy()" (click)="dismiss.emit(item)">{{ 'inconsistencies.dismiss' | translate }}</button>
+      }
+    </div>
+  </div>
+  @if (explainOpen()) {
+    <div class="explanation mt-3 rounded-xl border border-indigo-100 bg-indigo-50/60 p-4 text-sm" aria-live="polite">
+      <div class="flex items-start justify-between gap-3">
+        <p class="explain-notice text-xs text-slate-500">{{ 'inconsistencies.explainNotice' | translate }}</p>
+        <button type="button" class="close-explanation rounded p-1 text-slate-500 hover:bg-white hover:text-slate-700" [attr.aria-label]="'inconsistencies.closeExplanation' | translate" (click)="closeExplanation()">
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <path d="M6 6l12 12M18 6L6 18" />
+          </svg>
+        </button>
+      </div>
+      @if (explaining()) {
+        <p class="explain-loading mt-2 text-slate-600" role="status">{{ 'inconsistencies.explainLoading' | translate }}</p>
+      } @else if (explainError(); as message) {
+        <div class="explain-error alert alert-error mt-2" role="alert">{{ message }}</div>
+      } @else if (explanation(); as answer) {
+        <p class="explanation-text mt-2 whitespace-pre-line text-slate-800">{{ answer }}</p>
+        <p class="explain-disclaimer mt-2 text-xs font-medium text-slate-500">{{ 'inconsistencies.explainDisclaimer' | translate }}</p>
+      }
+    </div>
+  }
+</div>

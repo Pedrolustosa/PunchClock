@@ -28,6 +28,10 @@ MANAGER_ROUTES = {
     ("GET", "/api/exports/reports/hour-bank-balances"),
     ("GET", "/api/team-dashboard/today"),
     ("GET", "/api/team-dashboard/summary"),
+    ("GET", "/api/inconsistencies"),
+    ("POST", "/api/inconsistencies/dismiss"),
+    ("DELETE", "/api/inconsistencies/dismiss"),
+    ("POST", "/api/inconsistencies/explain"),
 }
 
 

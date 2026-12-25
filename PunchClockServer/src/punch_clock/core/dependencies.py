@@ -162,6 +162,36 @@ from punch_clock.modules.hour_bank.application.ports.hour_bank_entry_repository 
 from punch_clock.modules.hour_bank.infrastructure.hour_bank_entry_repository import (
     SqlAlchemyHourBankEntryRepository,
 )
+from punch_clock.modules.inconsistencies.application.handlers.dismiss_finding_handler import (
+    DismissFindingHandler,
+)
+from punch_clock.modules.inconsistencies.application.handlers.explain_finding_handler import (
+    ExplainFindingHandler,
+)
+from punch_clock.modules.inconsistencies.application.handlers.list_findings_handler import (
+    ListFindingsHandler,
+)
+from punch_clock.modules.inconsistencies.application.handlers.restore_finding_handler import (
+    RestoreFindingHandler,
+)
+from punch_clock.modules.inconsistencies.application.ports.dismissal_repository import (
+    DismissalRepository,
+)
+from punch_clock.modules.inconsistencies.application.ports.finding_explainer import FindingExplainer
+from punch_clock.modules.inconsistencies.application.ports.finding_input_reader import (
+    FindingInputReader,
+)
+from punch_clock.modules.inconsistencies.application.services.finding_service import FindingService
+from punch_clock.modules.inconsistencies.infrastructure.dismissal_repository import (
+    SqlAlchemyDismissalRepository,
+)
+from punch_clock.modules.inconsistencies.infrastructure.explainer_factory import (
+    create_explainer,
+    is_explainer_enabled,
+)
+from punch_clock.modules.inconsistencies.infrastructure.sql_finding_input_reader import (
+    SqlFindingInputReader,
+)
 from punch_clock.modules.notifications.application.handlers.get_unread_count_handler import (
     GetUnreadCountHandler,
 )
@@ -1221,3 +1251,84 @@ MarkNotificationReadHandlerDep = Annotated[
     MarkNotificationReadHandler, Depends(get_mark_notification_read_handler)
 ]
 MarkAllReadHandlerDep = Annotated[MarkAllReadHandler, Depends(get_mark_all_read_handler)]
+
+
+def get_finding_input_reader(
+    punches: PunchRepositoryDep,
+    schedules: ScheduleRepositoryDep,
+    absences: AbsenceRepositoryDep,
+    holidays: HolidayRepositoryDep,
+    time_zone: WorkTimeZoneDep,
+) -> FindingInputReader:
+    return SqlFindingInputReader(punches, schedules, absences, holidays, time_zone)
+
+
+def get_dismissal_repository(session: SessionDep) -> DismissalRepository:
+    return SqlAlchemyDismissalRepository(session)
+
+
+FindingInputReaderDep = Annotated[FindingInputReader, Depends(get_finding_input_reader)]
+DismissalRepositoryDep = Annotated[DismissalRepository, Depends(get_dismissal_repository)]
+
+
+def get_finding_service(
+    users: UserRepositoryDep,
+    team: TeamAccessDep,
+    reader: FindingInputReaderDep,
+    dismissals: DismissalRepositoryDep,
+    clock: ClockDep,
+    time_zone: WorkTimeZoneDep,
+) -> FindingService:
+    return FindingService(users, team, reader, dismissals, clock, time_zone)
+
+
+def get_finding_explainer(settings: SettingsDep) -> FindingExplainer:
+    return create_explainer(settings)
+
+
+FindingServiceDep = Annotated[FindingService, Depends(get_finding_service)]
+FindingExplainerDep = Annotated[FindingExplainer, Depends(get_finding_explainer)]
+
+
+def get_list_findings_handler(
+    service: FindingServiceDep, settings: SettingsDep
+) -> ListFindingsHandler:
+    return ListFindingsHandler(service, is_explainer_enabled(settings))
+
+
+def get_dismiss_finding_handler(
+    service: FindingServiceDep,
+    dismissals: DismissalRepositoryDep,
+    users: UserRepositoryDep,
+    clock: ClockDep,
+    unit_of_work: UnitOfWorkDep,
+    audit: AuditLoggerDep,
+) -> DismissFindingHandler:
+    return DismissFindingHandler(service, dismissals, users, clock, unit_of_work, audit)
+
+
+def get_restore_finding_handler(
+    team: TeamAccessDep,
+    dismissals: DismissalRepositoryDep,
+    unit_of_work: UnitOfWorkDep,
+    audit: AuditLoggerDep,
+) -> RestoreFindingHandler:
+    return RestoreFindingHandler(team, dismissals, unit_of_work, audit)
+
+
+def get_explain_finding_handler(
+    service: FindingServiceDep,
+    explainer: FindingExplainerDep,
+    settings: SettingsDep,
+    unit_of_work: UnitOfWorkDep,
+    audit: AuditLoggerDep,
+) -> ExplainFindingHandler:
+    return ExplainFindingHandler(
+        service, explainer, is_explainer_enabled(settings), unit_of_work, audit
+    )
+
+
+ListFindingsHandlerDep = Annotated[ListFindingsHandler, Depends(get_list_findings_handler)]
+DismissFindingHandlerDep = Annotated[DismissFindingHandler, Depends(get_dismiss_finding_handler)]
+RestoreFindingHandlerDep = Annotated[RestoreFindingHandler, Depends(get_restore_finding_handler)]
+ExplainFindingHandlerDep = Annotated[ExplainFindingHandler, Depends(get_explain_finding_handler)]

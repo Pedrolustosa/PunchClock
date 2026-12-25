@@ -29,7 +29,8 @@
     "closeMenu": "Fechar menu",
     "logout": "Sair",
     "navigation": "Navegação",
-    "team": "Minha equipe"
+    "team": "Minha equipe",
+    "inconsistencies": "Inconsistências"
   },
   "auth": {
     "login": {
@@ -656,7 +657,8 @@
       "Holiday": "Feriado",
       "HourBankEntry": "Lançamento do banco de horas",
       "MonthClosure": "Fechamento do mês",
-      "Export": "Exportação"
+      "Export": "Exportação",
+      "Inconsistency": "Inconsistência"
     },
     "action": {
       "Auth.Registered": "Usuário se cadastrou",
@@ -679,7 +681,10 @@
       "HourBankEntry.Created": "Lançamento no banco de horas",
       "MonthClosure.Closed": "Mês fechado",
       "MonthClosure.Reopened": "Mês reaberto",
-      "Export.Generated": "Arquivo exportado"
+      "Export.Generated": "Arquivo exportado",
+      "Inconsistency.Dismissed": "Inconsistência dispensada",
+      "Inconsistency.Restored": "Inconsistência restaurada",
+      "Inconsistency.Explained": "Explicação por IA solicitada"
     },
     "field": {
       "email": "E-mail",
@@ -718,7 +723,10 @@
       "types": "Tipos",
       "dateFrom": "De",
       "dateTo": "Até",
-      "manager": "Gestor"
+      "manager": "Gestor",
+      "code": "Tipo",
+      "severity": "Gravidade",
+      "outcome": "Resultado"
     }
   },
   "employees": {
@@ -938,5 +946,65 @@
       "IncompleteDay": "O dia {{date}} ficou incompleto (sem Saída). Solicite um ajuste."
     },
     "noteLabel": "Observação: {{note}}"
+  },
+  "inconsistencies": {
+    "title": "Inconsistências de ponto",
+    "subtitle": "Padrões incomuns nas batidas para você revisar. São suspeitas, não conclusões.",
+    "filters": {
+      "from": "De",
+      "to": "Até",
+      "employee": "Funcionário",
+      "department": "Departamento",
+      "severity": "Gravidade",
+      "code": "Tipo",
+      "includeDismissed": "Mostrar dispensadas",
+      "allEmployees": "Todos os funcionários",
+      "all": "Todas"
+    },
+    "severity": {
+      "High": "Alta",
+      "Medium": "Média",
+      "Low": "Baixa"
+    },
+    "code": {
+      "IdenticalTimes": "Horários idênticos",
+      "EntryTimeOutlier": "Entrada fora do padrão",
+      "LunchOutOfRange": "Almoço fora do previsto",
+      "LongDay": "Jornada muito longa",
+      "QuickSuccession": "Batidas muito próximas",
+      "PunchDuringAbsence": "Batida durante ausência",
+      "UnusualHour": "Horário incomum"
+    },
+    "desc": {
+      "IdenticalTimes": "Horários idênticos ao minuto em {{days}} dias úteis seguidos ({{times}}).",
+      "EntryTimeOutlier": "Entrada às {{entry}}, bem fora do habitual ({{median}}); diferença de {{diff}}.",
+      "LunchOutOfRange": "Almoço de {{actual}}, contra {{expected}} previstos.",
+      "LongDay": "Jornada de {{worked}} entre Entrada e Saída, acima de 12h.",
+      "QuickSuccession": "Duas batidas seguidas em {{seconds}} s ({{first}} e {{second}}).",
+      "PunchDuringAbsence": "Batida de ponto em dia com ausência justificada ({{absenceKind}}).",
+      "UnusualHour": "Batida em horário incomum ({{times}})."
+    },
+    "openTimesheet": "Abrir espelho",
+    "dismiss": "Dispensar",
+    "dismissTitle": "Dispensar inconsistência",
+    "dismissNote": "Observação (opcional)",
+    "dismissedBy": "Dispensado por {{name}} em {{date}}",
+    "restore": "Restaurar",
+    "restoreConfirm": "Restaurar esta inconsistência?",
+    "explain": "Explicar com IA",
+    "explainNotice": "Serão enviados ao serviço de IA apenas horários e números, sem nomes.",
+    "explainDisclaimer": "Gerado por IA. Pode conter imprecisões; confirme nos registros.",
+    "explainLoading": "Gerando explicação...",
+    "explainError": "Não foi possível gerar a explicação agora.",
+    "closeExplanation": "Fechar explicação",
+    "empty": "Nenhuma inconsistência encontrada no período.",
+    "loading": "Analisando as batidas...",
+    "loadError": "Não foi possível carregar as inconsistências.",
+    "retry": "Tentar novamente",
+    "total": "{{count}} inconsistência(s)",
+    "outcome": {
+      "Succeeded": "Gerada",
+      "Failed": "Falhou"
+    }
   }
 }

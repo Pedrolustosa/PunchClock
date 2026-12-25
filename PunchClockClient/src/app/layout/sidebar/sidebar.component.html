@@ -183,6 +183,17 @@
           </svg>
           {{ 'nav.reports' | translate }}
         </a>
+        <a
+          routerLink="/inconsistencies"
+          routerLinkActive="bg-indigo-50 text-indigo-700"
+          class="inconsistencies-link flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-600 transition hover:bg-slate-100"
+        >
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z" />
+            <path d="M12 9v4M12 17h.01" />
+          </svg>
+          {{ 'nav.inconsistencies' | translate }}
+        </a>
       }
       @if (isAdmin()) {
         <a

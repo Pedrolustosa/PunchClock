@@ -23,3 +23,12 @@ class ForbiddenError(AppError):
 
 class BusinessRuleError(AppError):
     pass
+
+
+class UnprocessableError(AppError):
+    pass
+
+
+class ExternalServiceError(AppError):
+    def __init__(self, message: str = "Não foi possível gerar a explicação agora.") -> None:
+        super().__init__(message)

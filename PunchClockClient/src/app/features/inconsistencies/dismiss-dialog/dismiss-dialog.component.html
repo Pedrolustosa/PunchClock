@@ -1,0 +1,32 @@
+<div class="fixed inset-0 z-50 flex items-center justify-center p-4">
+  <div class="absolute inset-0 bg-slate-900/50" aria-hidden="true" (click)="cancel()"></div>
+  <form
+    class="dismiss-dialog relative w-full max-w-md rounded-2xl bg-white p-6 shadow-xl"
+    role="dialog"
+    aria-modal="true"
+    [attr.aria-labelledby]="titleId"
+    (submit)="$event.preventDefault(); confirm()"
+  >
+    <h2 [id]="titleId" class="text-lg font-semibold text-slate-900">{{ 'inconsistencies.dismissTitle' | translate }}</h2>
+    <p class="dismiss-description mt-2 text-sm text-slate-600">{{ description() }}</p>
+    <label class="field-label mt-4" [for]="noteId">{{ 'inconsistencies.dismissNote' | translate }}</label>
+    <textarea
+      #noteInput
+      [id]="noteId"
+      class="dismiss-note field-input"
+      rows="3"
+      [attr.maxlength]="maxLength"
+      [value]="note()"
+      [disabled]="busy()"
+      (input)="onInput($event)"
+    ></textarea>
+    <p class="note-counter mt-1 text-right text-xs tabular-nums text-slate-500" aria-live="polite">{{ remaining() }}/{{ maxLength }}</p>
+    @if (error(); as message) {
+      <div class="dismiss-error alert alert-error mt-3" role="alert">{{ message }}</div>
+    }
+    <div class="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+      <button type="button" class="btn-secondary" [disabled]="busy()" (click)="cancel()">{{ 'common.cancel' | translate }}</button>
+      <button type="submit" class="dismiss-confirm btn-primary sm:w-auto" [disabled]="busy()">{{ 'inconsistencies.dismiss' | translate }}</button>
+    </div>
+  </form>
+</div>

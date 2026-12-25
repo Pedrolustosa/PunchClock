@@ -19,6 +19,10 @@ class PunchRepository(Protocol):
         self, user_id: UUID, start_date: date, end_date: date
     ) -> list[Punch]: ...
 
+    async def list_by_users_and_period(
+        self, user_ids: Collection[UUID], start_date: date, end_date: date
+    ) -> list[Punch]: ...
+
     async def list_by_date_for_users(
         self, work_date: date, user_ids: Collection[UUID]
     ) -> list[Punch]: ...

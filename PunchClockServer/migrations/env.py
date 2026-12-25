@@ -10,6 +10,7 @@ from punch_clock.modules.auth.infrastructure import models as auth_models
 from punch_clock.modules.closures.infrastructure import models as closures_models
 from punch_clock.modules.holidays.infrastructure import models as holidays_models
 from punch_clock.modules.hour_bank.infrastructure import models as hour_bank_models
+from punch_clock.modules.inconsistencies.infrastructure import models as inconsistencies_models
 from punch_clock.modules.notifications.infrastructure import models as notifications_models
 from punch_clock.modules.punches.infrastructure import models as punches_models
 from punch_clock.modules.roles.infrastructure import models as roles_models
@@ -24,6 +25,7 @@ MODEL_MODULES = (
     closures_models,
     holidays_models,
     hour_bank_models,
+    inconsistencies_models,
     notifications_models,
     punches_models,
     roles_models,
