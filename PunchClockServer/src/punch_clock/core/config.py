@@ -2,10 +2,12 @@ from functools import lru_cache
 from pathlib import Path
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from pydantic import Field, field_validator
+from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 SERVER_ROOT = Path(__file__).resolve().parents[3]
+
+AI_PROVIDERS = ("none", "anthropic")
 
 PROJECT_DESCRIPTION = (
     "Time clock control system where employees clock in and out each day, registering their "
@@ -38,6 +40,10 @@ class Settings(BaseSettings):
     seed_admin_password: str = "Admin@123"
     work_time_zone: str = "America/Recife"
     adjustment_window_days: int = Field(default=30, ge=1, le=365)
+    ai_provider: str = "none"
+    ai_api_key: SecretStr | None = None
+    ai_model: str = Field(default="claude-sonnet-5-5", min_length=1)
+    ai_timeout_seconds: float = Field(default=20, gt=0, le=120)
 
     @field_validator("work_time_zone")
     @classmethod
@@ -46,6 +52,23 @@ class Settings(BaseSettings):
             ZoneInfo(value)
         except (ZoneInfoNotFoundError, ValueError) as error:
             raise ValueError(f"Unknown time zone '{value}'.") from error
+        return value
+
+    @field_validator("ai_provider")
+    @classmethod
+    def check_ai_provider(cls, value: str) -> str:
+        provider = value.strip().lower()
+        if provider not in AI_PROVIDERS:
+            raise ValueError(
+                f"Unknown AI provider '{value}'. Use one of: {', '.join(AI_PROVIDERS)}."
+            )
+        return provider
+
+    @field_validator("ai_api_key")
+    @classmethod
+    def normalize_ai_api_key(cls, value: SecretStr | None) -> SecretStr | None:
+        if value is None or not value.get_secret_value().strip():
+            return None
         return value
 
 

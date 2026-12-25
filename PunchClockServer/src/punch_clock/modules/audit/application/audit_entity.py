@@ -12,3 +12,4 @@ class AuditEntity(StrEnum):
     HOUR_BANK_ENTRY = "HourBankEntry"
     MONTH_CLOSURE = "MonthClosure"
     EXPORT = "Export"
+    INCONSISTENCY = "Inconsistency"

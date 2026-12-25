@@ -25,6 +25,7 @@ const ENTITY_PATTERN = /^[A-Za-z]+$/;
 const ACTION_PATTERN = /^[A-Za-z]+\.[A-Za-z]+$/;
 
 const SYSTEM_ACTOR = 'System';
+const INCONSISTENCY_ENTITY = 'Inconsistency';
 const EMPTY_VALUE = '—';
 
 const NESTED_KEYS = new Set(['changes', 'before', 'after', 'dayBefore', 'dayAfter']);
@@ -363,6 +364,12 @@ export class AuditLogListComponent {
         return this.optional(`roles.${value}`);
       case 'workDays':
         return this.optional(`schedule.days.${value}`);
+      case 'code':
+      case 'severity':
+      case 'outcome':
+        return log.entityType === INCONSISTENCY_ENTITY
+          ? this.optional(`inconsistencies.${key}.${value}`)
+          : null;
       default:
         return null;
     }

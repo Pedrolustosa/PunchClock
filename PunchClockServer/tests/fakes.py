@@ -19,6 +19,14 @@ from punch_clock.modules.closures.domain.month_key import month_of, months_betwe
 from punch_clock.modules.closures.domain.month_snapshot import MonthSnapshot
 from punch_clock.modules.holidays.domain.holiday import Holiday
 from punch_clock.modules.hour_bank.domain.hour_bank_entry import HourBankEntry
+from punch_clock.modules.inconsistencies.application.ports.finding_explainer import ExplainPayload
+from punch_clock.modules.inconsistencies.application.ports.finding_input_reader import (
+    FindingInput,
+)
+from punch_clock.modules.inconsistencies.domain.day_punches import DayPunches
+from punch_clock.modules.inconsistencies.domain.dismissal import Dismissal
+from punch_clock.modules.inconsistencies.domain.inconsistency_code import InconsistencyCode
+from punch_clock.modules.inconsistencies.domain.thresholds import REFERENCE_DAYS
 from punch_clock.modules.notifications.domain.notification import Notification
 from punch_clock.modules.punches.domain.exceptions import PunchAlreadyRegisteredError
 from punch_clock.modules.punches.domain.punch import Punch
@@ -38,6 +46,7 @@ from punch_clock.modules.users.domain.employee_status import EmployeeStatus
 from punch_clock.modules.users.domain.user import User
 from punch_clock.modules.users.domain.user_role import UserRole
 from punch_clock.shared.audit import AuditEvent
+from punch_clock.shared.exceptions import ExternalServiceError
 from punch_clock.shared.month_lock import MonthClosedError
 from punch_clock.shared.notifications import NotificationRequest
 from punch_clock.shared.team_access import Actor, NotInTeamError, TeamScope
@@ -292,6 +301,16 @@ class InMemoryPunchRepository:
             punch
             for punch in self.punches.values()
             if punch.user_id == user_id and start_date <= punch.work_date <= end_date
+        ]
+        return sorted(matching, key=lambda punch: punch.punched_at)
+
+    async def list_by_users_and_period(
+        self, user_ids: Collection[UUID], start_date: date, end_date: date
+    ) -> list[Punch]:
+        matching = [
+            punch
+            for punch in self.punches.values()
+            if punch.user_id in user_ids and start_date <= punch.work_date <= end_date
         ]
         return sorted(matching, key=lambda punch: punch.punched_at)
 
@@ -579,6 +598,20 @@ class InMemoryAbsenceRepository:
             self._overlapping(user_id, start, end), key=lambda absence: absence.start_date
         )
 
+    async def list_overlapping_for_users(
+        self, user_ids: Collection[UUID], start: date, end: date
+    ) -> list[Absence]:
+        return sorted(
+            (
+                absence
+                for absence in self.absences.values()
+                if absence.user_id in user_ids
+                and absence.start_date <= end
+                and absence.end_date >= start
+            ),
+            key=lambda absence: absence.start_date,
+        )
+
     async def list_covering_date(self, day: date, user_ids: Collection[UUID]) -> list[Absence]:
         return sorted(
             (
@@ -838,6 +871,75 @@ class InMemoryNotificationRepository:
 
     def restore(self, saved: list[Notification]) -> None:
         self.notifications = list(saved)
+
+
+class FakeFindingInputReader:
+    def __init__(self, days: list[DayPunches] | None = None) -> None:
+        self.days: list[DayPunches] = list(days or [])
+        self.reads: list[tuple[frozenset[UUID], date, date]] = []
+
+    async def read(
+        self, user_ids: Collection[UUID], date_from: date, date_to: date
+    ) -> FindingInput:
+        self.reads.append((frozenset(user_ids), date_from, date_to))
+        start = date_from - timedelta(days=REFERENCE_DAYS)
+        chosen = [
+            day
+            for day in self.days
+            if day.user_id in user_ids and start <= day.work_date <= date_to
+        ]
+        return FindingInput(
+            days=[day for day in chosen if day.work_date >= date_from],
+            history=[day for day in chosen if day.work_date < date_from],
+        )
+
+
+class InMemoryDismissalRepository:
+    def __init__(self, dismissals: list[Dismissal] | None = None) -> None:
+        self.dismissals: dict[tuple[UUID, date, InconsistencyCode], Dismissal] = {
+            dismissal.key: dismissal for dismissal in dismissals or []
+        }
+
+    async def add(self, dismissal: Dismissal) -> None:
+        if dismissal.key in self.dismissals:
+            raise ValueError("Duplicated dismissal.")
+        self.dismissals[dismissal.key] = dismissal
+
+    async def remove(self, dismissal: Dismissal) -> None:
+        self.dismissals.pop(dismissal.key, None)
+
+    async def get(
+        self, user_id: UUID, work_date: date, code: InconsistencyCode
+    ) -> Dismissal | None:
+        return self.dismissals.get((user_id, work_date, code))
+
+    async def list_for(
+        self, user_ids: Collection[UUID], date_from: date, date_to: date
+    ) -> list[Dismissal]:
+        return [
+            dismissal
+            for dismissal in self.dismissals.values()
+            if dismissal.user_id in user_ids and date_from <= dismissal.work_date <= date_to
+        ]
+
+    def snapshot(self) -> dict[tuple[UUID, date, InconsistencyCode], Dismissal]:
+        return dict(self.dismissals)
+
+    def restore(self, saved: dict[tuple[UUID, date, InconsistencyCode], Dismissal]) -> None:
+        self.dismissals = dict(saved)
+
+
+class FakeFindingExplainer:
+    def __init__(self, text: str = "Explicação.", fail: bool = False) -> None:
+        self.text = text
+        self.fail = fail
+        self.payloads: list[ExplainPayload] = []
+
+    async def explain(self, prompt_payload: ExplainPayload) -> str:
+        self.payloads.append(prompt_payload)
+        if self.fail:
+            raise ExternalServiceError()
+        return self.text
 
 
 class InMemoryAuditLogRepository:

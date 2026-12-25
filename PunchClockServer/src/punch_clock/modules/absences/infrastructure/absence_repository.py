@@ -109,6 +109,22 @@ class SqlAlchemyAbsenceRepository:
         )
         return [to_entity(model) for model in result.scalars()]
 
+    async def list_overlapping_for_users(
+        self, user_ids: Collection[UUID], start: date, end: date
+    ) -> list[Absence]:
+        if not user_ids:
+            return []
+        result = await self._session.execute(
+            select(AbsenceModel)
+            .where(
+                AbsenceModel.user_id.in_(list(user_ids)),
+                AbsenceModel.start_date <= end,
+                AbsenceModel.end_date >= start,
+            )
+            .order_by(AbsenceModel.start_date)
+        )
+        return [to_entity(model) for model in result.scalars()]
+
     async def list_covering_date(self, day: date, user_ids: Collection[UUID]) -> list[Absence]:
         if not user_ids:
             return []

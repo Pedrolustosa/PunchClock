@@ -12,9 +12,11 @@ from punch_clock.shared.exceptions import (
     AppError,
     BusinessRuleError,
     ConflictError,
+    ExternalServiceError,
     ForbiddenError,
     NotFoundError,
     UnauthorizedError,
+    UnprocessableError,
 )
 
 PROBLEM_MEDIA_TYPE = "application/problem+json"
@@ -27,6 +29,8 @@ STATUS_BY_ERROR: tuple[tuple[type[AppError], HTTPStatus], ...] = (
     (UnauthorizedError, HTTPStatus.UNAUTHORIZED),
     (ForbiddenError, HTTPStatus.FORBIDDEN),
     (BusinessRuleError, HTTPStatus.BAD_REQUEST),
+    (UnprocessableError, HTTPStatus.UNPROCESSABLE_ENTITY),
+    (ExternalServiceError, HTTPStatus.SERVICE_UNAVAILABLE),
 )
 
 

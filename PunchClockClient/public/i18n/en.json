@@ -29,7 +29,8 @@
     "closeMenu": "Close menu",
     "logout": "Sign out",
     "navigation": "Navigation",
-    "team": "My team"
+    "team": "My team",
+    "inconsistencies": "Inconsistencies"
   },
   "auth": {
     "login": {
@@ -656,7 +657,8 @@
       "Holiday": "Holiday",
       "HourBankEntry": "Hour bank entry",
       "MonthClosure": "Month close",
-      "Export": "Export"
+      "Export": "Export",
+      "Inconsistency": "Inconsistency"
     },
     "action": {
       "Auth.Registered": "User signed up",
@@ -679,7 +681,10 @@
       "HourBankEntry.Created": "Hour bank entry created",
       "MonthClosure.Closed": "Month closed",
       "MonthClosure.Reopened": "Month reopened",
-      "Export.Generated": "File exported"
+      "Export.Generated": "File exported",
+      "Inconsistency.Dismissed": "Inconsistency dismissed",
+      "Inconsistency.Restored": "Inconsistency restored",
+      "Inconsistency.Explained": "AI explanation requested"
     },
     "field": {
       "email": "Email",
@@ -718,7 +723,10 @@
       "types": "Types",
       "dateFrom": "From",
       "dateTo": "To",
-      "manager": "Manager"
+      "manager": "Manager",
+      "code": "Type",
+      "severity": "Severity",
+      "outcome": "Outcome"
     }
   },
   "employees": {
@@ -938,5 +946,65 @@
       "IncompleteDay": "{{date}} is incomplete (no exit punch). Request an adjustment."
     },
     "noteLabel": "Note: {{note}}"
+  },
+  "inconsistencies": {
+    "title": "Time-clock inconsistencies",
+    "subtitle": "Unusual punch patterns for you to review. They are suspicions, not conclusions.",
+    "filters": {
+      "from": "From",
+      "to": "To",
+      "employee": "Employee",
+      "department": "Department",
+      "severity": "Severity",
+      "code": "Type",
+      "includeDismissed": "Show dismissed",
+      "allEmployees": "All employees",
+      "all": "All"
+    },
+    "severity": {
+      "High": "High",
+      "Medium": "Medium",
+      "Low": "Low"
+    },
+    "code": {
+      "IdenticalTimes": "Identical times",
+      "EntryTimeOutlier": "Unusual entry time",
+      "LunchOutOfRange": "Lunch out of range",
+      "LongDay": "Very long day",
+      "QuickSuccession": "Punches too close",
+      "PunchDuringAbsence": "Punch during absence",
+      "UnusualHour": "Unusual hour"
+    },
+    "desc": {
+      "IdenticalTimes": "Identical times to the minute on {{days}} consecutive workdays ({{times}}).",
+      "EntryTimeOutlier": "Entry at {{entry}}, far from usual ({{median}}); difference of {{diff}}.",
+      "LunchOutOfRange": "Lunch of {{actual}}, against {{expected}} expected.",
+      "LongDay": "{{worked}} between entry and exit, above 12h.",
+      "QuickSuccession": "Two punches {{seconds}} s apart ({{first}} and {{second}}).",
+      "PunchDuringAbsence": "Punch on a day with a justified absence ({{absenceKind}}).",
+      "UnusualHour": "Punch at an unusual hour ({{times}})."
+    },
+    "openTimesheet": "Open timesheet",
+    "dismiss": "Dismiss",
+    "dismissTitle": "Dismiss inconsistency",
+    "dismissNote": "Note (optional)",
+    "dismissedBy": "Dismissed by {{name}} on {{date}}",
+    "restore": "Restore",
+    "restoreConfirm": "Restore this inconsistency?",
+    "explain": "Explain with AI",
+    "explainNotice": "Only times and numbers, without names, will be sent to the AI service.",
+    "explainDisclaimer": "AI-generated. May be inaccurate; check the records.",
+    "explainLoading": "Generating explanation...",
+    "explainError": "Could not generate the explanation right now.",
+    "closeExplanation": "Close explanation",
+    "empty": "No inconsistencies found in the period.",
+    "loading": "Analyzing punches...",
+    "loadError": "Could not load the inconsistencies.",
+    "retry": "Try again",
+    "total": "{{count}} inconsistency(ies)",
+    "outcome": {
+      "Succeeded": "Generated",
+      "Failed": "Failed"
+    }
   }
 }
