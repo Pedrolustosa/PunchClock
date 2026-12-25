@@ -290,6 +290,16 @@ class InMemoryPunchRepository:
         ]
         return sorted(matching, key=lambda punch: punch.punched_at)
 
+    async def list_by_date_for_users(
+        self, work_date: date, user_ids: Collection[UUID]
+    ) -> list[Punch]:
+        matching = [
+            punch
+            for punch in self.punches.values()
+            if punch.work_date == work_date and punch.user_id in user_ids
+        ]
+        return sorted(matching, key=lambda punch: punch.punched_at)
+
     async def get_first_work_date(self, user_id: UUID) -> date | None:
         dates = [punch.work_date for punch in self.punches.values() if punch.user_id == user_id]
         return min(dates, default=None)
@@ -342,6 +352,9 @@ class InMemoryScheduleRepository:
 
     async def list_all(self) -> list[WorkSchedule]:
         return list(self.schedules.values())
+
+    async def list_by_user_ids(self, user_ids: Collection[UUID]) -> list[WorkSchedule]:
+        return [schedule for user_id, schedule in self.schedules.items() if user_id in user_ids]
 
     async def save(self, schedule: WorkSchedule) -> None:
         self.schedules[schedule.user_id] = schedule
@@ -559,6 +572,16 @@ class InMemoryAbsenceRepository:
         self.overlap_queries.append((user_id, start, end))
         return sorted(
             self._overlapping(user_id, start, end), key=lambda absence: absence.start_date
+        )
+
+    async def list_covering_date(self, day: date, user_ids: Collection[UUID]) -> list[Absence]:
+        return sorted(
+            (
+                absence
+                for absence in self.absences.values()
+                if absence.user_id in user_ids and absence.covers(day)
+            ),
+            key=lambda absence: absence.start_date,
         )
 
     async def search(

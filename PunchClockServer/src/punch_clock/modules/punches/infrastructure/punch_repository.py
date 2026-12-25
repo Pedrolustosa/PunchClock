@@ -77,6 +77,18 @@ class SqlAlchemyPunchRepository:
         )
         return [to_entity(model) for model in result.scalars()]
 
+    async def list_by_date_for_users(
+        self, work_date: date, user_ids: Collection[UUID]
+    ) -> list[Punch]:
+        if not user_ids:
+            return []
+        result = await self._session.execute(
+            select(PunchModel)
+            .where(PunchModel.work_date == work_date, PunchModel.user_id.in_(list(user_ids)))
+            .order_by(PunchModel.punched_at)
+        )
+        return [to_entity(model) for model in result.scalars()]
+
     async def get_first_work_date(self, user_id: UUID) -> date | None:
         result = await self._session.execute(
             select(func.min(PunchModel.work_date)).where(PunchModel.user_id == user_id)

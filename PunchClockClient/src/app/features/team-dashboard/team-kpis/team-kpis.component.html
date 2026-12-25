@@ -1,0 +1,72 @@
+<section class="space-y-4" aria-labelledby="teamSummaryTitle">
+  <div>
+    <h2 id="teamSummaryTitle" class="text-lg font-semibold text-slate-900">{{ 'teamDashboard.summary.title' | translate }}</h2>
+    <p class="text-sm text-slate-500">{{ 'teamDashboard.summary.partial' | translate }}</p>
+  </div>
+
+  @if (loading() && !summary()) {
+    <div class="grid gap-3 sm:grid-cols-3" role="status" [attr.aria-label]="'teamDashboard.loading' | translate">
+      @for (placeholder of [1, 2, 3]; track placeholder) {
+        <div class="h-24 animate-pulse rounded-2xl bg-slate-200"></div>
+      }
+    </div>
+  } @else if (error(); as message) {
+    <div class="card space-y-4">
+      <div class="alert alert-error" role="alert">
+        <p class="font-medium">{{ 'teamDashboard.loadError' | translate }}</p>
+        <p class="mt-1">{{ message }}</p>
+      </div>
+      <button type="button" class="summary-retry btn-secondary" (click)="retry.emit()">{{ 'teamDashboard.retry' | translate }}</button>
+    </div>
+  } @else if (noTeam()) {
+    <div class="no-team card text-sm text-slate-500">{{ 'teamDashboard.noTeam' | translate }}</div>
+  } @else if (summary(); as current) {
+    <div class="space-y-4 transition-opacity" [class.opacity-60]="loading()" [attr.aria-busy]="loading()">
+      <div class="grid gap-3 sm:grid-cols-3">
+        <div class="card stat-card p-5">
+          <p class="text-sm font-medium text-slate-500">{{ 'teamDashboard.summary.expected' | translate }}</p>
+          <p class="kpi-expected mt-1 text-2xl font-semibold tabular-nums text-slate-900">{{ expected() }}</p>
+        </div>
+        <div class="card stat-card p-5">
+          <p class="text-sm font-medium text-slate-500">{{ 'teamDashboard.summary.worked' | translate }}</p>
+          <p class="kpi-worked mt-1 text-2xl font-semibold tabular-nums text-slate-900">{{ worked() }}</p>
+        </div>
+        <div class="card stat-card p-5">
+          <p class="text-sm font-medium text-slate-500">{{ 'teamDashboard.summary.balance' | translate }}</p>
+          <p class="kpi-balance mt-1 text-2xl font-semibold tabular-nums" [class]="balanceClass()">{{ balance() }}</p>
+        </div>
+      </div>
+
+      <ul class="occurrence-counts grid grid-cols-2 gap-3 lg:grid-cols-4">
+        @for (item of counts(); track item.label) {
+          <li class="card p-4">
+            <p class="text-xs font-medium text-slate-500">{{ item.label | translate }}</p>
+            <p class="occurrence-count mt-1 text-xl font-semibold tabular-nums text-slate-900">{{ item.value }}</p>
+          </li>
+        }
+      </ul>
+
+      <div>
+        <h3 class="mb-2 text-sm font-semibold text-slate-700">{{ 'teamDashboard.pending.title' | translate }}</h3>
+        <div class="grid gap-3 sm:grid-cols-2">
+          <div class="pending-adjustments card flex items-center justify-between gap-3 p-4">
+            @if (current.pendingAdjustments > 0) {
+              <p class="text-sm font-medium text-amber-800">{{ 'teamDashboard.pending.adjustments' | translate: { count: current.pendingAdjustments } }}</p>
+              <a class="pending-link whitespace-nowrap text-sm font-semibold text-indigo-700 hover:underline" routerLink="/adjustments/review" [queryParams]="{ status: 'Pending' }">{{ 'teamDashboard.pending.review' | translate }}</a>
+            } @else {
+              <p class="text-sm font-medium text-emerald-700">{{ 'teamDashboard.pending.none' | translate }}</p>
+            }
+          </div>
+          <div class="pending-incomplete card flex items-center justify-between gap-3 p-4">
+            @if (current.incompleteDaysLast7 > 0) {
+              <p class="text-sm font-medium text-amber-800">{{ 'teamDashboard.pending.incomplete' | translate: { count: current.incompleteDaysLast7 } }}</p>
+              <a class="pending-link whitespace-nowrap text-sm font-semibold text-indigo-700 hover:underline" routerLink="/reports/occurrences" [queryParams]="incompleteQuery()">{{ 'teamDashboard.pending.review' | translate }}</a>
+            } @else {
+              <p class="text-sm font-medium text-emerald-700">{{ 'teamDashboard.pending.none' | translate }}</p>
+            }
+          </div>
+        </div>
+      </div>
+    </div>
+  }
+</section>

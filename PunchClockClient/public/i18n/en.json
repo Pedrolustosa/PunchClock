@@ -11,6 +11,7 @@
   },
   "nav": {
     "dashboard": "Dashboard",
+    "teamDashboard": "Team dashboard",
     "punch": "Clock in",
     "timesheet": "Timesheet",
     "hourBank": "Hour bank",
@@ -91,6 +92,71 @@
     "finishedMessage": "Workday finished. You worked {{time}} today.",
     "loading": "Loading your overview...",
     "loadError": "Could not load your overview.",
+    "retry": "Try again"
+  },
+  "teamDashboard": {
+    "title": "Team dashboard",
+    "subtitle": "Follow your team's attendance in real time",
+    "subtitleTeam": "Follow your team's attendance in real time",
+    "department": "Department",
+    "allDepartments": "All departments",
+    "refresh": "Refresh",
+    "updatedAt": "Updated at {{time}}",
+    "updateFailed": "Could not refresh. Showing the latest data.",
+    "today": {
+      "title": "Right now",
+      "empty": "No employees to show.",
+      "groupAway": "Away, holiday and day off",
+      "clearFilter": "Clear filter",
+      "columns": {
+        "employee": "Employee",
+        "status": "Status",
+        "expectedStart": "Expected start",
+        "firstEntry": "First punch",
+        "lastPunch": "Last punch",
+        "worked": "Worked"
+      }
+    },
+    "status": {
+      "Working": "Working",
+      "OnLunch": "On lunch",
+      "Finished": "Finished",
+      "Late": "Late",
+      "NoShow": "No punches",
+      "NotStarted": "Not arrived yet",
+      "Absent": "Away",
+      "Holiday": "Holiday",
+      "DayOff": "Day off"
+    },
+    "summary": {
+      "title": "Month summary",
+      "expected": "Expected",
+      "worked": "Worked",
+      "balance": "Net balance",
+      "partial": "Values from the 1st until today",
+      "absences": "Absences",
+      "late": "Late arrivals",
+      "earlyLeave": "Early leaves",
+      "incomplete": "Incomplete days"
+    },
+    "pending": {
+      "title": "Pending items",
+      "adjustments": "{{count}} adjustment(s) awaiting decision",
+      "incomplete": "{{count}} incomplete day(s) in the last 7 days",
+      "none": "Nothing pending.",
+      "review": "Review"
+    },
+    "chart": {
+      "title": "Attendance over the last 14 days",
+      "present": "Present",
+      "absent": "Absent",
+      "excused": "Excused and holidays",
+      "empty": "No data in the period.",
+      "tooltip": "{{date}}: {{present}} present, {{absent}} absent, {{excused}} excused"
+    },
+    "noTeam": "You don't have any employees on your team yet.",
+    "loading": "Loading dashboard...",
+    "loadError": "Could not load the dashboard.",
     "retry": "Try again"
   },
   "punch": {

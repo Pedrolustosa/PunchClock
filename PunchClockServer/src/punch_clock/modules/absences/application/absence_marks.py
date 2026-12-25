@@ -1,4 +1,4 @@
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from datetime import date
 from typing import Protocol
 from uuid import UUID
@@ -26,4 +26,21 @@ class AbsenceMarkSource(Protocol):
     ) -> Sequence[AbsenceMark]: ...
 
 
-__all__ = ["AbsenceKind", "AbsenceMark", "AbsenceMarkSource"]
+class UserAbsenceMark(AbsenceMark, Protocol):
+    @property
+    def user_id(self) -> UUID: ...
+
+
+class AbsenceCoverageSource(Protocol):
+    async def list_covering_date(
+        self, day: date, user_ids: Collection[UUID]
+    ) -> Sequence[UserAbsenceMark]: ...
+
+
+__all__ = [
+    "AbsenceCoverageSource",
+    "AbsenceKind",
+    "AbsenceMark",
+    "AbsenceMarkSource",
+    "UserAbsenceMark",
+]

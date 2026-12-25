@@ -41,6 +41,21 @@
         </svg>
         {{ 'nav.dashboard' | translate }}
       </a>
+      @if (canReview()) {
+        <a
+          routerLink="/team-dashboard"
+          routerLinkActive="bg-indigo-50 text-indigo-700"
+          class="team-dashboard-link flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-600 transition hover:bg-slate-100"
+        >
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 20V10" />
+            <path d="M10 20V4" />
+            <path d="M16 20v-7" />
+            <path d="M22 20H2" />
+          </svg>
+          {{ 'nav.teamDashboard' | translate }}
+        </a>
+      }
       <a
         routerLink="/punch"
         routerLinkActive="bg-indigo-50 text-indigo-700"

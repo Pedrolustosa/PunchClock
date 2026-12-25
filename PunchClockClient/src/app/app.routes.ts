@@ -30,6 +30,15 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'team-dashboard',
+        canActivate: [roleGuard],
+        data: { roles: ['Admin', 'Manager'] },
+        loadComponent: () =>
+          import('./features/team-dashboard/team-dashboard-page/team-dashboard-page.component').then(
+            (m) => m.TeamDashboardPageComponent,
+          ),
+      },
+      {
         path: 'punch',
         loadComponent: () =>
           import('./features/punch/punch/punch.component').then((m) => m.PunchComponent),

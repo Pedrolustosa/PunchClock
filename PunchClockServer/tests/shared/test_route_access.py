@@ -26,6 +26,8 @@ MANAGER_ROUTES = {
     ("GET", "/api/exports/reports/monthly-summary"),
     ("GET", "/api/exports/reports/occurrences"),
     ("GET", "/api/exports/reports/hour-bank-balances"),
+    ("GET", "/api/team-dashboard/today"),
+    ("GET", "/api/team-dashboard/summary"),
 }
 
 

@@ -11,6 +11,7 @@
   },
   "nav": {
     "dashboard": "Painel",
+    "teamDashboard": "Painel da equipe",
     "punch": "Bater ponto",
     "timesheet": "Espelho de ponto",
     "hourBank": "Banco de horas",
@@ -91,6 +92,71 @@
     "finishedMessage": "Jornada encerrada. Você trabalhou {{time}} hoje.",
     "loading": "Carregando seu painel...",
     "loadError": "Não foi possível carregar seu painel.",
+    "retry": "Tentar novamente"
+  },
+  "teamDashboard": {
+    "title": "Painel da equipe",
+    "subtitle": "Acompanhe a frequência do time em tempo real",
+    "subtitleTeam": "Acompanhe a frequência da sua equipe em tempo real",
+    "department": "Departamento",
+    "allDepartments": "Todos os departamentos",
+    "refresh": "Atualizar",
+    "updatedAt": "Atualizado às {{time}}",
+    "updateFailed": "Não foi possível atualizar. Exibindo os últimos dados.",
+    "today": {
+      "title": "Agora",
+      "empty": "Nenhum funcionário para mostrar.",
+      "groupAway": "Ausentes, feriado e folga",
+      "clearFilter": "Limpar filtro",
+      "columns": {
+        "employee": "Funcionário",
+        "status": "Situação",
+        "expectedStart": "Entrada prevista",
+        "firstEntry": "Primeira batida",
+        "lastPunch": "Última batida",
+        "worked": "Trabalhado"
+      }
+    },
+    "status": {
+      "Working": "Trabalhando",
+      "OnLunch": "Em almoço",
+      "Finished": "Finalizou",
+      "Late": "Atrasado",
+      "NoShow": "Sem registro",
+      "NotStarted": "Ainda não chegou",
+      "Absent": "Ausente",
+      "Holiday": "Feriado",
+      "DayOff": "Folga"
+    },
+    "summary": {
+      "title": "Resumo do mês",
+      "expected": "Previsto",
+      "worked": "Trabalhado",
+      "balance": "Saldo líquido",
+      "partial": "Valores do dia 1º até hoje",
+      "absences": "Faltas",
+      "late": "Atrasos",
+      "earlyLeave": "Saídas antecipadas",
+      "incomplete": "Dias incompletos"
+    },
+    "pending": {
+      "title": "Pendências",
+      "adjustments": "{{count}} ajuste(s) aguardando decisão",
+      "incomplete": "{{count}} dia(s) incompleto(s) nos últimos 7 dias",
+      "none": "Nenhuma pendência.",
+      "review": "Revisar"
+    },
+    "chart": {
+      "title": "Frequência nos últimos 14 dias",
+      "present": "Presentes",
+      "absent": "Faltas",
+      "excused": "Abonados e feriados",
+      "empty": "Sem dados no período.",
+      "tooltip": "{{date}}: {{present}} presentes, {{absent}} faltas, {{excused}} abonados"
+    },
+    "noTeam": "Você ainda não tem funcionários na sua equipe.",
+    "loading": "Carregando painel...",
+    "loadError": "Não foi possível carregar o painel.",
     "retry": "Tentar novamente"
   },
   "punch": {

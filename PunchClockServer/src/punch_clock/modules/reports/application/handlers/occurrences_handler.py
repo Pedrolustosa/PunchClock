@@ -1,5 +1,4 @@
-from collections import Counter
-from datetime import UTC, date, timedelta
+from datetime import UTC, date
 from math import ceil
 from zoneinfo import ZoneInfo
 
@@ -13,27 +12,21 @@ from punch_clock.modules.reports.application.ports.timesheet_assembler import (
 from punch_clock.modules.reports.application.queries.occurrences_query import (
     OccurrencesQuery,
 )
+from punch_clock.modules.reports.application.report_calculations import (
+    months_between,
+    summarize_occurrences,
+    to_employee_days,
+)
 from punch_clock.modules.reports.application.responses.occurrences_response import (
     OccurrencesResponse,
 )
 from punch_clock.modules.reports.domain.employee_day import EmployeeDay
 from punch_clock.modules.reports.domain.exceptions import InvalidReportPeriodError
-from punch_clock.modules.reports.domain.occurrences import OccurrenceType, extract_occurrences
-from punch_clock.modules.timesheets.application.month_period import MonthPeriod
 from punch_clock.modules.users.application.ports.user_repository import UserRepository
 from punch_clock.shared.clock import Clock
 from punch_clock.shared.team_access import TeamAccess
 
 MAX_PERIOD_DAYS = 93
-
-
-def months_between(date_from: date, date_to: date) -> list[MonthPeriod]:
-    months: list[MonthPeriod] = []
-    current = MonthPeriod.containing(date_from)
-    while current.first_day <= date_to:
-        months.append(current)
-        current = MonthPeriod.containing(current.last_day + timedelta(days=1))
-    return months
 
 
 def check_period(date_from: date, date_to: date, today: date) -> None:
@@ -93,30 +86,13 @@ class OccurrencesHandler:
                 if period.last_day < first_work_date:
                     continue
                 timesheet = await self._timesheets.assemble_timesheet(user, period, first_work_date)
-                days.extend(
-                    EmployeeDay(
-                        day=day.date,
-                        weekday=day.weekday.value,
-                        user_id=user.id,
-                        full_name=user.full_name,
-                        expected_seconds=day.expected_seconds,
-                        late_seconds=day.late_seconds,
-                        early_leave_seconds=day.early_leave_seconds,
-                        is_unjustified_absence=day.is_unjustified_absence,
-                        is_incomplete=day.is_incomplete,
-                    )
-                    for day in timesheet.days
-                )
+                days.extend(to_employee_days(user, timesheet.days))
 
-        wanted = set(query.types) or set(OccurrenceType)
-        occurrences = [
-            occurrence
-            for occurrence in extract_occurrences(days, query.date_from, query.date_to)
-            if occurrence.type in wanted
-        ]
-        counts = Counter(occurrence.type for occurrence in occurrences)
+        occurrences, summary = summarize_occurrences(
+            days, query.date_from, query.date_to, query.types
+        )
         return CollectedOccurrences(
             occurrences=occurrences,
             employees={user.id: user for user in eligible},
-            summary={kind: counts.get(kind, 0) for kind in OccurrenceType},
+            summary=summary,
         )
