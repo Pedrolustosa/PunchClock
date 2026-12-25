@@ -44,7 +44,7 @@ from punch_clock.modules.users.domain.employee_status import EmployeeStatus
 from punch_clock.modules.users.domain.exceptions import UserNotFoundError
 from punch_clock.shared.audit import AuditAction
 from punch_clock.shared.exceptions import BusinessRuleError, NotFoundError
-from tests.fakes import InMemoryHolidayRepository
+from tests.fakes import InMemoryHolidayRepository, admin_actor
 from tests.modules.audit.helpers import only_event
 from tests.modules.exports.helpers import JOSE, ExportScenario
 from tests.modules.reports.helpers import ADMIN, ANA, employee, weekdays
@@ -65,7 +65,7 @@ def timesheet_query(
     user_id=JOSE.id,
 ) -> ExportTimesheetQuery:
     return ExportTimesheetQuery(
-        actor_id=ADMIN.id, user_id=user_id, month=month, format=export_format, lang=lang
+        actor=admin_actor(ADMIN.id), user_id=user_id, month=month, format=export_format, lang=lang
     )
 
 
@@ -182,9 +182,11 @@ async def test_xlsx_timesheet_has_real_dates_and_summable_durations() -> None:
 
 
 async def monthly_export(scenario: ExportScenario, **changes) -> bytes:
-    report = MonthlySummaryQuery(month="2026-11", **changes)
+    report = MonthlySummaryQuery(month="2026-11", **changes, actor=admin_actor())
     exported = await scenario.export_monthly().handle(
-        ExportMonthlySummaryQuery(actor_id=ADMIN.id, report=report, format=ExportFormat.CSV)
+        ExportMonthlySummaryQuery(
+            actor=admin_actor(ADMIN.id), report=report, format=ExportFormat.CSV
+        )
     )
     return exported.content
 
@@ -197,11 +199,12 @@ async def test_monthly_summary_export_uses_filters_and_sorting() -> None:
         filters=filters,
         sort_by=MonthlySummarySort.WORKED,
         direction=SortDirection.DESC,
+        actor=admin_actor(),
     )
     screen = await scenario.monthly().handle(query)
     exported = await scenario.export_monthly().handle(
         ExportMonthlySummaryQuery(
-            actor_id=ADMIN.id, report=query, format=ExportFormat.CSV, lang=ExportLang.EN
+            actor=admin_actor(ADMIN.id), report=query, format=ExportFormat.CSV, lang=ExportLang.EN
         )
     )
 
@@ -253,8 +256,8 @@ async def test_monthly_summary_export_keeps_report_validations() -> None:
     with pytest.raises(FutureReportMonthError):
         await scenario.export_monthly().handle(
             ExportMonthlySummaryQuery(
-                actor_id=ADMIN.id,
-                report=MonthlySummaryQuery(month="2027-01"),
+                actor=admin_actor(ADMIN.id),
+                report=MonthlySummaryQuery(month="2027-01", actor=admin_actor()),
                 format=ExportFormat.PDF,
             )
         )
@@ -288,7 +291,7 @@ def late_scenario() -> ExportScenario:
 
 def occurrences_query(**changes) -> ExportOccurrencesQuery:
     values = {
-        "actor_id": ADMIN.id,
+        "actor": admin_actor(ADMIN.id),
         "date_from": date(2026, 11, 1),
         "date_to": date(2026, 12, 4),
         "format": ExportFormat.CSV,
@@ -305,6 +308,7 @@ async def test_occurrences_export_includes_every_row_not_just_a_page() -> None:
             date_to=date(2026, 12, 4),
             types=(OccurrenceType.LATE,),
             page_size=10,
+            actor=admin_actor(),
         )
     )
     exported = await scenario.export_occurrences().handle(occurrences_query())
@@ -383,10 +387,12 @@ async def test_occurrences_export_keeps_period_validation() -> None:
 
 async def test_balances_export_has_rows_and_totals() -> None:
     scenario = ExportScenario()
-    query = BalancesQuery(sort_by=BalanceSort.BALANCE, direction=SortDirection.DESC)
+    query = BalancesQuery(
+        sort_by=BalanceSort.BALANCE, direction=SortDirection.DESC, actor=admin_actor()
+    )
     screen = await scenario.balances().handle(query)
     exported = await scenario.export_balances().handle(
-        ExportBalancesQuery(actor_id=ADMIN.id, report=query, format=ExportFormat.CSV)
+        ExportBalancesQuery(actor=admin_actor(ADMIN.id), report=query, format=ExportFormat.CSV)
     )
 
     rows = csv_rows(exported.content)
@@ -414,8 +420,8 @@ async def test_report_file_names_and_content_types(
     scenario = ExportScenario()
     monthly = await scenario.export_monthly().handle(
         ExportMonthlySummaryQuery(
-            actor_id=ADMIN.id,
-            report=MonthlySummaryQuery(month="2026-11"),
+            actor=admin_actor(ADMIN.id),
+            report=MonthlySummaryQuery(month="2026-11", actor=admin_actor()),
             format=export_format,
             lang=lang,
         )
@@ -425,7 +431,10 @@ async def test_report_file_names_and_content_types(
     )
     balances = await scenario.export_balances().handle(
         ExportBalancesQuery(
-            actor_id=ADMIN.id, report=BalancesQuery(), format=export_format, lang=lang
+            actor=admin_actor(ADMIN.id),
+            report=BalancesQuery(actor=admin_actor()),
+            format=export_format,
+            lang=lang,
         )
     )
 

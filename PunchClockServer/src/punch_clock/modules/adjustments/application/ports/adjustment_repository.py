@@ -1,3 +1,4 @@
+from collections.abc import Collection
 from datetime import date, datetime
 from typing import Protocol
 from uuid import UUID
@@ -51,8 +52,9 @@ class AdjustmentRepository(Protocol):
         search: str | None,
         page: int,
         page_size: int,
+        user_ids: Collection[UUID] | None = None,
     ) -> tuple[list[AdjustmentRequest], int]: ...
 
-    async def count_pending(self) -> int: ...
+    async def count_pending(self, user_ids: Collection[UUID] | None = None) -> int: ...
 
     async def count_pending_in_period(self, start: date, end: date) -> int: ...

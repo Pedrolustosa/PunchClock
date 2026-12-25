@@ -13,7 +13,7 @@ from punch_clock.modules.reports.domain.exceptions import (
 from punch_clock.modules.reports.domain.monthly_summary_sort import MonthlySummarySort
 from punch_clock.modules.reports.domain.sort_direction import SortDirection
 from punch_clock.modules.users.domain.employee_status import EmployeeStatus
-from tests.fakes import make_user
+from tests.fakes import admin_actor, make_user
 from tests.modules.reports.helpers import ANA, BRUNO, CAIO, ReportScenario
 
 
@@ -23,7 +23,7 @@ def names(response) -> list[str]:
 
 async def summary(scenario: ReportScenario, month: str = "2026-11", **filters):
     return await scenario.monthly().handle(
-        MonthlySummaryQuery(month=month, filters=EmployeeFilter(**filters))
+        MonthlySummaryQuery(month=month, filters=EmployeeFilter(**filters), actor=admin_actor())
     )
 
 
@@ -170,6 +170,7 @@ async def test_sorts_on_the_server_with_name_tiebreak() -> None:
             month="2026-11",
             sort_by=MonthlySummarySort.INCOMPLETE,
             direction=SortDirection.DESC,
+            actor=admin_actor(),
         )
     )
 

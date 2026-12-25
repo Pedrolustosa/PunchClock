@@ -1,6 +1,8 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from uuid import UUID
 
 from punch_clock.modules.users.domain.employee_status import EmployeeStatus
+from punch_clock.shared.team_access import Actor
 
 
 @dataclass(frozen=True, slots=True)
@@ -9,3 +11,5 @@ class ListEmployeesQuery:
     status: EmployeeStatus
     page: int
     page_size: int
+    manager_id: UUID | None = None
+    actor: Actor = field(kw_only=True)

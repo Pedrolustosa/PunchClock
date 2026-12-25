@@ -1,3 +1,5 @@
+from uuid import UUID
+
 from pydantic import Field, field_validator
 
 from punch_clock.modules.users.domain.employee_status import EmployeeStatus
@@ -10,6 +12,7 @@ class ListEmployeesRequest(CamelModel):
     status: EmployeeStatus = EmployeeStatus.ALL
     page: int = Field(default=1, ge=1)
     page_size: int = Field(default=10, ge=1, le=100)
+    manager_id: UUID | None = None
 
     @field_validator("search")
     @classmethod

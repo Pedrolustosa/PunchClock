@@ -44,6 +44,7 @@ class ExportOccurrencesHandler:
                 date_to=query.date_to,
                 types=query.types,
                 filters=query.filters,
+                actor=query.actor,
             )
         )
         if collected.total > MAX_EXPORT_ROWS:
@@ -74,7 +75,7 @@ class ExportOccurrencesHandler:
             lambda extension: occurrences_file_name(
                 query.lang, query.date_from, query.date_to, extension
             ),
-            query.actor_id,
+            query.actor.user_id,
             {
                 "dateFrom": query.date_from,
                 "dateTo": query.date_to,

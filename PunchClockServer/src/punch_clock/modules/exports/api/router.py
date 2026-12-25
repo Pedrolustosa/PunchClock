@@ -10,7 +10,7 @@ from punch_clock.core.dependencies import (
     ExportOccurrencesHandlerDep,
     ExportTimesheetHandlerDep,
 )
-from punch_clock.core.security import CurrentUserDep, require_roles
+from punch_clock.core.security import ActorDep, require_roles
 from punch_clock.modules.exports.application.dtos.exported_file import ExportedFile
 from punch_clock.modules.exports.application.queries.export_balances_query import (
     ExportBalancesQuery,
@@ -47,7 +47,7 @@ from punch_clock.modules.reports.application.requests.report_filters_params impo
 from punch_clock.modules.users.domain.user_role import UserRole
 
 router = APIRouter(prefix="/api/exports", tags=["Exports"])
-admin_only = [Depends(require_roles(UserRole.ADMIN))]
+team_readers = [Depends(require_roles(UserRole.ADMIN, UserRole.MANAGER))]
 
 
 def content_disposition(file_name: str) -> str:
@@ -73,14 +73,14 @@ def to_filter(params: ReportFiltersParams) -> EmployeeFilter:
 @router.get("/timesheet/me", response_class=Response)
 async def export_my_timesheet(
     params: Annotated[TimesheetExportParams, Query()],
-    current_user: CurrentUserDep,
+    actor: ActorDep,
     handler: ExportTimesheetHandlerDep,
 ) -> Response:
     return file_response(
         await handler.handle(
             ExportTimesheetQuery(
-                actor_id=current_user.user_id,
-                user_id=current_user.user_id,
+                actor=actor,
+                user_id=actor.user_id,
                 month=params.month,
                 format=params.format,
                 lang=params.lang,
@@ -89,17 +89,17 @@ async def export_my_timesheet(
     )
 
 
-@router.get("/timesheet/{user_id}", response_class=Response, dependencies=admin_only)
+@router.get("/timesheet/{user_id}", response_class=Response, dependencies=team_readers)
 async def export_employee_timesheet(
     user_id: UUID,
     params: Annotated[TimesheetExportParams, Query()],
-    current_user: CurrentUserDep,
+    actor: ActorDep,
     handler: ExportTimesheetHandlerDep,
 ) -> Response:
     return file_response(
         await handler.handle(
             ExportTimesheetQuery(
-                actor_id=current_user.user_id,
+                actor=actor,
                 user_id=user_id,
                 month=params.month,
                 format=params.format,
@@ -109,21 +109,22 @@ async def export_employee_timesheet(
     )
 
 
-@router.get("/reports/monthly-summary", response_class=Response, dependencies=admin_only)
+@router.get("/reports/monthly-summary", response_class=Response, dependencies=team_readers)
 async def export_monthly_summary(
     params: Annotated[MonthlySummaryExportParams, Query()],
-    current_user: CurrentUserDep,
+    actor: ActorDep,
     handler: ExportMonthlySummaryHandlerDep,
 ) -> Response:
     return file_response(
         await handler.handle(
             ExportMonthlySummaryQuery(
-                actor_id=current_user.user_id,
+                actor=actor,
                 report=MonthlySummaryQuery(
                     month=params.month,
                     filters=to_filter(params),
                     sort_by=params.sort_by,
                     direction=params.direction,
+                    actor=actor,
                 ),
                 format=params.format,
                 lang=params.lang,
@@ -132,16 +133,16 @@ async def export_monthly_summary(
     )
 
 
-@router.get("/reports/occurrences", response_class=Response, dependencies=admin_only)
+@router.get("/reports/occurrences", response_class=Response, dependencies=team_readers)
 async def export_occurrences(
     params: Annotated[OccurrencesExportParams, Query()],
-    current_user: CurrentUserDep,
+    actor: ActorDep,
     handler: ExportOccurrencesHandlerDep,
 ) -> Response:
     return file_response(
         await handler.handle(
             ExportOccurrencesQuery(
-                actor_id=current_user.user_id,
+                actor=actor,
                 date_from=params.date_from,
                 date_to=params.date_to,
                 types=tuple(params.types),
@@ -153,20 +154,21 @@ async def export_occurrences(
     )
 
 
-@router.get("/reports/hour-bank-balances", response_class=Response, dependencies=admin_only)
+@router.get("/reports/hour-bank-balances", response_class=Response, dependencies=team_readers)
 async def export_hour_bank_balances(
     params: Annotated[BalancesExportParams, Query()],
-    current_user: CurrentUserDep,
+    actor: ActorDep,
     handler: ExportBalancesHandlerDep,
 ) -> Response:
     return file_response(
         await handler.handle(
             ExportBalancesQuery(
-                actor_id=current_user.user_id,
+                actor=actor,
                 report=BalancesQuery(
                     filters=to_filter(params),
                     sort_by=params.sort_by,
                     direction=params.direction,
+                    actor=actor,
                 ),
                 format=params.format,
                 lang=params.lang,

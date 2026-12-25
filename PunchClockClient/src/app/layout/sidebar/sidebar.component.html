@@ -89,7 +89,21 @@
         </svg>
         {{ 'nav.adjustments' | translate }}
       </a>
-      @if (isAdmin()) {
+      @if (isTeamManager()) {
+        <a
+          routerLink="/employees"
+          routerLinkActive="bg-indigo-50 text-indigo-700"
+          class="team-link flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-600 transition hover:bg-slate-100"
+        >
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="9" cy="8" r="3.5" />
+            <path d="M2.5 20a6.5 6.5 0 0113 0" />
+            <path d="M16 4.5a3.5 3.5 0 010 7M18.5 20a6.5 6.5 0 00-3-5.5" />
+          </svg>
+          {{ 'nav.team' | translate }}
+        </a>
+      }
+      @if (canReview()) {
         <a
           routerLink="/adjustments/review"
           routerLinkActive="bg-indigo-50 text-indigo-700"
@@ -143,7 +157,7 @@
           {{ 'nav.closures' | translate }}
         </a>
       }
-      @if (isAdmin()) {
+      @if (canReview()) {
         <a
           routerLink="/reports"
           routerLinkActive="bg-indigo-50 text-indigo-700"

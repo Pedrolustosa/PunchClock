@@ -14,3 +14,4 @@ class UpdateEmployeeCommand:
     registration_number: str | None
     job_title: str | None
     department: str | None
+    manager_id: UUID | None = None

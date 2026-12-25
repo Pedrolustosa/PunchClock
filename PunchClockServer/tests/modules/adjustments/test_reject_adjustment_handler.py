@@ -17,6 +17,7 @@ from punch_clock.modules.adjustments.domain.exceptions import (
     CannotDecideOwnAdjustmentError,
     InvalidAdjustmentError,
 )
+from tests.fakes import admin_actor
 from tests.modules.adjustments.decision_helpers import (
     ADMIN,
     DecisionScenario,
@@ -27,7 +28,7 @@ from tests.modules.adjustments.helpers import NOW
 
 
 def reject(request_id, note: str = "Sem comprovação") -> RejectAdjustmentCommand:
-    return RejectAdjustmentCommand(adjustment_id=request_id, admin_id=ADMIN.id, note=note)
+    return RejectAdjustmentCommand(adjustment_id=request_id, actor=admin_actor(ADMIN.id), note=note)
 
 
 async def test_reject_records_decision_without_touching_punches() -> None:

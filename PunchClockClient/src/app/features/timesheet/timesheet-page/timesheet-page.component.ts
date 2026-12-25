@@ -12,9 +12,9 @@ import { AuthService } from '../../../core/services/auth.service';
 import { LanguageCode, LanguageService } from '../../../core/services/language.service';
 import { formatSignedDuration } from '../../../core/utils/duration';
 import { resolveHttpErrorMessage } from '../../../core/utils/http-error';
+import { EmployeePickerComponent } from '../../../shared/employee-picker/employee-picker.component';
 import { ExportMenuComponent } from '../../../shared/export-menu/export-menu.component';
 import { formatMinutes } from '../../../core/utils/minutes';
-import { ScheduleService } from '../../schedules/schedule.service';
 import { TimesheetService } from '../timesheet.service';
 
 const LOCALES: Record<LanguageCode, string> = {
@@ -41,11 +41,6 @@ interface TimesheetRequest {
 interface Deviation {
   key: string;
   duration: string;
-}
-
-interface EmployeeOption {
-  id: string;
-  label: string;
 }
 
 type LoadResult = { timesheet: Timesheet } | { error: unknown };
@@ -83,13 +78,18 @@ function shiftMonth(month: string, delta: number): string {
 
 @Component({
   selector: 'app-timesheet-page',
-  imports: [ExportMenuComponent, NgTemplateOutlet, RouterLink, TranslatePipe],
+  imports: [
+    EmployeePickerComponent,
+    ExportMenuComponent,
+    NgTemplateOutlet,
+    RouterLink,
+    TranslatePipe,
+  ],
   templateUrl: './timesheet-page.component.html',
   styleUrl: './timesheet-page.component.scss',
 })
 export class TimesheetPageComponent {
   private readonly timesheetService = inject(TimesheetService);
-  private readonly scheduleService = inject(ScheduleService);
   private readonly authService = inject(AuthService);
   private readonly languageService = inject(LanguageService);
   private readonly translate = inject(TranslateService);
@@ -103,7 +103,6 @@ export class TimesheetPageComponent {
   protected readonly loading = signal(true);
   protected readonly loadError = signal<string | null>(null);
   protected readonly request = signal<TimesheetRequest>({ month: null, userId: null });
-  protected readonly employees = signal<EmployeeOption[]>([]);
 
   private readonly timeZone = signal<string | undefined>(undefined);
 
@@ -111,6 +110,10 @@ export class TimesheetPageComponent {
   protected readonly isAdmin = computed(
     () => this.authService.currentUser()?.roles.includes('Admin') ?? false,
   );
+  protected readonly canPickEmployee = computed(() => {
+    const roles = this.authService.currentUser()?.roles ?? [];
+    return roles.includes('Admin') || roles.includes('Manager');
+  });
   protected readonly currentMonth = computed(() => monthOf(new Date(), this.timeZone()));
   protected readonly selectedMonth = computed(() => this.request().month ?? this.currentMonth());
   protected readonly selectedUserId = computed(
@@ -132,15 +135,6 @@ export class TimesheetPageComponent {
   private readonly adjustmentStart = computed(() =>
     shiftDays(todayIn(this.timeZone()), -ADJUSTMENT_WINDOW_DAYS),
   );
-
-  protected readonly employeeOptions = computed<EmployeeOption[]>(() => {
-    const options = this.employees();
-    const timesheet = this.timesheet();
-    if (!timesheet || options.some((option) => option.id === timesheet.userId)) {
-      return options;
-    }
-    return [...options, { id: timesheet.userId, label: timesheet.fullName }];
-  });
 
   private readonly locale = computed(() => LOCALES[this.languageService.currentLanguage()]);
   private readonly timeFormatter = computed(
@@ -220,23 +214,10 @@ export class TimesheetPageComponent {
     this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((query) => {
       this.request.set({
         month: query.get('month') || null,
-        userId: this.isAdmin() ? query.get('userId') || null : null,
+        userId: this.canPickEmployee() ? query.get('userId') || null : null,
       });
       this.reload();
     });
-
-    if (this.isAdmin()) {
-      this.scheduleService
-        .loadAll()
-        .pipe(takeUntilDestroyed())
-        .subscribe({
-          next: (items) =>
-            this.employees.set(
-              items.map(({ user }) => ({ id: user.id, label: `${user.fullName} — ${user.email}` })),
-            ),
-          error: () => this.employees.set([]),
-        });
-    }
   }
 
   protected reload(): void {
@@ -259,9 +240,8 @@ export class TimesheetPageComponent {
     this.goToMonth((event.target as HTMLInputElement).value);
   }
 
-  protected onEmployeeChange(event: Event): void {
-    const userId = (event.target as HTMLSelectElement).value;
-    this.navigate({ userId: userId === this.currentUserId() ? null : userId });
+  protected onEmployeeSelected(userId: string | null): void {
+    this.navigate({ userId });
   }
 
   protected print(): void {

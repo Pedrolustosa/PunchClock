@@ -8,6 +8,7 @@ from alembic.config import Config
 from punch_clock.core.config import SERVER_ROOT, Settings
 from punch_clock.core.database import get_session_factory
 from punch_clock.modules.auth.infrastructure.argon2_password_hasher import Argon2PasswordHasher
+from punch_clock.modules.roles.application.ports.role_repository import RoleRepository
 from punch_clock.modules.roles.domain.role import Role
 from punch_clock.modules.roles.infrastructure.role_repository import SqlAlchemyRoleRepository
 from punch_clock.modules.users.domain.user import User
@@ -21,6 +22,15 @@ def upgrade_schema() -> None:
     command.upgrade(config, "head")
 
 
+async def seed_roles(roles: RoleRepository) -> list[str]:
+    created: list[str] = []
+    for user_role in UserRole:
+        if await roles.get_by_name(user_role.value) is None:
+            await roles.add(Role(id=uuid4(), name=user_role.value))
+            created.append(user_role.value)
+    return created
+
+
 async def initialize_database(settings: Settings) -> None:
     await asyncio.to_thread(upgrade_schema)
 
@@ -28,9 +38,7 @@ async def initialize_database(settings: Settings) -> None:
         roles = SqlAlchemyRoleRepository(session)
         users = SqlAlchemyUserRepository(session)
 
-        for user_role in UserRole:
-            if await roles.get_by_name(user_role.value) is None:
-                await roles.add(Role(id=uuid4(), name=user_role.value))
+        await seed_roles(roles)
 
         admin_email = settings.seed_admin_email.strip().lower()
         if await users.get_by_email(admin_email) is None:

@@ -8,7 +8,7 @@ from punch_clock.core.dependencies import (
     OccurrencesHandlerDep,
     ReportFiltersHandlerDep,
 )
-from punch_clock.core.security import require_roles
+from punch_clock.core.security import ActorDep, require_roles
 from punch_clock.modules.reports.application.employee_filter import EmployeeFilter
 from punch_clock.modules.reports.application.queries.balances_query import BalancesQuery
 from punch_clock.modules.reports.application.queries.monthly_summary_query import (
@@ -47,7 +47,7 @@ from punch_clock.modules.users.domain.user_role import UserRole
 router = APIRouter(
     prefix="/api/reports",
     tags=["Reports"],
-    dependencies=[Depends(require_roles(UserRole.ADMIN))],
+    dependencies=[Depends(require_roles(UserRole.ADMIN, UserRole.MANAGER))],
 )
 
 
@@ -56,13 +56,16 @@ def to_filter(params: ReportFiltersParams) -> EmployeeFilter:
 
 
 @router.get("/filters")
-async def get_report_filters(handler: ReportFiltersHandlerDep) -> ReportFiltersResponse:
-    return await handler.handle(ReportFiltersQuery())
+async def get_report_filters(
+    actor: ActorDep, handler: ReportFiltersHandlerDep
+) -> ReportFiltersResponse:
+    return await handler.handle(ReportFiltersQuery(actor=actor))
 
 
 @router.get("/monthly-summary")
 async def get_monthly_summary(
     params: Annotated[MonthlySummaryParams, Query()],
+    actor: ActorDep,
     handler: MonthlySummaryHandlerDep,
 ) -> MonthlySummaryResponse:
     return await handler.handle(
@@ -71,6 +74,7 @@ async def get_monthly_summary(
             filters=to_filter(params),
             sort_by=params.sort_by,
             direction=params.direction,
+            actor=actor,
         )
     )
 
@@ -78,6 +82,7 @@ async def get_monthly_summary(
 @router.get("/occurrences")
 async def get_occurrences(
     params: Annotated[OccurrencesParams, Query()],
+    actor: ActorDep,
     handler: OccurrencesHandlerDep,
 ) -> OccurrencesResponse:
     return await handler.handle(
@@ -88,6 +93,7 @@ async def get_occurrences(
             filters=to_filter(params),
             page=params.page,
             page_size=params.page_size,
+            actor=actor,
         )
     )
 
@@ -95,8 +101,14 @@ async def get_occurrences(
 @router.get("/hour-bank-balances")
 async def get_hour_bank_balances(
     params: Annotated[BalancesParams, Query()],
+    actor: ActorDep,
     handler: BalancesHandlerDep,
 ) -> BalancesResponse:
     return await handler.handle(
-        BalancesQuery(filters=to_filter(params), sort_by=params.sort_by, direction=params.direction)
+        BalancesQuery(
+            filters=to_filter(params),
+            sort_by=params.sort_by,
+            direction=params.direction,
+            actor=actor,
+        )
     )

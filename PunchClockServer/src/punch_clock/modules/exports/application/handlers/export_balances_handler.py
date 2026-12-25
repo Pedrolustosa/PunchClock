@@ -48,7 +48,7 @@ class ExportBalancesHandler:
             query.format,
             query.lang,
             lambda extension: balances_file_name(query.lang, now.date(), extension),
-            query.actor_id,
+            query.actor.user_id,
             {
                 **filter_details(filters),
             },

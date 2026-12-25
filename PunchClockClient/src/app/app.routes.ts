@@ -51,7 +51,7 @@ export const routes: Routes = [
       {
         path: 'adjustments/review',
         canActivate: [roleGuard],
-        data: { roles: ['Admin'] },
+        data: { roles: ['Admin', 'Manager'] },
         loadComponent: () =>
           import(
             './features/adjustments/adjustment-review-list/adjustment-review-list.component'
@@ -60,7 +60,7 @@ export const routes: Routes = [
       {
         path: 'adjustments/review/:id',
         canActivate: [roleGuard],
-        data: { roles: ['Admin'] },
+        data: { roles: ['Admin', 'Manager'] },
         loadComponent: () =>
           import(
             './features/adjustments/adjustment-review-detail/adjustment-review-detail.component'
@@ -124,7 +124,7 @@ export const routes: Routes = [
       {
         path: 'reports',
         canActivate: [roleGuard],
-        data: { roles: ['Admin'] },
+        data: { roles: ['Admin', 'Manager'] },
         loadComponent: () =>
           import('./features/reports/reports-shell/reports-shell.component').then(
             (m) => m.ReportsShellComponent,
@@ -166,7 +166,7 @@ export const routes: Routes = [
       {
         path: 'employees',
         canActivate: [roleGuard],
-        data: { roles: ['Admin'] },
+        data: { roles: ['Admin', 'Manager'] },
         loadComponent: () =>
           import('./features/employees/employee-list/employee-list.component').then(
             (m) => m.EmployeeListComponent,

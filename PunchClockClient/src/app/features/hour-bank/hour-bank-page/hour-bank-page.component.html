@@ -5,22 +5,24 @@
       <p class="mt-1 text-sm text-slate-500">{{ 'hourBank.subtitle' | translate }}</p>
     </div>
 
-    @if (isAdmin()) {
+    @if (canPickEmployee()) {
       <div class="flex flex-wrap items-end gap-3">
-        <div class="min-w-0 flex-1 sm:flex-none">
-          <label class="field-label" for="hourBankEmployee">{{ 'hourBank.employee' | translate }}</label>
-          <select id="hourBankEmployee" class="field-input sm:w-72" [value]="selectedUserId()" (change)="onEmployeeChange($event)">
-            @for (option of employeeOptions(); track option.id) {
-              <option [value]="option.id" [selected]="option.id === selectedUserId()">{{ option.label }}</option>
-            }
-          </select>
-        </div>
-        <button type="button" class="btn-primary new-entry sm:w-auto" [disabled]="!bank() || loading()" (click)="openForm()">
-          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-            <path d="M12 5v14M5 12h14" />
-          </svg>
-          {{ 'hourBank.form.new' | translate }}
-        </button>
+        <app-employee-picker
+          class="flex-1 sm:flex-none"
+          inputId="hourBankEmployee"
+          [label]="'hourBank.employee' | translate"
+          [selectedUserId]="selectedUserId()"
+          [selectedName]="bank()?.fullName ?? null"
+          (selectedChange)="onEmployeeSelected($event)"
+        />
+        @if (isAdmin()) {
+          <button type="button" class="btn-primary new-entry sm:w-auto" [disabled]="!bank() || loading()" (click)="openForm()">
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+            {{ 'hourBank.form.new' | translate }}
+          </button>
+        }
       </div>
     }
   </div>

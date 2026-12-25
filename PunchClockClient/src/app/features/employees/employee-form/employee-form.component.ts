@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
   AbstractControl,
@@ -14,8 +14,12 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Observable, forkJoin, map, of } from 'rxjs';
 import { ProblemDetails } from '../../../core/models/auth.model';
-import { Employee, UpdateEmployeePayload } from '../../../core/models/employee.model';
-import { USER_ROLES, UserRole } from '../../../core/models/user.model';
+import {
+  Employee,
+  ManagerOption,
+  UpdateEmployeePayload,
+} from '../../../core/models/employee.model';
+import { EMPLOYEE_ROLES, UserRole } from '../../../core/models/user.model';
 import { FieldError, fieldError } from '../../../core/utils/form-errors';
 import { resolveHttpErrorMessage } from '../../../core/utils/http-error';
 import { matchesSibling, passwordStrength } from '../../../core/validators/password.validators';
@@ -74,6 +78,10 @@ export class EmployeeFormComponent implements OnInit {
   protected readonly isCreate = this.employeeId === null;
   protected readonly listQueryParams = this.route.snapshot.queryParams;
   protected readonly availableRoles = signal<UserRole[]>([]);
+  private readonly managers = signal<ManagerOption[]>([]);
+  protected readonly managerOptions = computed(() =>
+    this.managers().filter((manager) => manager.id !== this.employeeId),
+  );
   protected readonly employee = signal<Employee | null>(null);
   protected readonly loading = signal(true);
   protected readonly loadError = signal<string | null>(null);
@@ -94,6 +102,7 @@ export class EmployeeFormComponent implements OnInit {
     registrationNumber: ['', [Validators.maxLength(20), registrationNumber]],
     jobTitle: ['', [Validators.maxLength(80)]],
     department: ['', [Validators.maxLength(80)]],
+    managerId: [''],
     roles: this.roles,
   });
 
@@ -127,10 +136,17 @@ export class EmployeeFormComponent implements OnInit {
       : of(null);
     const roles$ = this.employeeService
       .listRoles()
-      .pipe(map((roles) => USER_ROLES.filter((role) => roles.some((item) => item.name === role))));
+      .pipe(
+        map((roles) => EMPLOYEE_ROLES.filter((role) => roles.some((item) => item.name === role))),
+      );
 
-    forkJoin({ employee: employee$, roles: roles$ }).subscribe({
-      next: ({ employee, roles }) => {
+    forkJoin({
+      employee: employee$,
+      roles: roles$,
+      managers: this.employeeService.managers(),
+    }).subscribe({
+      next: ({ employee, roles, managers }) => {
+        this.managers.set(this.withCurrentManager(managers, employee));
         this.setupRoles(roles, employee?.roles ?? ['User']);
         if (employee) {
           this.applyEmployee(employee);
@@ -174,6 +190,7 @@ export class EmployeeFormComponent implements OnInit {
       registrationNumber: optionalText(value.registrationNumber)?.toUpperCase() ?? null,
       jobTitle: optionalText(value.jobTitle),
       department: optionalText(value.department),
+      managerId: value.managerId || null,
     };
 
     this.saving.set(true);
@@ -221,6 +238,17 @@ export class EmployeeFormComponent implements OnInit {
     return true;
   }
 
+  private withCurrentManager(managers: ManagerOption[], employee: Employee | null): ManagerOption[] {
+    if (
+      !employee?.managerId ||
+      !employee.managerName ||
+      managers.some((manager) => manager.id === employee.managerId)
+    ) {
+      return managers;
+    }
+    return [...managers, { id: employee.managerId, fullName: employee.managerName, email: '' }];
+  }
+
   private setupRoles(roles: UserRole[], selected: UserRole[]): void {
     this.availableRoles.set(roles);
     for (const role of roles) {
@@ -241,6 +269,7 @@ export class EmployeeFormComponent implements OnInit {
       registrationNumber: employee.registrationNumber ?? '',
       jobTitle: employee.jobTitle ?? '',
       department: employee.department ?? '',
+      managerId: employee.managerId ?? '',
       roles: Object.fromEntries(
         this.availableRoles().map((role) => [role, employee.roles.includes(role)]),
       ),

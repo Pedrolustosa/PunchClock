@@ -11,6 +11,7 @@ from punch_clock.modules.reports.application.responses.balances_response import 
 )
 from punch_clock.modules.reports.domain.hour_bank_balances import BalanceRow, summarize_balances
 from punch_clock.modules.users.application.ports.user_repository import UserRepository
+from punch_clock.shared.team_access import TeamAccess
 
 
 class BalancesHandler:
@@ -19,13 +20,17 @@ class BalancesHandler:
         users: UserRepository,
         punches: PunchRepository,
         hour_bank: HourBankProvider,
+        team: TeamAccess,
     ) -> None:
+        self._team = team
         self._users = users
         self._punches = punches
         self._hour_bank = hour_bank
 
     async def handle(self, query: BalancesQuery) -> BalancesResponse:
-        employees = await load_report_employees(self._users, query.filters)
+        employees = await load_report_employees(
+            self._users, query.filters, await self._team.scope(query.actor)
+        )
         first_work_dates = await self._punches.get_first_work_dates()
 
         rows: list[BalanceRow] = []

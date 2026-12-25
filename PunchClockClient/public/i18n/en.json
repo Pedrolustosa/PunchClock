@@ -6,7 +6,8 @@
   },
   "roles": {
     "Admin": "Administrator",
-    "User": "User"
+    "User": "User",
+    "Manager": "Manager"
   },
   "nav": {
     "dashboard": "Dashboard",
@@ -26,7 +27,8 @@
     "openMenu": "Open menu",
     "closeMenu": "Close menu",
     "logout": "Sign out",
-    "navigation": "Navigation"
+    "navigation": "Navigation",
+    "team": "My team"
   },
   "auth": {
     "login": {
@@ -535,7 +537,8 @@
     "pagination": {
       "total": "{{count}} result(s)"
     },
-    "viewTimesheet": "View timesheet"
+    "viewTimesheet": "View timesheet",
+    "subtitleTeam": "Track attendance and balances for your team"
   },
   "export": {
     "button": "Export",
@@ -648,7 +651,8 @@
       "search": "Search",
       "types": "Types",
       "dateFrom": "From",
-      "dateTo": "To"
+      "dateTo": "To",
+      "manager": "Manager"
     }
   },
   "employees": {
@@ -660,7 +664,9 @@
       "status": "Status",
       "all": "All",
       "active": "Active",
-      "inactive": "Inactive"
+      "inactive": "Inactive",
+      "manager": "Manager",
+      "allManagers": "All managers"
     },
     "columns": {
       "name": "Name",
@@ -670,7 +676,8 @@
       "department": "Department",
       "roles": "Roles",
       "status": "Status",
-      "actions": "Actions"
+      "actions": "Actions",
+      "manager": "Manager"
     },
     "status": {
       "active": "Active",
@@ -717,7 +724,19 @@
       "registrationInvalid": "Use only letters, numbers and hyphens.",
       "registrationTaken": "This registration number is already in use.",
       "emailTaken": "This email is already in use.",
-      "minRoles": "Select at least one role."
+      "minRoles": "Select at least one role.",
+      "manager": "Manager",
+      "noManager": "No manager",
+      "managerHint": "Only active users with the Manager role are listed."
+    },
+    "team": {
+      "title": "My team",
+      "subtitle": "Follow the attendance of the people who report to you",
+      "empty": "You don't have any employees on your team yet."
+    },
+    "picker": {
+      "me": "Me",
+      "inactive": "(inactive)"
     }
   },
   "schedule": {

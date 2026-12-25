@@ -21,6 +21,7 @@ from punch_clock.modules.users.application.ports.user_repository import UserRepo
 from punch_clock.shared.audit import AuditAction, AuditEvent, AuditLogger
 from punch_clock.shared.clock import Clock
 from punch_clock.shared.month_lock import MonthLock
+from punch_clock.shared.team_access import TeamAccess
 from punch_clock.shared.unit_of_work import UnitOfWork
 
 
@@ -34,7 +35,9 @@ class RejectAdjustmentHandler:
         unit_of_work: UnitOfWork,
         month_lock: MonthLock,
         audit: AuditLogger,
+        team: TeamAccess,
     ) -> None:
+        self._team = team
         self._adjustments = adjustments
         self._punches = punches
         self._users = users
@@ -47,14 +50,19 @@ class RejectAdjustmentHandler:
         request = await self._adjustments.get_by_id(command.adjustment_id)
         if request is None:
             raise AdjustmentNotFoundError()
-        if request.user_id == command.admin_id:
+        if request.user_id == command.actor.user_id:
             raise CannotDecideOwnAdjustmentError()
+        await self._team.ensure_can_access(command.actor, request.user_id)
         await self._month_lock.ensure_open(request.work_date)
 
         now = self._clock.now().astimezone(UTC)
-        rejected = request.reject(command.admin_id, now, command.note)
+        rejected = request.reject(command.actor.user_id, now, command.note)
         if not await self._adjustments.claim_pending(
-            request.id, command.admin_id, now, AdjustmentStatus.REJECTED, rejected.decision_note
+            request.id,
+            command.actor.user_id,
+            now,
+            AdjustmentStatus.REJECTED,
+            rejected.decision_note,
         ):
             await self._unit_of_work.rollback()
             raise AdjustmentNotPendingError("decided")
@@ -62,7 +70,7 @@ class RejectAdjustmentHandler:
             AuditEvent.of(
                 AuditAction.ADJUSTMENT_REJECTED,
                 request.id,
-                command.admin_id,
+                command.actor.user_id,
                 request.user_id,
                 {
                     "kind": request.kind,

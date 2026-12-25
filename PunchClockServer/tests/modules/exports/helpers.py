@@ -135,7 +135,7 @@ class ExportScenario(ReportScenario):
 
     def export_timesheet(self) -> ExportTimesheetHandler:
         return ExportTimesheetHandler(
-            self.timesheets(), self.users, self.clock, RECIFE, self.finisher()
+            self.timesheets(), self.users, self.clock, RECIFE, self.finisher(), self.team()
         )
 
     def export_monthly(self) -> ExportMonthlySummaryHandler:

@@ -7,7 +7,7 @@ from punch_clock.core.dependencies import (
     GetEmployeeTimesheetHandlerDep,
     GetMyTimesheetHandlerDep,
 )
-from punch_clock.core.security import CurrentUserDep, require_roles
+from punch_clock.core.security import ActorDep, CurrentUserDep, require_roles
 from punch_clock.modules.timesheets.application.queries.get_employee_timesheet_query import (
     GetEmployeeTimesheetQuery,
 )
@@ -36,10 +36,13 @@ async def get_my_timesheet(
     )
 
 
-@router.get("/{user_id}", dependencies=[Depends(require_roles(UserRole.ADMIN))])
+@router.get("/{user_id}", dependencies=[Depends(require_roles(UserRole.ADMIN, UserRole.MANAGER))])
 async def get_employee_timesheet(
     user_id: UUID,
     params: Annotated[TimesheetQueryParams, Query()],
+    actor: ActorDep,
     handler: GetEmployeeTimesheetHandlerDep,
 ) -> TimesheetResponse:
-    return await handler.handle(GetEmployeeTimesheetQuery(user_id=user_id, month=params.month))
+    return await handler.handle(
+        GetEmployeeTimesheetQuery(user_id=user_id, month=params.month, actor=actor)
+    )

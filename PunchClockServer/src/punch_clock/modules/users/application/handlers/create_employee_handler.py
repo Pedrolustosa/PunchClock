@@ -9,6 +9,7 @@ from punch_clock.modules.users.application.dtos.employee_dto import EmployeeDto
 from punch_clock.modules.users.application.employee_rules import (
     ensure_roles_exist,
     ensure_unique_identity,
+    resolve_manager,
 )
 from punch_clock.modules.users.application.mappers import to_employee_dto
 from punch_clock.modules.users.application.ports.user_repository import UserRepository
@@ -39,6 +40,7 @@ class CreateEmployeeHandler:
         email = command.email.strip().lower()
         await ensure_unique_identity(self._users, email, command.registration_number)
         await ensure_roles_exist(self._roles, command.roles)
+        manager = await resolve_manager(self._users, None, command.manager_id)
 
         user = User(
             id=uuid4(),
@@ -52,6 +54,7 @@ class CreateEmployeeHandler:
             registration_number=command.registration_number,
             job_title=command.job_title,
             department=command.department,
+            manager_id=manager.id if manager else None,
         )
         await self._users.add(user)
         await self._audit.record(
@@ -66,8 +69,9 @@ class CreateEmployeeHandler:
                     "registrationNumber": user.registration_number,
                     "jobTitle": user.job_title,
                     "department": user.department,
+                    **({"manager": manager.full_name} if manager else {}),
                 },
             )
         )
         await self._unit_of_work.commit()
-        return to_employee_dto(user)
+        return to_employee_dto(user, manager.full_name if manager else None)

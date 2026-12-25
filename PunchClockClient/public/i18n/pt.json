@@ -6,7 +6,8 @@
   },
   "roles": {
     "Admin": "Administrador",
-    "User": "Usuário"
+    "User": "Usuário",
+    "Manager": "Gestor"
   },
   "nav": {
     "dashboard": "Painel",
@@ -26,7 +27,8 @@
     "openMenu": "Abrir menu",
     "closeMenu": "Fechar menu",
     "logout": "Sair",
-    "navigation": "Navegação"
+    "navigation": "Navegação",
+    "team": "Minha equipe"
   },
   "auth": {
     "login": {
@@ -535,7 +537,8 @@
     "pagination": {
       "total": "{{count}} resultado(s)"
     },
-    "viewTimesheet": "Ver espelho"
+    "viewTimesheet": "Ver espelho",
+    "subtitleTeam": "Acompanhe a frequência e os saldos da sua equipe"
   },
   "export": {
     "button": "Exportar",
@@ -648,7 +651,8 @@
       "search": "Busca",
       "types": "Tipos",
       "dateFrom": "De",
-      "dateTo": "Até"
+      "dateTo": "Até",
+      "manager": "Gestor"
     }
   },
   "employees": {
@@ -660,7 +664,9 @@
       "status": "Situação",
       "all": "Todos",
       "active": "Ativos",
-      "inactive": "Inativos"
+      "inactive": "Inativos",
+      "manager": "Gestor",
+      "allManagers": "Todos os gestores"
     },
     "columns": {
       "name": "Nome",
@@ -670,7 +676,8 @@
       "department": "Departamento",
       "roles": "Perfis",
       "status": "Situação",
-      "actions": "Ações"
+      "actions": "Ações",
+      "manager": "Gestor"
     },
     "status": {
       "active": "Ativo",
@@ -717,7 +724,19 @@
       "registrationInvalid": "Use apenas letras, números e hífen.",
       "registrationTaken": "Esta matrícula já está em uso.",
       "emailTaken": "Este e-mail já está em uso.",
-      "minRoles": "Selecione pelo menos um perfil."
+      "minRoles": "Selecione pelo menos um perfil.",
+      "manager": "Gestor",
+      "noManager": "Sem gestor",
+      "managerHint": "Só aparecem usuários ativos com o perfil Manager."
+    },
+    "team": {
+      "title": "Minha equipe",
+      "subtitle": "Acompanhe o ponto das pessoas que reportam a você",
+      "empty": "Você ainda não tem funcionários na sua equipe."
+    },
+    "picker": {
+      "me": "Eu",
+      "inactive": "(inativo)"
     }
   },
   "schedule": {

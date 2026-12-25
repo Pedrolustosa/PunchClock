@@ -10,6 +10,7 @@ from punch_clock.modules.timesheets.application.month_period import MonthPeriod
 from tests.fakes import (
     FakeClosedBalanceReader,
     FakeMonthTotalsProvider,
+    FakeTeamAccess,
     FixedClock,
     InMemoryHourBankEntryRepository,
     InMemoryPunchRepository,
@@ -40,6 +41,7 @@ def handler(
         clock=FixedClock(NOW),
         time_zone=RECIFE,
         closed_balances=reader,
+        team=FakeTeamAccess(InMemoryUserRepository()),
     )
 
 

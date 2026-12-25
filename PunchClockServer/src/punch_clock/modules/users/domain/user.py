@@ -19,10 +19,15 @@ class User:
     registration_number: str | None = None
     job_title: str | None = None
     department: str | None = None
+    manager_id: UUID | None = None
 
     @property
     def is_admin(self) -> bool:
         return UserRole.ADMIN in self.roles
+
+    @property
+    def is_manager(self) -> bool:
+        return UserRole.MANAGER in self.roles
 
     def activate(self) -> Self:
         return replace(self, is_active=True)
@@ -38,6 +43,7 @@ class User:
         registration_number: str | None,
         job_title: str | None,
         department: str | None,
+        manager_id: UUID | None = None,
     ) -> Self:
         return replace(
             self,
@@ -47,4 +53,5 @@ class User:
             registration_number=registration_number,
             job_title=job_title,
             department=department,
+            manager_id=manager_id,
         )

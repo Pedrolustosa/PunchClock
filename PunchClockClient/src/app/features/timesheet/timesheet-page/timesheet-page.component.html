@@ -16,15 +16,15 @@
     </div>
 
     <div class="toolbar flex flex-wrap items-end gap-3">
-      @if (isAdmin()) {
-        <div class="min-w-0 flex-1 sm:flex-none">
-          <label class="field-label" for="timesheetEmployee">{{ 'timesheet.employee' | translate }}</label>
-          <select id="timesheetEmployee" class="field-input sm:w-72" [value]="selectedUserId()" (change)="onEmployeeChange($event)">
-            @for (option of employeeOptions(); track option.id) {
-              <option [value]="option.id" [selected]="option.id === selectedUserId()">{{ option.label }}</option>
-            }
-          </select>
-        </div>
+      @if (canPickEmployee()) {
+        <app-employee-picker
+          class="flex-1 sm:flex-none"
+          inputId="timesheetEmployee"
+          [label]="'timesheet.employee' | translate"
+          [selectedUserId]="selectedUserId()"
+          [selectedName]="timesheet()?.fullName ?? null"
+          (selectedChange)="onEmployeeSelected($event)"
+        />
       }
 
       <div>

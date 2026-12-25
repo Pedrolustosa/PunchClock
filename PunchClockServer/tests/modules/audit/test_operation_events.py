@@ -80,6 +80,7 @@ from tests.fakes import (
     InMemoryHolidayRepository,
     InMemoryHourBankEntryRepository,
     InMemoryUserRepository,
+    admin_actor,
 )
 from tests.modules.absences import test_absence_handlers as absences
 from tests.modules.adjustments import decision_helpers as decisions
@@ -151,7 +152,7 @@ async def test_adjustment_approved_records_day_before_and_after() -> None:
     scenario = decisions.DecisionScenario(decisions.partial_day(), [request])
 
     await scenario.approve_handler().handle(
-        ApproveAdjustmentCommand(request.id, decisions.ADMIN.id, "  Ok  ")
+        ApproveAdjustmentCommand(request.id, admin_actor(decisions.ADMIN.id), "  Ok  ")
     )
 
     event = only_event(scenario.audit, AuditAction.ADJUSTMENT_APPROVED)
@@ -180,7 +181,7 @@ async def test_adjustment_rejected_records_note() -> None:
     scenario = decisions.DecisionScenario(decisions.partial_day(), [request])
 
     await scenario.reject_handler().handle(
-        RejectAdjustmentCommand(request.id, decisions.ADMIN.id, "Sem comprovante")
+        RejectAdjustmentCommand(request.id, admin_actor(decisions.ADMIN.id), "Sem comprovante")
     )
 
     event = only_event(scenario.audit, AuditAction.ADJUSTMENT_REJECTED)
@@ -203,20 +204,20 @@ async def test_decision_failures_record_nothing() -> None:
 
     with pytest.raises(AdjustmentNotPendingError):
         await scenario.approve_handler().handle(
-            ApproveAdjustmentCommand(decided.id, decisions.ADMIN.id, None)
+            ApproveAdjustmentCommand(decided.id, admin_actor(decisions.ADMIN.id), None)
         )
     with pytest.raises(AdjustmentNotFoundError):
         await scenario.reject_handler().handle(
-            RejectAdjustmentCommand(uuid4(), decisions.ADMIN.id, "Não")
+            RejectAdjustmentCommand(uuid4(), admin_actor(decisions.ADMIN.id), "Não")
         )
     scenario.month_lock.closed_months.add("2026-12")
     with pytest.raises(MonthClosedError):
         await scenario.approve_handler().handle(
-            ApproveAdjustmentCommand(locked.id, decisions.ADMIN.id, None)
+            ApproveAdjustmentCommand(locked.id, admin_actor(decisions.ADMIN.id), None)
         )
     with pytest.raises(MonthClosedError):
         await scenario.reject_handler().handle(
-            RejectAdjustmentCommand(locked.id, decisions.ADMIN.id, "Não")
+            RejectAdjustmentCommand(locked.id, admin_actor(decisions.ADMIN.id), "Não")
         )
 
     assert scenario.audit.events == []

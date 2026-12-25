@@ -39,3 +39,30 @@ class CurrentPasswordRequiredError(BusinessRuleError):
 class InvalidCurrentPasswordError(BusinessRuleError):
     def __init__(self) -> None:
         super().__init__("Current password is incorrect.")
+
+
+class InvalidManagerError(BusinessRuleError):
+    def __init__(self) -> None:
+        super().__init__(
+            "The manager must be an active user with the Manager role.", field="managerId"
+        )
+
+
+class SelfManagerError(BusinessRuleError):
+    def __init__(self) -> None:
+        super().__init__("An employee cannot be their own manager.", field="managerId")
+
+
+class ManagerCycleError(BusinessRuleError):
+    def __init__(self) -> None:
+        super().__init__(
+            "This manager assignment would create a cycle in the reporting chain.",
+            field="managerId",
+        )
+
+
+class ManagerHasReportsError(BusinessRuleError):
+    def __init__(self) -> None:
+        super().__init__(
+            "This user still manages active employees. Reassign them to another manager first."
+        )

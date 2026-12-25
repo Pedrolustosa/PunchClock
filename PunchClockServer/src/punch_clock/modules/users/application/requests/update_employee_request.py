@@ -1,3 +1,5 @@
+from uuid import UUID
+
 from pydantic import EmailStr, Field, field_validator
 
 from punch_clock.modules.users.application.requests.employee_fields import (
@@ -15,6 +17,7 @@ class UpdateEmployeeRequest(CamelModel):
     registration_number: str | None = None
     job_title: str | None = None
     department: str | None = None
+    manager_id: UUID | None = None
 
     @field_validator("full_name")
     @classmethod

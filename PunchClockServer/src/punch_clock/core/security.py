@@ -9,6 +9,7 @@ from punch_clock.modules.auth.application.dtos.authenticated_user import Authent
 from punch_clock.modules.auth.domain.exceptions import AuthenticationRequiredError
 from punch_clock.modules.users.domain.user_role import UserRole
 from punch_clock.shared.exceptions import ForbiddenError
+from punch_clock.shared.team_access import Actor
 
 bearer_scheme = HTTPBearer(auto_error=False)
 
@@ -34,3 +35,10 @@ def require_roles(*roles: UserRole) -> Callable[[AuthenticatedUser], Awaitable[A
         return user
 
     return dependency
+
+
+async def get_actor(user: CurrentUserDep) -> Actor:
+    return Actor(user_id=user.user_id, roles=frozenset(user.roles))
+
+
+ActorDep = Annotated[Actor, Depends(get_actor)]

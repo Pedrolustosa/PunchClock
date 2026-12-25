@@ -2,7 +2,11 @@ from punch_clock.modules.users.application.commands.set_employee_active_command 
     SetEmployeeActiveCommand,
 )
 from punch_clock.modules.users.application.dtos.employee_dto import EmployeeDto
-from punch_clock.modules.users.application.employee_rules import ensure_keeps_an_active_admin
+from punch_clock.modules.users.application.employee_rules import (
+    ensure_has_no_active_reports,
+    ensure_keeps_an_active_admin,
+    manager_name_of,
+)
 from punch_clock.modules.users.application.mappers import to_employee_dto
 from punch_clock.modules.users.application.ports.session_revoker import SessionRevoker
 from punch_clock.modules.users.application.ports.user_repository import UserRepository
@@ -34,13 +38,14 @@ class SetEmployeeActiveHandler:
         if not command.is_active and user.id == command.actor_id:
             raise CannotDeactivateSelfError()
         if user.is_active == command.is_active:
-            return to_employee_dto(user)
+            return to_employee_dto(user, await manager_name_of(self._users, user))
 
         if command.is_active:
             updated = user.activate()
             await self._users.update(updated)
         else:
             await ensure_keeps_an_active_admin(self._users, user)
+            await ensure_has_no_active_reports(self._users, user)
             updated = user.deactivate()
             await self._users.update(updated)
             await self._sessions.revoke_all(user.id)
@@ -56,4 +61,4 @@ class SetEmployeeActiveHandler:
             )
         )
         await self._unit_of_work.commit()
-        return to_employee_dto(updated)
+        return to_employee_dto(updated, await manager_name_of(self._users, updated))

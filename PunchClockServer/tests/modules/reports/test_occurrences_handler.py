@@ -9,6 +9,7 @@ from punch_clock.modules.reports.application.queries.occurrences_query import (
 from punch_clock.modules.reports.domain.exceptions import InvalidReportPeriodError
 from punch_clock.modules.reports.domain.occurrences import OccurrenceType
 from punch_clock.modules.users.domain.employee_status import EmployeeStatus
+from tests.fakes import admin_actor
 from tests.modules.reports.helpers import ANA, BRUNO, TODAY, ReportScenario
 from tests.modules.timesheets.helpers import full_day
 
@@ -17,7 +18,7 @@ NOVEMBER = (date(2026, 11, 1), date(2026, 11, 30))
 
 async def occurrences(scenario: ReportScenario, date_from: date, date_to: date, **changes):
     return await scenario.occurrences().handle(
-        OccurrencesQuery(date_from=date_from, date_to=date_to, **changes)
+        OccurrencesQuery(date_from=date_from, date_to=date_to, **changes, actor=admin_actor())
     )
 
 

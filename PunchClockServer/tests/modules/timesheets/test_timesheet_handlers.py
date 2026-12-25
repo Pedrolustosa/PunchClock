@@ -22,10 +22,12 @@ from punch_clock.modules.timesheets.domain.exceptions import FutureMonthError, I
 from punch_clock.modules.users.domain.exceptions import UserNotFoundError
 from punch_clock.modules.users.domain.user import User
 from tests.fakes import (
+    FakeTeamAccess,
     FixedClock,
     InMemoryPunchRepository,
     InMemoryScheduleRepository,
     InMemoryUserRepository,
+    admin_actor,
     make_user,
 )
 from tests.modules.timesheets.helpers import NOW, RECIFE, TODAY, full_day, local_punch
@@ -104,18 +106,26 @@ async def test_invalid_month_is_a_business_error() -> None:
 
 async def test_unknown_employee_is_not_found() -> None:
     punches = InMemoryPunchRepository()
-    handler = GetEmployeeTimesheetHandler(service(punches, users=[]))
+    handler = GetEmployeeTimesheetHandler(
+        service(punches, users=[]), FakeTeamAccess(InMemoryUserRepository())
+    )
 
     with pytest.raises(UserNotFoundError):
-        await handler.handle(GetEmployeeTimesheetQuery(user_id=ANA.id, month="2026-12"))
+        await handler.handle(
+            GetEmployeeTimesheetQuery(user_id=ANA.id, month="2026-12", actor=admin_actor())
+        )
 
     assert punches.period_queries == []
 
 
 async def test_default_schedule_is_used_without_saved_schedule() -> None:
-    handler = GetEmployeeTimesheetHandler(service(InMemoryPunchRepository()))
+    handler = GetEmployeeTimesheetHandler(
+        service(InMemoryPunchRepository()), FakeTeamAccess(InMemoryUserRepository())
+    )
 
-    result = await handler.handle(GetEmployeeTimesheetQuery(user_id=ANA.id, month="2026-12"))
+    result = await handler.handle(
+        GetEmployeeTimesheetQuery(user_id=ANA.id, month="2026-12", actor=admin_actor())
+    )
 
     work_days = {day.weekday for day in result.days if day.is_work_day}
     assert work_days == {
@@ -137,19 +147,26 @@ async def test_saved_schedule_is_used() -> None:
         work_days=frozenset({Weekday.SATURDAY}),
     )
     handler = GetEmployeeTimesheetHandler(
-        service(InMemoryPunchRepository(), InMemoryScheduleRepository([saturdays]))
+        service(InMemoryPunchRepository(), InMemoryScheduleRepository([saturdays])),
+        FakeTeamAccess(InMemoryUserRepository()),
     )
 
-    result = await handler.handle(GetEmployeeTimesheetQuery(user_id=ANA.id, month="2026-12"))
+    result = await handler.handle(
+        GetEmployeeTimesheetQuery(user_id=ANA.id, month="2026-12", actor=admin_actor())
+    )
 
     assert {day.weekday for day in result.days if day.is_work_day} == {Weekday.SATURDAY}
 
 
 async def test_inactive_employee_timesheet_is_available() -> None:
     punches = InMemoryPunchRepository(full_day(BIA.id, date(2026, 12, 22))[:1])
-    handler = GetEmployeeTimesheetHandler(service(punches))
+    handler = GetEmployeeTimesheetHandler(
+        service(punches), FakeTeamAccess(InMemoryUserRepository())
+    )
 
-    result = await handler.handle(GetEmployeeTimesheetQuery(user_id=BIA.id, month="2026-12"))
+    result = await handler.handle(
+        GetEmployeeTimesheetQuery(user_id=BIA.id, month="2026-12", actor=admin_actor())
+    )
 
     assert result.user_id == BIA.id
     assert result.totals.incomplete_days == 1

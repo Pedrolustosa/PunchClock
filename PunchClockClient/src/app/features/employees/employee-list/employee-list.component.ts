@@ -10,6 +10,7 @@ import {
   Employee,
   EmployeeListParams,
   EmployeeStatusFilter,
+  ManagerOption,
   PagedEmployees,
 } from '../../../core/models/employee.model';
 import { AuthService } from '../../../core/services/auth.service';
@@ -66,12 +67,15 @@ export class EmployeeListComponent {
   protected readonly statusControl = new FormControl<EmployeeStatusFilter>('all', {
     nonNullable: true,
   });
+  protected readonly managerControl = new FormControl('', { nonNullable: true });
+  protected readonly managers = signal<ManagerOption[]>([]);
 
   protected readonly params = signal<EmployeeListParams>({
     search: '',
     status: 'all',
     page: 1,
     pageSize: PAGE_SIZE,
+    managerId: null,
   });
   protected readonly result = signal<PagedEmployees | null>(null);
   protected readonly loading = signal(true);
@@ -82,6 +86,10 @@ export class EmployeeListComponent {
   protected readonly updatingId = signal<string | null>(null);
 
   protected readonly currentUserId = computed(() => this.authService.currentUser()?.id ?? null);
+  protected readonly isAdmin = computed(
+    () => this.authService.currentUser()?.roles.includes('Admin') ?? false,
+  );
+  protected readonly isTeamView = computed(() => !this.isAdmin());
   protected readonly totalPages = computed(() => Math.max(this.result()?.totalPages ?? 0, 1));
   protected readonly listQueryParams = computed(() => this.toQueryParams(this.params()));
 
@@ -110,6 +118,19 @@ export class EmployeeListComponent {
         this.navigate({ status, page: 1 });
       }
     });
+
+    this.managerControl.valueChanges.pipe(takeUntilDestroyed()).subscribe((managerId) => {
+      if ((managerId || null) !== this.params().managerId) {
+        this.navigate({ managerId: managerId || null, page: 1 });
+      }
+    });
+
+    if (this.isAdmin()) {
+      this.employeeService
+        .managers()
+        .pipe(takeUntilDestroyed())
+        .subscribe({ next: (managers) => this.managers.set(managers) });
+    }
   }
 
   protected loadEmployees(): void {
@@ -187,12 +208,14 @@ export class EmployeeListComponent {
       status: parseStatus(query.get('status')),
       page: parsePage(query.get('page')),
       pageSize: PAGE_SIZE,
+      managerId: this.isAdmin() ? query.get('managerId') || null : null,
     };
     this.params.set(params);
     if (this.searchControl.value.trim() !== params.search) {
       this.searchControl.setValue(params.search, { emitEvent: false });
     }
     this.statusControl.setValue(params.status, { emitEvent: false });
+    this.managerControl.setValue(params.managerId ?? '', { emitEvent: false });
     this.loadEmployees();
   }
 
@@ -209,6 +232,7 @@ export class EmployeeListComponent {
       search: params.search || null,
       status: params.status === 'all' ? null : params.status,
       page: params.page === 1 ? null : params.page,
+      managerId: params.managerId || null,
     };
   }
 }
