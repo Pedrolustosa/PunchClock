@@ -15,7 +15,7 @@ from punch_clock.modules.inconsistencies.infrastructure.explainers.null_explaine
 
 
 def settings(**values) -> Settings:
-    return Settings(_env_file=None, **values)
+    return Settings(_env_file=None, jwt_secret_key="k" * 32, **values)
 
 
 def test_defaults_keep_ai_disabled(monkeypatch) -> None:

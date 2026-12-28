@@ -17,6 +17,7 @@ ALGORITHM = "HS256"
 class JwtTokenService:
     def __init__(self, settings: Settings) -> None:
         self._settings = settings
+        self._signing_key = settings.jwt_secret_key.get_secret_value()
 
     def create_access_token(self, user: User) -> str:
         now = datetime.now(UTC)
@@ -31,13 +32,13 @@ class JwtTokenService:
             "aud": self._settings.jwt_audience,
             "role": [role.value for role in user.roles],
         }
-        return jwt.encode(payload, self._settings.jwt_secret_key, algorithm=ALGORITHM)
+        return jwt.encode(payload, self._signing_key, algorithm=ALGORITHM)
 
     def decode_access_token(self, token: str) -> AuthenticatedUser:
         try:
             payload = jwt.decode(
                 token,
-                self._settings.jwt_secret_key,
+                self._signing_key,
                 algorithms=[ALGORITHM],
                 issuer=self._settings.jwt_issuer,
                 audience=self._settings.jwt_audience,

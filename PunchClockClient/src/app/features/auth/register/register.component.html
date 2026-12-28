@@ -72,15 +72,6 @@
         </div>
 
         <div>
-          <label class="field-label" for="role">{{ 'auth.register.role' | translate }}</label>
-          <select id="role" class="field-input" formControlName="role">
-            @for (role of roles; track role) {
-              <option [value]="role">{{ 'roles.' + role | translate }}</option>
-            }
-          </select>
-        </div>
-
-        <div>
           <label class="field-label" for="password">{{ 'auth.register.password' | translate }}</label>
           <input
             id="password"

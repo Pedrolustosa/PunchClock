@@ -19,12 +19,12 @@ Time clock control system where employees clock in and out each day, registering
 
 ## Admin login
 
-The seed creates the Admin user on the first startup:
+The first startup creates the Admin user from the `SEED_ADMIN_*` variables in `PunchClockServer/.env`:
 
-- **Email:** `admin@punchclock.dev`
-- **Password:** `Admin@123`
+- **Email:** `admin@punchclock.dev`, unless you change `SEED_ADMIN_EMAIL`
+- **Password:** the one you set in `SEED_ADMIN_PASSWORD`
 
-Change these credentials (`SEED_ADMIN_*` variables) outside development.
+Without a password, the API starts but creates no Admin. People who sign up on their own always get the User role; an Admin grants the others.
 
 ## Server
 
@@ -42,6 +42,15 @@ Activate the virtual environment:
 # Linux / macOS
 source .venv/bin/activate
 ```
+
+Create the `.env` file from the example and generate a signing key:
+
+```bash
+cp .env.example .env
+python -c "import secrets; print(secrets.token_urlsafe(48))"
+```
+
+Paste the key into `JWT_SECRET_KEY` and choose a `SEED_ADMIN_PASSWORD`. The API does not start without the key.
 
 ```bash
 pip install -e ".[dev]"

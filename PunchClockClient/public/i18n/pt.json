@@ -62,7 +62,6 @@
       "passwordHint": "Use pelo menos 8 caracteres, com maiúscula, minúscula e número.",
       "confirmPassword": "Confirmar senha",
       "confirmPasswordPlaceholder": "Repita a senha",
-      "role": "Perfil de acesso",
       "submit": "Criar conta",
       "submitting": "Criando conta...",
       "haveAccount": "Já tem uma conta?",

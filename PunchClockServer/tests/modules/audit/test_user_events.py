@@ -125,7 +125,6 @@ async def test_register_records_the_user_as_actor_and_subject() -> None:
             email="jane@punchclock.dev",
             phone_number=None,
             password=PASSWORD,
-            role=UserRole.USER,
         )
     )
 
@@ -153,7 +152,6 @@ async def test_register_with_taken_email_records_nothing() -> None:
                 email="ana@punchclock.dev",
                 phone_number=None,
                 password=PASSWORD,
-                role=UserRole.USER,
             )
         )
 

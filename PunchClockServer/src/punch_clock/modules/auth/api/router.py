@@ -33,7 +33,6 @@ async def register(request: RegisterRequest, handler: RegisterHandlerDep) -> Use
             email=request.email,
             phone_number=request.phone_number,
             password=request.password,
-            role=request.role,
         )
     )
 
