@@ -1,4 +1,4 @@
-import { User, UserRole } from './user.model';
+import { User } from './user.model';
 
 export interface AuthResponse {
   accessToken: string;
@@ -16,7 +16,6 @@ export interface RegisterRequest {
   email: string;
   phoneNumber: string | null;
   password: string;
-  role: UserRole;
 }
 
 export interface UpdateProfileRequest {

@@ -62,7 +62,6 @@
       "passwordHint": "Use at least 8 characters with uppercase, lowercase and a number.",
       "confirmPassword": "Confirm password",
       "confirmPasswordPlaceholder": "Repeat your password",
-      "role": "Role",
       "submit": "Create account",
       "submitting": "Creating account...",
       "haveAccount": "Already have an account?",

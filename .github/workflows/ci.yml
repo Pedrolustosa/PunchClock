@@ -41,6 +41,9 @@ jobs:
       - name: Unit tests
         run: pytest
 
+      - name: Generate a signing key for this run
+        run: echo "JWT_SECRET_KEY=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
+
       - name: Apply migrations
         run: alembic upgrade head
 

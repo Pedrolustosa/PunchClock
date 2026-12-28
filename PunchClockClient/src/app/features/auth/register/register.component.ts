@@ -4,7 +4,6 @@ import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angula
 import { Router, RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { environment } from '../../../../environments/environment';
-import { USER_ROLES, UserRole } from '../../../core/models/user.model';
 import { AuthService } from '../../../core/services/auth.service';
 import { FieldError, fieldError } from '../../../core/utils/form-errors';
 import { resolveHttpErrorMessage } from '../../../core/utils/http-error';
@@ -20,8 +19,7 @@ type RegisterField =
   | 'email'
   | 'phoneNumber'
   | 'password'
-  | 'confirmPassword'
-  | 'role';
+  | 'confirmPassword';
 
 @Component({
   selector: 'app-register',
@@ -37,7 +35,6 @@ export class RegisterComponent {
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly appName = environment.appName;
-  protected readonly roles = USER_ROLES;
   protected readonly submitting = signal(false);
   protected readonly errorMessage = signal<string | null>(null);
 
@@ -47,7 +44,6 @@ export class RegisterComponent {
     phoneNumber: ['', [Validators.maxLength(30), Validators.pattern(PHONE_PATTERN)]],
     password: ['', [Validators.required, Validators.minLength(8), passwordStrength]],
     confirmPassword: ['', [Validators.required, matchesSibling('password')]],
-    role: ['User' as UserRole, [Validators.required]],
   });
 
   constructor() {
@@ -66,7 +62,7 @@ export class RegisterComponent {
       return;
     }
 
-    const { fullName, email, phoneNumber, password, role } = this.form.getRawValue();
+    const { fullName, email, phoneNumber, password } = this.form.getRawValue();
     this.submitting.set(true);
     this.errorMessage.set(null);
 
@@ -76,7 +72,6 @@ export class RegisterComponent {
         email: email.trim(),
         phoneNumber: phoneNumber.trim() || null,
         password,
-        role,
       })
       .subscribe({
         next: () => {

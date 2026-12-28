@@ -10,9 +10,12 @@ from punch_clock.modules.users.application.mappers import to_user_dto
 from punch_clock.modules.users.application.ports.user_repository import UserRepository
 from punch_clock.modules.users.domain.exceptions import EmailAlreadyRegisteredError
 from punch_clock.modules.users.domain.user import User
+from punch_clock.modules.users.domain.user_role import UserRole
 from punch_clock.shared.audit import AuditAction, AuditEvent, AuditLogger
 from punch_clock.shared.text import normalize_optional
 from punch_clock.shared.unit_of_work import UnitOfWork
+
+SELF_REGISTRATION_ROLE = UserRole.USER
 
 
 class RegisterHandler:
@@ -34,8 +37,8 @@ class RegisterHandler:
         email = command.email.strip().lower()
         if await self._users.get_by_email(email) is not None:
             raise EmailAlreadyRegisteredError()
-        if await self._roles.get_by_name(command.role.value) is None:
-            raise RoleNotFoundError(command.role.value)
+        if await self._roles.get_by_name(SELF_REGISTRATION_ROLE.value) is None:
+            raise RoleNotFoundError(SELF_REGISTRATION_ROLE.value)
 
         user = User(
             id=uuid4(),
@@ -43,7 +46,7 @@ class RegisterHandler:
             email=email,
             phone_number=normalize_optional(command.phone_number),
             password_hash=await self._hasher.hash(command.password),
-            roles=(command.role,),
+            roles=(SELF_REGISTRATION_ROLE,),
             created_at=datetime.now(UTC),
         )
         await self._users.add(user)
