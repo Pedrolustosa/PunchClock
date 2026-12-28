@@ -44,9 +44,7 @@ class LocationNoticeRequiredError(BusinessRuleError):
 
 class LocationLowAccuracyError(BusinessRuleError):
     def __init__(self) -> None:
-        super().__init__(
-            "A precisão da localização está baixa.", field=LOCATION_FIELD_LOW_ACCURACY
-        )
+        super().__init__("A precisão da localização está baixa.", field=LOCATION_FIELD_LOW_ACCURACY)
 
 
 class LocationOutsideSiteError(BusinessRuleError):
