@@ -30,7 +30,9 @@
     "logout": "Sign out",
     "navigation": "Navigation",
     "team": "My team",
-    "inconsistencies": "Inconsistencies"
+    "inconsistencies": "Inconsistencies",
+    "geolocation": "Geolocation",
+    "locationReview": "Location review"
   },
   "auth": {
     "login": {
@@ -657,7 +659,9 @@
       "HourBankEntry": "Hour bank entry",
       "MonthClosure": "Month close",
       "Export": "Export",
-      "Inconsistency": "Inconsistency"
+      "Inconsistency": "Inconsistency",
+      "WorkSite": "Work site",
+      "Geolocation": "Geolocation"
     },
     "action": {
       "Auth.Registered": "User signed up",
@@ -683,7 +687,13 @@
       "Export.Generated": "File exported",
       "Inconsistency.Dismissed": "Inconsistency dismissed",
       "Inconsistency.Restored": "Inconsistency restored",
-      "Inconsistency.Explained": "AI explanation requested"
+      "Inconsistency.Explained": "AI explanation requested",
+      "WorkSite.Created": "Work site created",
+      "WorkSite.Updated": "Work site updated",
+      "WorkSite.Deleted": "Work site deleted",
+      "Geolocation.ModeChanged": "Geolocation mode changed",
+      "Geolocation.NoticeAcknowledged": "Location notice acknowledged",
+      "Geolocation.Purged": "Coordinates purged"
     },
     "field": {
       "email": "Email",
@@ -725,7 +735,14 @@
       "manager": "Manager",
       "code": "Type",
       "severity": "Severity",
-      "outcome": "Outcome"
+      "outcome": "Outcome",
+      "radiusMeters": "Radius (meters)",
+      "isActive": "Active",
+      "mode": "Mode",
+      "previousMode": "Previous mode",
+      "version": "Notice version",
+      "olderThanDays": "Older than (days)",
+      "count": "Records"
     }
   },
   "employees": {
@@ -916,6 +933,7 @@
       "403": "You do not have permission to perform this action.",
       "404": "The requested resource was not found.",
       "409": "This record already exists.",
+      "429": "Too many attempts in a short time. Wait a few minutes and try again.",
       "monthClosed": "The month {{month}} is closed and cannot be changed.",
       "generic": "Something went wrong. Please try again."
     }
@@ -1005,5 +1023,82 @@
       "Succeeded": "Generated",
       "Failed": "Failed"
     }
+  },
+  "geolocation": {
+    "title": "Geolocation",
+    "subtitle": "Define how location is handled when clocking in.",
+    "mode": {
+      "label": "Mode",
+      "Off": "Off",
+      "Record": "Record only",
+      "Enforce": "Require work site",
+      "OffHelp": "No location is collected.",
+      "RecordHelp": "Collects location, records the result and never blocks the punch.",
+      "EnforceHelp": "The punch is only accepted inside an active work site. Remote workers will not be able to punch.",
+      "confirmEnforce": "Require a work site for all employees?",
+      "confirmOff": "Turn location collection off?"
+    },
+    "sites": {
+      "title": "Work sites",
+      "new": "New site",
+      "name": "Name",
+      "latitude": "Latitude",
+      "longitude": "Longitude",
+      "radius": "Radius (meters)",
+      "active": "Active",
+      "useMyLocation": "Use my current location",
+      "deleteConfirm": "Delete this site? Recorded punches keep the site name.",
+      "empty": "No sites registered.",
+      "edit": "Edit site",
+      "delete": "Delete"
+    },
+    "purge": {
+      "title": "Delete old coordinates",
+      "help": "Removes latitude, longitude and accuracy; keeps each punch's status and site.",
+      "days": "Older than (days)",
+      "confirm": "Delete the coordinates? This cannot be undone.",
+      "done": "{{count}} record(s) had their coordinates deleted."
+    },
+    "notice": {
+      "title": "Location notice",
+      "body": "When you clock in, your browser will share your approximate location only at that moment. We keep the result (inside or outside the work site) and, for a limited period, the coordinates. There is no continuous tracking. Authorized managers and administrators can view this data.",
+      "accept": "I understand and agree to continue",
+      "cancel": "Cancel"
+    },
+    "locating": "Getting location...",
+    "status": {
+      "Inside": "Inside the site",
+      "Outside": "Outside the site",
+      "LowAccuracy": "Low accuracy",
+      "NotCollected": "Not collected"
+    },
+    "device": {
+      "denied": "Location permission denied.",
+      "unavailable": "Location unavailable on this device.",
+      "timeout": "Timed out getting the location.",
+      "unsupported": "This browser does not support location."
+    },
+    "skipped": "The punch was recorded without location.",
+    "error": {
+      "LocationRequired": "Location is required to clock in.",
+      "LocationNoticeRequired": "Confirm the location notice to clock in.",
+      "LocationLowAccuracy": "Location accuracy is too low. Try again in an open area.",
+      "LocationOutsideSite": "You are outside an allowed work site."
+    },
+    "loading": "Loading settings...",
+    "loadError": "Could not load the geolocation settings."
+  },
+  "locationReview": {
+    "title": "Location review",
+    "subtitle": "Punches recorded outside the site or with low accuracy. Browser-reported location is not proof.",
+    "distance": "Distance",
+    "accuracy": "Accuracy",
+    "viewOnMap": "View on map",
+    "coordinatesDeleted": "Coordinates deleted",
+    "empty": "No records in the period.",
+    "site": "Site",
+    "loading": "Loading records...",
+    "loadError": "Could not load the location records.",
+    "total": "{{count}} record(s)"
   }
 }

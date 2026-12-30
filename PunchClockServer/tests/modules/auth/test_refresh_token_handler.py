@@ -1,4 +1,6 @@
-from datetime import timedelta
+from dataclasses import replace
+from datetime import datetime, timedelta
+from uuid import UUID
 
 import pytest
 
@@ -93,6 +95,41 @@ async def test_refresh_fails_for_inactive_user() -> None:
 
     with pytest.raises(InvalidRefreshTokenError):
         await handler.handle(RefreshTokenCommand(refresh_token="valid"))
+
+    assert len(refresh_tokens.tokens) == 1
+    assert unit_of_work.commits == 0
+
+
+async def test_reusing_a_token_revoked_long_ago_revokes_every_session() -> None:
+    user = make_user()
+    refresh_tokens = InMemoryRefreshTokenRepository()
+    stolen = make_refresh_token(user, "stolen", revoked=True)
+    await refresh_tokens.add(replace(stolen, revoked_at=stolen.revoked_at - timedelta(minutes=5)))
+    await refresh_tokens.add(make_refresh_token(user, "current"))
+    unit_of_work = FakeUnitOfWork()
+    handler = build_handler(InMemoryUserRepository([user]), refresh_tokens, unit_of_work)
+
+    with pytest.raises(InvalidRefreshTokenError):
+        await handler.handle(RefreshTokenCommand(refresh_token="stolen"))
+
+    assert all(token.revoked_at is not None for token in refresh_tokens.tokens.values())
+    assert unit_of_work.commits == 1
+
+
+class LosingRaceRepository(InMemoryRefreshTokenRepository):
+    async def revoke(self, token_id: UUID, revoked_at: datetime) -> bool:
+        return False
+
+
+async def test_losing_the_rotation_race_issues_no_session() -> None:
+    user = make_user()
+    refresh_tokens = LosingRaceRepository()
+    await refresh_tokens.add(make_refresh_token(user, "current"))
+    unit_of_work = FakeUnitOfWork()
+    handler = build_handler(InMemoryUserRepository([user]), refresh_tokens, unit_of_work)
+
+    with pytest.raises(InvalidRefreshTokenError):
+        await handler.handle(RefreshTokenCommand(refresh_token="current"))
 
     assert len(refresh_tokens.tokens) == 1
     assert unit_of_work.commits == 0

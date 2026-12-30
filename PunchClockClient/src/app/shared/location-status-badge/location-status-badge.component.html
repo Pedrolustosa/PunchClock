@@ -1,0 +1,8 @@
+<span
+  class="location-badge inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset"
+  [class]="badgeClass()"
+  [attr.data-status]="status()"
+>
+  <span class="h-1.5 w-1.5 rounded-full" [class]="dotClass()" aria-hidden="true"></span>
+  {{ 'geolocation.status.' + status() | translate }}@if (siteName() && status() !== 'NotCollected') {<span class="location-site">&nbsp;· {{ siteName() }}</span>}
+</span>

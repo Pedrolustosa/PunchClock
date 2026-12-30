@@ -1,3 +1,4 @@
+from collections.abc import Collection
 from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
 from uuid import UUID
@@ -92,8 +93,10 @@ class FakeClosedMonths:
             return None
         return ClosureInfo(closed_at=NOW, closed_by_name=ADMIN.full_name)
 
-    async def get_schedule_snapshot(self, user_id: UUID, month: str) -> ScheduleSnapshot | None:
-        return None
+    async def get_schedule_snapshots(
+        self, user_ids: Collection[UUID], months: Collection[str]
+    ) -> dict[tuple[UUID, str], ScheduleSnapshot]:
+        return {}
 
 
 class ReportScenario:

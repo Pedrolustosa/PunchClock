@@ -4,10 +4,12 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Subject, catchError, filter, fromEvent, interval, map, of, switchMap } from 'rxjs';
+import { LocationStatus } from '../../../core/models/geolocation.model';
 import { DayStatus, PUNCH_TYPES, PunchType, TodayPunches } from '../../../core/models/punch.model';
 import { LanguageCode, LanguageService } from '../../../core/services/language.service';
 import { formatDuration } from '../../../core/utils/duration';
 import { resolveHttpErrorMessage } from '../../../core/utils/http-error';
+import { LocationStatusBadgeComponent } from '../../../shared/location-status-badge/location-status-badge.component';
 import { PunchService } from '../../punch/punch.service';
 
 const LOCALES: Record<LanguageCode, string> = {
@@ -32,6 +34,8 @@ const STATUS_DOTS: Record<DayStatus, string> = {
 interface TimelineStep {
   type: PunchType;
   punchedAt: string | null;
+  locationStatus: LocationStatus | null;
+  locationSiteName: string | null;
   next: boolean;
 }
 
@@ -39,7 +43,7 @@ type LoadResult = { today: TodayPunches } | { error: unknown };
 
 @Component({
   selector: 'app-dashboard',
-  imports: [RouterLink, TranslatePipe],
+  imports: [LocationStatusBadgeComponent, RouterLink, TranslatePipe],
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.scss',
 })
@@ -106,11 +110,16 @@ export class DashboardComponent implements OnInit {
   protected readonly timeline = computed<TimelineStep[]>(() => {
     const today = this.today();
     const nextType = today?.allowedTypes[0] ?? null;
-    return PUNCH_TYPES.map((type) => ({
-      type,
-      punchedAt: today?.punches.find((punch) => punch.type === type)?.punchedAt ?? null,
-      next: type === nextType,
-    }));
+    return PUNCH_TYPES.map((type) => {
+      const punch = today?.punches.find((item) => item.type === type);
+      return {
+        type,
+        punchedAt: punch?.punchedAt ?? null,
+        locationStatus: punch?.locationStatus ?? null,
+        locationSiteName: punch?.locationSiteName ?? null,
+        next: type === nextType,
+      };
+    });
   });
 
   constructor() {

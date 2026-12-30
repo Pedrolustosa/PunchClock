@@ -1,3 +1,5 @@
+import { DevicePosition, LocationStatus } from './geolocation.model';
+
 export type PunchType = 'Entry' | 'LunchStart' | 'LunchEnd' | 'Exit';
 
 export const PUNCH_TYPES: readonly PunchType[] = ['Entry', 'LunchStart', 'LunchEnd', 'Exit'];
@@ -12,6 +14,8 @@ export interface Punch {
   punchedAt: string;
   workDate: string;
   origin: PunchOrigin;
+  locationStatus: LocationStatus;
+  locationSiteName: string | null;
 }
 
 export interface DaySummary {
@@ -32,4 +36,5 @@ export interface TodayPunches {
 
 export interface RegisterPunchRequest {
   type: PunchType;
+  location?: DevicePosition;
 }

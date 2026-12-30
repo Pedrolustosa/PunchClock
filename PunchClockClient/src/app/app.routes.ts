@@ -173,6 +173,24 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'location-review',
+        canActivate: [roleGuard],
+        data: { roles: ['Admin', 'Manager'] },
+        loadComponent: () =>
+          import('./features/geolocation/location-review/location-review.component').then(
+            (m) => m.LocationReviewComponent,
+          ),
+      },
+      {
+        path: 'geolocation',
+        canActivate: [roleGuard],
+        data: { roles: ['Admin'] },
+        loadComponent: () =>
+          import('./features/geolocation/geolocation-settings/geolocation-settings.component').then(
+            (m) => m.GeolocationSettingsComponent,
+          ),
+      },
+      {
         path: 'audit',
         canActivate: [roleGuard],
         data: { roles: ['Admin'] },

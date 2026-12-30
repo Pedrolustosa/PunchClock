@@ -32,6 +32,7 @@ MANAGER_ROUTES = {
     ("POST", "/api/inconsistencies/dismiss"),
     ("DELETE", "/api/inconsistencies/dismiss"),
     ("POST", "/api/inconsistencies/explain"),
+    ("GET", "/api/punch-locations"),
 }
 
 

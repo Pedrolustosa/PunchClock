@@ -1,5 +1,10 @@
 from punch_clock.modules.geolocation.domain.work_site import MAX_WORK_SITES
-from punch_clock.shared.exceptions import BusinessRuleError, ConflictError, NotFoundError
+from punch_clock.shared.exceptions import (
+    BusinessRuleError,
+    ConflictError,
+    NotFoundError,
+    UnprocessableError,
+)
 
 LOCATION_FIELD_REQUIRED = "LocationRequired"
 LOCATION_FIELD_NOTICE_REQUIRED = "LocationNoticeRequired"
@@ -52,3 +57,8 @@ class LocationOutsideSiteError(BusinessRuleError):
         super().__init__(
             "Você está fora de um local de trabalho permitido.", field=LOCATION_FIELD_OUTSIDE_SITE
         )
+
+
+class InvalidLocationPeriodError(UnprocessableError):
+    def __init__(self, message: str, field: str = "to") -> None:
+        super().__init__(message, field=field)

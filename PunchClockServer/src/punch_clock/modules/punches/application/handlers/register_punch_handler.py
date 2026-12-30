@@ -16,6 +16,7 @@ from punch_clock.modules.punches.domain.punch import Punch
 from punch_clock.modules.punches.domain.punch_sequence import allowed_punch_types
 from punch_clock.modules.users.application.ports.user_repository import UserRepository
 from punch_clock.shared.clock import Clock
+from punch_clock.shared.geolocation import NOT_COLLECTED, LocationSummary, PunchLocationPolicy
 from punch_clock.shared.unit_of_work import UnitOfWork
 
 
@@ -27,12 +28,14 @@ class RegisterPunchHandler:
         clock: Clock,
         time_zone: ZoneInfo,
         unit_of_work: UnitOfWork,
+        locations: PunchLocationPolicy | None = None,
     ) -> None:
         self._users = users
         self._punches = punches
         self._clock = clock
         self._time_zone = time_zone
         self._unit_of_work = unit_of_work
+        self._locations = locations
 
     async def handle(self, command: RegisterPunchCommand) -> PunchDto:
         user = await self._users.get_by_id(command.user_id)
@@ -48,6 +51,11 @@ class RegisterPunchHandler:
         if command.type not in allowed:
             raise InvalidPunchSequenceError(command.type, allowed)
 
+        outcome = (
+            await self._locations.evaluate(command.user_id, command.location)
+            if self._locations is not None
+            else NOT_COLLECTED
+        )
         punch = Punch(
             id=uuid4(),
             user_id=command.user_id,
@@ -56,5 +64,7 @@ class RegisterPunchHandler:
             work_date=work_date,
         )
         await self._punches.add(punch)
+        if self._locations is not None:
+            await self._locations.attach(punch.id, punch.user_id, punch.work_date, outcome)
         await self._unit_of_work.commit()
-        return to_punch_dto(punch)
+        return to_punch_dto(punch, LocationSummary(outcome.status, outcome.site_name))

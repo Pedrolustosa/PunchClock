@@ -156,6 +156,9 @@
                       @if (isAdjusted(day, type)) {
                         <ng-container *ngTemplateOutlet="adjustedMarker" />
                       }
+                      @if (locatedPunch(day, type); as punch) {
+                        <span class="ml-1 align-middle font-sans"><app-location-status-badge [status]="punch.locationStatus" /></span>
+                      }
                     } @else {
                       <span class="text-slate-400">—</span>
                     }

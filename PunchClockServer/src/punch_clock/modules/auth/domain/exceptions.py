@@ -1,4 +1,4 @@
-from punch_clock.shared.exceptions import UnauthorizedError
+from punch_clock.shared.exceptions import TooManyRequestsError, UnauthorizedError
 
 
 class InvalidCredentialsError(UnauthorizedError):
@@ -19,3 +19,13 @@ class InvalidAccessTokenError(UnauthorizedError):
 class AuthenticationRequiredError(UnauthorizedError):
     def __init__(self) -> None:
         super().__init__("Authentication is required.")
+
+
+class TooManyLoginAttemptsError(TooManyRequestsError):
+    def __init__(self, retry_after_seconds: int) -> None:
+        super().__init__("Too many sign-in attempts. Try again later.", retry_after_seconds)
+
+
+class TooManyRegistrationsError(TooManyRequestsError):
+    def __init__(self, retry_after_seconds: int) -> None:
+        super().__init__("Too many sign-up attempts. Try again later.", retry_after_seconds)

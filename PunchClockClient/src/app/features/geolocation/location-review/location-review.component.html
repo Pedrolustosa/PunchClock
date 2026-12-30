@@ -1,0 +1,111 @@
+<div class="mx-auto max-w-6xl">
+  <div class="mb-6">
+    <h1 class="text-2xl font-semibold text-slate-900">{{ 'locationReview.title' | translate }}</h1>
+    <p class="mt-1 text-sm text-slate-500">{{ 'locationReview.subtitle' | translate }}</p>
+  </div>
+
+  <div class="filters mb-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
+    <div>
+      <label class="field-label" for="reviewFrom">{{ 'inconsistencies.filters.from' | translate }}</label>
+      <input id="reviewFrom" type="date" class="field-input sm:w-44" [value]="periodFrom()" [max]="today" (change)="onFromChange($event)" />
+    </div>
+    <div>
+      <label class="field-label" for="reviewTo">{{ 'inconsistencies.filters.to' | translate }}</label>
+      <input id="reviewTo" type="date" class="field-input sm:w-44" [value]="periodTo()" [min]="periodFrom()" (change)="onToChange($event)" />
+    </div>
+    <div>
+      <label class="field-label" for="reviewEmployee">{{ 'inconsistencies.filters.employee' | translate }}</label>
+      <select id="reviewEmployee" class="field-input sm:w-60" (change)="onEmployeeChange($event)">
+        <option value="" [selected]="!params().userId">{{ 'inconsistencies.filters.allEmployees' | translate }}</option>
+        @if (selectedEmployeeMissing()) {
+          <option [value]="params().userId" selected>{{ params().userId }}</option>
+        }
+        @for (employee of employees(); track employee.id) {
+          <option [value]="employee.id" [selected]="employee.id === params().userId">{{ employee.fullName }}{{ employee.isActive ? '' : ' ' + ('employees.picker.inactive' | translate) }}</option>
+        }
+      </select>
+    </div>
+    <div>
+      <label class="field-label" for="reviewStatus">{{ 'timesheet.columns.status' | translate }}</label>
+      <select id="reviewStatus" class="field-input sm:w-48" (change)="onStatusChange($event)">
+        <option value="" [selected]="!params().status">{{ 'inconsistencies.filters.all' | translate }}</option>
+        @for (status of statuses; track status) {
+          <option [value]="status" [selected]="status === params().status">{{ 'geolocation.status.' + status | translate }}</option>
+        }
+      </select>
+    </div>
+    <button type="button" class="clear-filters btn-secondary sm:w-auto" [disabled]="!hasFilters()" (click)="clearFilters()">
+      {{ 'reports.filters.clear' | translate }}
+    </button>
+  </div>
+
+  @if (loading() && !result()) {
+    <div class="card text-sm text-slate-500" role="status">{{ 'locationReview.loading' | translate }}</div>
+  } @else if (loadError(); as message) {
+    <div class="card space-y-4">
+      <div class="alert alert-error" role="alert">
+        <p class="font-medium">{{ 'locationReview.loadError' | translate }}</p>
+        <p class="load-error-message mt-1">{{ message }}</p>
+      </div>
+      <button type="button" class="retry btn-secondary" (click)="load()">{{ 'reports.retry' | translate }}</button>
+    </div>
+  } @else if (result(); as page) {
+    @if (page.items.length === 0) {
+      <div class="card empty-state text-sm text-slate-500" [class.opacity-60]="loading()">{{ 'locationReview.empty' | translate }}</div>
+    } @else {
+      <div class="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm transition-opacity" [class.opacity-60]="loading()" [attr.aria-busy]="loading()">
+        <table class="min-w-full divide-y divide-slate-200 text-sm">
+          <thead class="bg-slate-50">
+            <tr class="text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
+              <th scope="col" class="px-3 py-2.5">{{ 'approvals.columns.employee' | translate }}</th>
+              <th scope="col" class="px-3 py-2.5">{{ 'timesheet.columns.date' | translate }}</th>
+              <th scope="col" class="px-3 py-2.5">{{ 'adjustments.form.time' | translate }}</th>
+              <th scope="col" class="px-3 py-2.5">{{ 'adjustments.form.punchType' | translate }}</th>
+              <th scope="col" class="px-3 py-2.5">{{ 'timesheet.columns.status' | translate }}</th>
+              <th scope="col" class="px-3 py-2.5">{{ 'locationReview.site' | translate }}</th>
+              <th scope="col" class="px-3 py-2.5 text-right">{{ 'locationReview.distance' | translate }}</th>
+              <th scope="col" class="px-3 py-2.5 text-right">{{ 'locationReview.accuracy' | translate }}</th>
+              <th scope="col" class="px-3 py-2.5"><span class="sr-only">{{ 'locationReview.viewOnMap' | translate }}</span></th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            @for (item of page.items; track item.punchId) {
+              <tr class="review-row" [attr.data-status]="item.status">
+                <td class="whitespace-nowrap px-3 py-2.5 font-medium text-slate-900">{{ item.employeeName }}</td>
+                <td class="whitespace-nowrap px-3 py-2.5 text-slate-700"><time [attr.datetime]="item.workDate">{{ formatDate(item.workDate) }}</time></td>
+                <td class="whitespace-nowrap px-3 py-2.5 font-mono tabular-nums text-slate-700">{{ item.localTime }}</td>
+                <td class="whitespace-nowrap px-3 py-2.5 text-slate-700">{{ punchTypeLabel(item.punchType) }}</td>
+                <td class="whitespace-nowrap px-3 py-2.5"><app-location-status-badge [status]="item.status" /></td>
+                <td class="px-3 py-2.5 text-slate-700">{{ item.siteName ?? '—' }}</td>
+                <td class="whitespace-nowrap px-3 py-2.5 text-right tabular-nums text-slate-700">{{ item.distanceMeters !== null ? item.distanceMeters + ' m' : '—' }}</td>
+                <td class="whitespace-nowrap px-3 py-2.5 text-right tabular-nums text-slate-700">{{ item.accuracyMeters !== null ? '± ' + item.accuracyMeters + ' m' : '—' }}</td>
+                <td class="whitespace-nowrap px-3 py-2.5">
+                  @if (mapUrl(item); as url) {
+                    <a class="map-link font-medium text-indigo-600 hover:text-indigo-500" [href]="url" target="_blank" rel="noopener noreferrer">{{ 'locationReview.viewOnMap' | translate }}</a>
+                  } @else {
+                    <span class="coordinates-deleted text-xs text-slate-400">{{ 'locationReview.coordinatesDeleted' | translate }}</span>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <div class="mt-6 flex flex-col items-center justify-between gap-3 sm:flex-row">
+        <p class="total-count text-sm text-slate-500">{{ 'locationReview.total' | translate: { count: page.totalItems } }}</p>
+        <nav class="flex items-center gap-3" [attr.aria-label]="'employees.pagination.page' | translate: { page: params().page, total: totalPages() }">
+          <button type="button" class="btn-secondary page-previous" [disabled]="loading() || params().page <= 1" (click)="goToPage(params().page - 1)">
+            {{ 'employees.pagination.previous' | translate }}
+          </button>
+          <span class="page-label text-sm font-medium text-slate-700" aria-live="polite">
+            {{ 'employees.pagination.page' | translate: { page: params().page, total: totalPages() } }}
+          </span>
+          <button type="button" class="btn-secondary page-next" [disabled]="loading() || params().page >= totalPages()" (click)="goToPage(params().page + 1)">
+            {{ 'employees.pagination.next' | translate }}
+          </button>
+        </nav>
+      </div>
+    }
+  }
+</div>

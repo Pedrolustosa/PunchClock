@@ -55,6 +55,7 @@ from tests.fakes import (
     InMemoryScheduleRepository,
     InMemoryUserRepository,
     make_user,
+    open_limiter,
 )
 from tests.modules.audit.helpers import only_event, walk
 
@@ -116,7 +117,12 @@ async def test_register_records_the_user_as_actor_and_subject() -> None:
     users = InMemoryUserRepository()
     audit = FakeAuditLogger()
     handler = RegisterHandler(
-        users, InMemoryRoleRepository(), FakePasswordHasher(), FakeUnitOfWork(), audit
+        users,
+        InMemoryRoleRepository(),
+        FakePasswordHasher(),
+        FakeUnitOfWork(),
+        audit,
+        open_limiter(),
     )
 
     result = await handler.handle(
@@ -143,6 +149,7 @@ async def test_register_with_taken_email_records_nothing() -> None:
         FakePasswordHasher(),
         FakeUnitOfWork(),
         audit,
+        open_limiter(),
     )
 
     with pytest.raises(EmailAlreadyRegisteredError):

@@ -1,12 +1,26 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { Observable, catchError, finalize, map, of, shareReplay, tap, throwError } from 'rxjs';
+import {
+  Observable,
+  catchError,
+  defer,
+  finalize,
+  firstValueFrom,
+  from,
+  map,
+  of,
+  shareReplay,
+  tap,
+} from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { AuthResponse, LoginRequest, RegisterRequest } from '../models/auth.model';
 import { User } from '../models/user.model';
 import { NotificationService } from './notification.service';
 import { TokenStorageService } from './token-storage.service';
+
+const REFRESH_LOCK = 'punchclock.refresh';
+const WITH_COOKIES = { withCredentials: true };
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
@@ -24,9 +38,23 @@ export class AuthService {
     return this.storage.getAccessToken() !== null;
   }
 
+  hasSession(): boolean {
+    return this.userState() !== null;
+  }
+
+  restoreSession(): Promise<void> {
+    if (!this.hasSession()) {
+      return Promise.resolve();
+    }
+    return firstValueFrom(this.refreshTokens()).then(
+      () => undefined,
+      () => this.clearSession(),
+    );
+  }
+
   login(payload: LoginRequest): Observable<AuthResponse> {
     return this.http
-      .post<AuthResponse>(`${this.baseUrl}/login`, payload)
+      .post<AuthResponse>(`${this.baseUrl}/login`, payload, WITH_COOKIES)
       .pipe(tap((response) => this.startSession(response)));
   }
 
@@ -35,31 +63,21 @@ export class AuthService {
   }
 
   refreshTokens(): Observable<AuthResponse> {
-    const refreshToken = this.storage.getRefreshToken();
-    if (!refreshToken) {
-      return throwError(() => new Error('Missing refresh token'));
-    }
     if (!this.refreshInFlight) {
-      this.refreshInFlight = this.http
-        .post<AuthResponse>(`${this.baseUrl}/refresh-token`, { refreshToken })
-        .pipe(
-          tap((response) => this.startSession(response)),
-          finalize(() => {
-            this.refreshInFlight = null;
-          }),
-          shareReplay({ bufferSize: 1, refCount: false }),
-        );
+      this.refreshInFlight = defer(() => from(this.withRefreshLock(() => this.requestRefresh()))).pipe(
+        tap((response) => this.startSession(response)),
+        finalize(() => {
+          this.refreshInFlight = null;
+        }),
+        shareReplay({ bufferSize: 1, refCount: false }),
+      );
     }
     return this.refreshInFlight;
   }
 
   logout(): Observable<void> {
     this.notifications.stopPolling();
-    const refreshToken = this.storage.getRefreshToken();
-    const request$ = refreshToken
-      ? this.http.post<void>(`${this.baseUrl}/logout`, { refreshToken })
-      : of(undefined);
-    return request$.pipe(
+    return this.http.post<void>(`${this.baseUrl}/logout`, null, WITH_COOKIES).pipe(
       catchError(() => of(undefined)),
       map(() => undefined),
       finalize(() => this.forceLogout()),
@@ -67,9 +85,7 @@ export class AuthService {
   }
 
   forceLogout(): void {
-    this.notifications.stopPolling();
-    this.storage.clear();
-    this.userState.set(null);
+    this.clearSession();
     void this.router.navigate(['/login']);
   }
 
@@ -78,8 +94,25 @@ export class AuthService {
     this.userState.set(user);
   }
 
+  private clearSession(): void {
+    this.notifications.stopPolling();
+    this.storage.clear();
+    this.userState.set(null);
+  }
+
+  private requestRefresh(): Promise<AuthResponse> {
+    return firstValueFrom(
+      this.http.post<AuthResponse>(`${this.baseUrl}/refresh-token`, null, WITH_COOKIES),
+    );
+  }
+
+  private withRefreshLock<T>(task: () => Promise<T>): Promise<T> {
+    const locks = typeof navigator === 'undefined' ? undefined : navigator.locks;
+    return locks ? locks.request(REFRESH_LOCK, task) : task();
+  }
+
   private startSession(response: AuthResponse): void {
-    this.storage.saveTokens(response.accessToken, response.refreshToken);
+    this.storage.saveAccessToken(response.accessToken);
     this.setUser(response.user);
   }
 }

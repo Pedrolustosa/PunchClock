@@ -5,10 +5,15 @@ import { environment } from '../../../environments/environment';
 import { AuthService } from '../services/auth.service';
 import { TokenStorageService } from '../services/token-storage.service';
 
-const PUBLIC_ENDPOINTS = ['/api/auth/login', '/api/auth/register', '/api/auth/refresh-token'];
+const API_PREFIX = `${environment.apiUrl}/api/`;
+const SESSION_ENDPOINTS = ['auth/login', 'auth/register', 'auth/refresh-token', 'auth/logout'];
 
-function isPublicEndpoint(url: string): boolean {
-  return PUBLIC_ENDPOINTS.some((endpoint) => url.startsWith(`${environment.apiUrl}${endpoint}`));
+function isApiRequest(url: string): boolean {
+  return url.startsWith(API_PREFIX);
+}
+
+function isSessionEndpoint(url: string): boolean {
+  return SESSION_ENDPOINTS.some((endpoint) => url.startsWith(`${API_PREFIX}${endpoint}`));
 }
 
 function withToken(request: HttpRequest<unknown>, token: string | null): HttpRequest<unknown> {
@@ -16,7 +21,7 @@ function withToken(request: HttpRequest<unknown>, token: string | null): HttpReq
 }
 
 export const authInterceptor: HttpInterceptorFn = (request, next) => {
-  if (!request.url.startsWith(environment.apiUrl) || isPublicEndpoint(request.url)) {
+  if (!isApiRequest(request.url) || isSessionEndpoint(request.url)) {
     return next(request);
   }
 
@@ -26,7 +31,7 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
   return next(withToken(request, storage.getAccessToken())).pipe(
     catchError((error: unknown) => {
       const isUnauthorized = error instanceof HttpErrorResponse && error.status === 401;
-      if (!isUnauthorized || !storage.getRefreshToken()) {
+      if (!isUnauthorized || !authService.hasSession()) {
         return throwError(() => error);
       }
       return authService.refreshTokens().pipe(

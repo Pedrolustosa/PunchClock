@@ -43,12 +43,14 @@ class SqlAlchemyRefreshTokenRepository:
         model = result.scalar_one_or_none()
         return to_entity(model) if model else None
 
-    async def update(self, token: RefreshToken) -> None:
-        model = await self._session.get(RefreshTokenModel, token.id)
-        if model is None:
-            return
-        model.revoked_at = token.revoked_at
-        await self._session.flush()
+    async def revoke(self, token_id: UUID, revoked_at: datetime) -> bool:
+        result = await self._session.execute(
+            update(RefreshTokenModel)
+            .where(RefreshTokenModel.id == token_id, RefreshTokenModel.revoked_at.is_(None))
+            .values(revoked_at=revoked_at)
+            .execution_options(synchronize_session=False)
+        )
+        return result.rowcount == 1
 
     async def revoke_all_for_user(self, user_id: UUID, revoked_at: datetime) -> None:
         await self._session.execute(

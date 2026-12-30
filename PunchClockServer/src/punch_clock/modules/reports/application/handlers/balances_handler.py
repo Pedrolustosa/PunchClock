@@ -32,10 +32,13 @@ class BalancesHandler:
             self._users, query.filters, await self._team.scope(query.actor)
         )
         first_work_dates = await self._punches.get_first_work_dates()
+        calculations = await self._hour_bank.calculate_many(
+            {user.id: first_work_dates.get(user.id) for user in employees}
+        )
 
         rows: list[BalanceRow] = []
         for user in employees:
-            bank = (await self._hour_bank.calculate(user.id, first_work_dates.get(user.id))).bank
+            bank = calculations[user.id].bank
             rows.append(
                 BalanceRow(
                     user_id=user.id,

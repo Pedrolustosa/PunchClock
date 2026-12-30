@@ -5,7 +5,8 @@
     "ng": "ng",
     "start": "ng serve",
     "build": "ng build",
-    "watch": "ng build --watch --configuration development"
+    "watch": "ng build --watch --configuration development",
+    "test": "ng test --watch=false"
   },
   "private": true,
   "packageManager": "npm@10.9.9",
@@ -28,6 +29,8 @@
     "@angular/build": "^22.3.2",
     "@angular/cli": "^22.3.2",
     "@angular/compiler-cli": "^22.3.0",
-    "typescript": "~6.0.2"
+    "jsdom": "^31.3.0",
+    "typescript": "~6.0.2",
+    "vitest": "^5.1.2"
   }
 }

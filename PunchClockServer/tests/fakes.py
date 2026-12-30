@@ -1,4 +1,4 @@
-from collections.abc import Collection, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
 from typing import Any, Protocol
@@ -14,9 +14,18 @@ from punch_clock.modules.auth.application.dtos.authenticated_user import Authent
 from punch_clock.modules.auth.application.dtos.issued_refresh_token import IssuedRefreshToken
 from punch_clock.modules.auth.domain.exceptions import InvalidAccessTokenError
 from punch_clock.modules.auth.domain.refresh_token import RefreshToken
+from punch_clock.modules.auth.infrastructure.in_memory_attempt_limiter import (
+    InMemoryAttemptLimiter,
+)
 from punch_clock.modules.closures.domain.closure import MonthClosure
 from punch_clock.modules.closures.domain.month_key import month_of, months_between
 from punch_clock.modules.closures.domain.month_snapshot import MonthSnapshot
+from punch_clock.modules.geolocation.domain.geolocation_mode import GeolocationMode
+from punch_clock.modules.geolocation.domain.punch_location import (
+    PunchLocation,
+    PunchLocationRecord,
+)
+from punch_clock.modules.geolocation.domain.work_site import WorkSite
 from punch_clock.modules.holidays.domain.holiday import Holiday
 from punch_clock.modules.hour_bank.domain.hour_bank_entry import HourBankEntry
 from punch_clock.modules.inconsistencies.application.ports.finding_explainer import ExplainPayload
@@ -47,6 +56,13 @@ from punch_clock.modules.users.domain.user import User
 from punch_clock.modules.users.domain.user_role import UserRole
 from punch_clock.shared.audit import AuditEvent
 from punch_clock.shared.exceptions import ExternalServiceError
+from punch_clock.shared.geolocation import (
+    NOT_COLLECTED,
+    LocationInput,
+    LocationOutcome,
+    LocationStatus,
+    LocationSummary,
+)
 from punch_clock.shared.month_lock import MonthClosedError
 from punch_clock.shared.notifications import NotificationRequest
 from punch_clock.shared.team_access import Actor, NotInTeamError, TeamScope
@@ -239,8 +255,12 @@ class InMemoryRefreshTokenRepository:
             None,
         )
 
-    async def update(self, token: RefreshToken) -> None:
-        self.tokens[token.id] = token
+    async def revoke(self, token_id: UUID, revoked_at: datetime) -> bool:
+        token = self.tokens.get(token_id)
+        if token is None or token.revoked_at is not None:
+            return False
+        self.tokens[token_id] = token.revoke(revoked_at)
+        return True
 
     async def revoke_all_for_user(self, user_id: UUID, revoked_at: datetime) -> None:
         for token in list(self.tokens.values()):
@@ -307,6 +327,7 @@ class InMemoryPunchRepository:
     async def list_by_users_and_period(
         self, user_ids: Collection[UUID], start_date: date, end_date: date
     ) -> list[Punch]:
+        self.period_queries.extend((user_id, start_date, end_date) for user_id in user_ids)
         matching = [
             punch
             for punch in self.punches.values()
@@ -395,13 +416,26 @@ class InMemoryHourBankEntryRepository:
         matching = [entry for entry in self.entries.values() if entry.user_id == user_id]
         return sorted(matching, key=lambda entry: (entry.work_date, entry.created_at), reverse=True)
 
+    async def list_by_users(self, user_ids: Collection[UUID]) -> list[HourBankEntry]:
+        matching = [entry for entry in self.entries.values() if entry.user_id in user_ids]
+        return sorted(matching, key=lambda entry: (entry.work_date, entry.created_at), reverse=True)
+
 
 class FakeMonthTotalsProvider:
     def __init__(self, balances: dict[MonthPeriod, int] | None = None) -> None:
         self.balances = balances or {}
         self.calls: list[tuple[UUID, MonthPeriod]] = []
+        self.batches = 0
 
-    async def month_totals(self, user_id: UUID, period: MonthPeriod) -> TimesheetTotalsDto:
+    async def month_totals_for(
+        self,
+        requests: Collection[tuple[UUID, MonthPeriod]],
+        first_work_dates: Mapping[UUID, date | None],
+    ) -> dict[tuple[UUID, MonthPeriod], TimesheetTotalsDto]:
+        self.batches += 1
+        return {(user_id, period): self._totals(user_id, period) for user_id, period in requests}
+
+    def _totals(self, user_id: UUID, period: MonthPeriod) -> TimesheetTotalsDto:
         self.calls.append((user_id, period))
         balance = self.balances.get(period, 0)
         return TimesheetTotalsDto(
@@ -601,6 +635,7 @@ class InMemoryAbsenceRepository:
     async def list_overlapping_for_users(
         self, user_ids: Collection[UUID], start: date, end: date
     ) -> list[Absence]:
+        self.overlap_queries.extend((user_id, start, end) for user_id in user_ids)
         return sorted(
             (
                 absence
@@ -758,20 +793,28 @@ class FakeClosedMonthReader:
     async def get_closure(self, month: str) -> ClosureInfo | None:
         return self.closures.get(month)
 
-    async def get_schedule_snapshot(self, user_id: UUID, month: str) -> ScheduleSnapshot | None:
-        return self.schedules.get((user_id, month))
+    async def get_schedule_snapshots(
+        self, user_ids: Collection[UUID], months: Collection[str]
+    ) -> dict[tuple[UUID, str], ScheduleSnapshot]:
+        return {
+            key: snapshot
+            for key, snapshot in self.schedules.items()
+            if key[0] in user_ids and key[1] in months
+        }
 
 
 class FakeClosedBalanceReader:
     def __init__(self, balances: dict[tuple[UUID, str], int] | None = None) -> None:
         self.balances = balances or {}
 
-    async def get_closed_balances(self, user_id: UUID, months: Sequence[str]) -> dict[str, int]:
-        return {
-            month: self.balances[(user_id, month)]
-            for month in months
-            if (user_id, month) in self.balances
-        }
+    async def get_closed_balances_for_users(
+        self, user_ids: Collection[UUID], months: Sequence[str]
+    ) -> dict[UUID, dict[str, int]]:
+        balances: dict[UUID, dict[str, int]] = {}
+        for (user_id, month), balance in self.balances.items():
+            if user_id in user_ids and month in months:
+                balances.setdefault(user_id, {})[month] = balance
+        return balances
 
     async def closed_months(self, months: Sequence[str]) -> set[str]:
         closed = {month for _, month in self.balances}
@@ -942,6 +985,192 @@ class FakeFindingExplainer:
         return self.text
 
 
+class InMemoryWorkSiteRepository:
+    def __init__(self, sites: list[WorkSite] | None = None) -> None:
+        self.sites: dict[UUID, WorkSite] = {site.id: site for site in sites or []}
+
+    async def add(self, site: WorkSite) -> None:
+        self.sites[site.id] = site
+
+    async def get(self, site_id: UUID) -> WorkSite | None:
+        return self.sites.get(site_id)
+
+    async def update(self, site: WorkSite) -> None:
+        self.sites[site.id] = site
+
+    async def delete(self, site: WorkSite) -> None:
+        self.sites.pop(site.id, None)
+
+    async def list_all(self) -> list[WorkSite]:
+        return sorted(self.sites.values(), key=lambda site: site.name)
+
+    async def list_active(self) -> list[WorkSite]:
+        return [site for site in await self.list_all() if site.is_active]
+
+    async def exists_name(self, name: str, except_id: UUID | None = None) -> bool:
+        return any(
+            site.name_normalized == name and site.id != except_id for site in self.sites.values()
+        )
+
+    async def count(self) -> int:
+        return len(self.sites)
+
+    async def count_active(self) -> int:
+        return len(await self.list_active())
+
+    def snapshot(self) -> dict[UUID, WorkSite]:
+        return dict(self.sites)
+
+    def restore(self, saved: dict[UUID, WorkSite]) -> None:
+        self.sites = dict(saved)
+
+
+class InMemorySettingsRepository:
+    def __init__(self, mode: GeolocationMode | None = None) -> None:
+        self.mode = mode
+
+    async def get_mode(self) -> GeolocationMode:
+        return self.mode or GeolocationMode.OFF
+
+    async def set_mode(self, mode: GeolocationMode) -> None:
+        self.mode = mode
+
+    def snapshot(self) -> GeolocationMode | None:
+        return self.mode
+
+    def restore(self, saved: GeolocationMode | None) -> None:
+        self.mode = saved
+
+
+class InMemoryAcknowledgementRepository:
+    def __init__(self, versions: dict[UUID, tuple[int, datetime]] | None = None) -> None:
+        self.versions: dict[UUID, tuple[int, datetime]] = dict(versions or {})
+
+    async def get_version(self, user_id: UUID) -> int | None:
+        entry = self.versions.get(user_id)
+        return entry[0] if entry else None
+
+    async def upsert(self, user_id: UUID, version: int, at: datetime) -> None:
+        self.versions[user_id] = (version, at)
+
+    def snapshot(self) -> dict[UUID, tuple[int, datetime]]:
+        return dict(self.versions)
+
+    def restore(self, saved: dict[UUID, tuple[int, datetime]]) -> None:
+        self.versions = dict(saved)
+
+
+class InMemoryPunchLocationRepository:
+    def __init__(
+        self,
+        locations: list[PunchLocation] | None = None,
+        punches: "InMemoryPunchRepository | None" = None,
+    ) -> None:
+        self.locations: dict[UUID, PunchLocation] = {
+            location.punch_id: location for location in locations or []
+        }
+        self.punches = punches
+        self.summary_queries: list[set[UUID]] = []
+
+    async def add(self, location: PunchLocation) -> None:
+        self.locations[location.punch_id] = location
+
+    async def get_summaries(self, punch_ids: Collection[UUID]) -> dict[UUID, LocationSummary]:
+        self.summary_queries.append(set(punch_ids))
+        return {
+            punch_id: LocationSummary(location.status, location.site_name)
+            for punch_id, location in self.locations.items()
+            if punch_id in punch_ids
+        }
+
+    async def get_for_punches(self, punch_ids: Collection[UUID]) -> dict[UUID, LocationSummary]:
+        return await self.get_summaries(punch_ids)
+
+    async def search(
+        self,
+        user_ids: Collection[UUID],
+        from_: date,
+        to: date,
+        status: LocationStatus | None,
+        page: int,
+        page_size: int,
+    ) -> tuple[list[PunchLocationRecord], int]:
+        punches = self.punches.punches if self.punches else {}
+        records = [
+            PunchLocationRecord(
+                location=location,
+                punch_type=punches[location.punch_id].type.value,
+                punched_at=punches[location.punch_id].punched_at,
+            )
+            for location in self.locations.values()
+            if location.user_id in user_ids
+            and from_ <= location.work_date <= to
+            and (status is None or location.status == status)
+            and location.punch_id in punches
+        ]
+        records.sort(key=lambda record: record.punched_at, reverse=True)
+        start = (page - 1) * page_size
+        return records[start : start + page_size], len(records)
+
+    async def purge_coordinates(self, before_date: date) -> int:
+        purged = 0
+        for punch_id, location in list(self.locations.items()):
+            if location.work_date < before_date and location.latitude is not None:
+                self.locations[punch_id] = replace(
+                    location, latitude=None, longitude=None, accuracy_meters=None
+                )
+                purged += 1
+        return purged
+
+    def snapshot(self) -> dict[UUID, PunchLocation]:
+        return dict(self.locations)
+
+    def restore(self, saved: dict[UUID, PunchLocation]) -> None:
+        self.locations = dict(saved)
+
+
+class FakePunchLocationPolicy:
+    def __init__(
+        self,
+        outcome: LocationOutcome = NOT_COLLECTED,
+        error: Exception | None = None,
+        locations: InMemoryPunchLocationRepository | None = None,
+    ) -> None:
+        self.outcome = outcome
+        self.error = error
+        self.locations = locations
+        self.evaluations: list[tuple[UUID, LocationInput | None]] = []
+        self.attached: list[tuple[UUID, UUID, date, LocationOutcome]] = []
+
+    async def evaluate(self, user_id: UUID, location: LocationInput | None) -> LocationOutcome:
+        self.evaluations.append((user_id, location))
+        if self.error is not None:
+            raise self.error
+        return self.outcome
+
+    async def attach(
+        self, punch_id: UUID, user_id: UUID, work_date: date, outcome: LocationOutcome
+    ) -> None:
+        if outcome.status == LocationStatus.NOT_COLLECTED:
+            return
+        self.attached.append((punch_id, user_id, work_date, outcome))
+        if self.locations is not None:
+            await self.locations.add(
+                PunchLocation(
+                    punch_id=punch_id,
+                    user_id=user_id,
+                    work_date=work_date,
+                    status=outcome.status,
+                    site_id=outcome.site_id,
+                    site_name=outcome.site_name,
+                    distance_meters=outcome.distance_meters,
+                    accuracy_meters=outcome.accuracy_meters,
+                    latitude=outcome.latitude,
+                    longitude=outcome.longitude,
+                )
+            )
+
+
 class InMemoryAuditLogRepository:
     def __init__(self, logs: list[AuditLog] | None = None) -> None:
         self.logs: list[AuditLog] = list(logs or [])
@@ -986,6 +1215,10 @@ class InMemoryAuditLogRepository:
         self.logs = list(saved)
 
 
+def open_limiter() -> InMemoryAttemptLimiter:
+    return InMemoryAttemptLimiter(10_000, timedelta(minutes=1), FixedClock(datetime.now(UTC)))
+
+
 class FixedClock:
     def __init__(self, current: datetime) -> None:
         self.current = current
@@ -1000,6 +1233,9 @@ class FakePasswordHasher:
 
     async def verify(self, password: str, password_hash: str) -> bool:
         return password_hash == f"hashed:{password}"
+
+    async def dummy_hash(self) -> str:
+        return "hashed:\u0000"
 
 
 class FakeTokenService:

@@ -1,3 +1,4 @@
+from collections.abc import Collection
 from datetime import UTC, date, datetime, time
 from uuid import UUID
 
@@ -103,20 +104,24 @@ class InMemoryClosedMonthReader:
             closed_at=closure.closed_at, closed_by_name=admin.full_name if admin else ""
         )
 
-    async def get_schedule_snapshot(self, user_id: UUID, month: str) -> ScheduleSnapshot | None:
-        closure = await self._closures.get_by_month(month)
-        if closure is None:
-            return None
-        for snapshot in await self._closures.list_snapshots(closure.id):
-            if snapshot.user_id == user_id:
-                return ScheduleSnapshot(
-                    start_time=snapshot.start_time,
-                    end_time=snapshot.end_time,
-                    lunch_minutes=snapshot.lunch_minutes,
-                    tolerance_minutes=snapshot.tolerance_minutes,
-                    work_days=snapshot.work_days,
-                )
-        return None
+    async def get_schedule_snapshots(
+        self, user_ids: Collection[UUID], months: Collection[str]
+    ) -> dict[tuple[UUID, str], ScheduleSnapshot]:
+        snapshots: dict[tuple[UUID, str], ScheduleSnapshot] = {}
+        for month in months:
+            closure = await self._closures.get_by_month(month)
+            if closure is None:
+                continue
+            for snapshot in await self._closures.list_snapshots(closure.id):
+                if snapshot.user_id in user_ids:
+                    snapshots[(snapshot.user_id, month)] = ScheduleSnapshot(
+                        start_time=snapshot.start_time,
+                        end_time=snapshot.end_time,
+                        lunch_minutes=snapshot.lunch_minutes,
+                        tolerance_minutes=snapshot.tolerance_minutes,
+                        work_days=snapshot.work_days,
+                    )
+        return snapshots
 
 
 class ClosureScenario:

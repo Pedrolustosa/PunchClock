@@ -1,3 +1,5 @@
+from datetime import timedelta
+from functools import lru_cache
 from typing import Annotated
 from zoneinfo import ZoneInfo
 
@@ -74,12 +76,16 @@ from punch_clock.modules.auth.application.handlers.refresh_token_handler import 
     RefreshTokenHandler,
 )
 from punch_clock.modules.auth.application.handlers.register_handler import RegisterHandler
+from punch_clock.modules.auth.application.ports.attempt_limiter import AttemptLimiter
 from punch_clock.modules.auth.application.ports.password_hasher import PasswordHasher
 from punch_clock.modules.auth.application.ports.refresh_token_repository import (
     RefreshTokenRepository,
 )
 from punch_clock.modules.auth.application.ports.token_service import TokenService
 from punch_clock.modules.auth.infrastructure.argon2_password_hasher import Argon2PasswordHasher
+from punch_clock.modules.auth.infrastructure.in_memory_attempt_limiter import (
+    InMemoryAttemptLimiter,
+)
 from punch_clock.modules.auth.infrastructure.jwt_token_service import JwtTokenService
 from punch_clock.modules.auth.infrastructure.refresh_token_repository import (
     SqlAlchemyRefreshTokenRepository,
@@ -129,6 +135,59 @@ from punch_clock.modules.exports.application.handlers.export_timesheet_handler i
 from punch_clock.modules.exports.application.ports.writer_selector import WriterSelector
 from punch_clock.modules.exports.infrastructure.writers.writer_selector import (
     DocumentWriterSelector,
+)
+from punch_clock.modules.geolocation.application.handlers.acknowledge_notice_handler import (
+    AcknowledgeNoticeHandler,
+)
+from punch_clock.modules.geolocation.application.handlers.change_mode_handler import (
+    ChangeModeHandler,
+)
+from punch_clock.modules.geolocation.application.handlers.create_work_site_handler import (
+    CreateWorkSiteHandler,
+)
+from punch_clock.modules.geolocation.application.handlers.delete_work_site_handler import (
+    DeleteWorkSiteHandler,
+)
+from punch_clock.modules.geolocation.application.handlers.get_settings_handler import (
+    GetSettingsHandler,
+)
+from punch_clock.modules.geolocation.application.handlers.list_punch_locations_handler import (
+    ListPunchLocationsHandler,
+)
+from punch_clock.modules.geolocation.application.handlers.list_work_sites_handler import (
+    ListWorkSitesHandler,
+)
+from punch_clock.modules.geolocation.application.handlers.purge_handler import PurgeHandler
+from punch_clock.modules.geolocation.application.handlers.update_work_site_handler import (
+    UpdateWorkSiteHandler,
+)
+from punch_clock.modules.geolocation.application.ports.acknowledgement_repository import (
+    AcknowledgementRepository,
+)
+from punch_clock.modules.geolocation.application.ports.geolocation_settings_repository import (
+    GeolocationSettingsRepository,
+)
+from punch_clock.modules.geolocation.application.ports.punch_location_repository import (
+    PunchLocationRepository,
+)
+from punch_clock.modules.geolocation.application.ports.work_site_repository import (
+    WorkSiteRepository,
+)
+from punch_clock.modules.geolocation.application.services.punch_location_policy_service import (
+    PunchLocationPolicyService,
+)
+from punch_clock.modules.geolocation.infrastructure.acknowledgement_repository import (
+    SqlAlchemyAcknowledgementRepository,
+)
+from punch_clock.modules.geolocation.infrastructure.geolocation_settings_repository import (
+    SqlAlchemyGeolocationSettingsRepository,
+)
+from punch_clock.modules.geolocation.infrastructure.punch_location_repository import (
+    SqlAlchemyPunchLocationRepository,
+)
+from punch_clock.modules.geolocation.infrastructure.reader import SqlAlchemyPunchLocationReader
+from punch_clock.modules.geolocation.infrastructure.work_site_repository import (
+    SqlAlchemyWorkSiteRepository,
 )
 from punch_clock.modules.holidays.application.handlers.create_holiday_handler import (
     CreateHolidayHandler,
@@ -304,6 +363,7 @@ from punch_clock.modules.users.infrastructure.team_access import SqlAlchemyTeamA
 from punch_clock.modules.users.infrastructure.user_repository import SqlAlchemyUserRepository
 from punch_clock.shared.audit import AuditLogger
 from punch_clock.shared.clock import Clock, SystemClock
+from punch_clock.shared.geolocation import PunchLocationPolicy, PunchLocationReader
 from punch_clock.shared.month_lock import MonthLock
 from punch_clock.shared.notifications import NotificationPublisher
 from punch_clock.shared.team_access import TeamAccess
@@ -414,14 +474,50 @@ def get_session_revoker(
 SessionRevokerDep = Annotated[SessionRevoker, Depends(get_session_revoker)]
 
 
+@lru_cache
+def get_login_email_limiter() -> AttemptLimiter:
+    settings = get_settings()
+    return InMemoryAttemptLimiter(
+        settings.login_max_attempts_per_email,
+        timedelta(minutes=settings.login_attempt_window_minutes),
+        SystemClock(),
+    )
+
+
+@lru_cache
+def get_login_address_limiter() -> AttemptLimiter:
+    settings = get_settings()
+    return InMemoryAttemptLimiter(
+        settings.login_max_attempts_per_address,
+        timedelta(minutes=settings.login_attempt_window_minutes),
+        SystemClock(),
+    )
+
+
+@lru_cache
+def get_registration_limiter() -> AttemptLimiter:
+    settings = get_settings()
+    return InMemoryAttemptLimiter(
+        settings.registration_max_attempts_per_address,
+        timedelta(minutes=settings.registration_window_minutes),
+        SystemClock(),
+    )
+
+
+LoginEmailLimiterDep = Annotated[AttemptLimiter, Depends(get_login_email_limiter)]
+LoginAddressLimiterDep = Annotated[AttemptLimiter, Depends(get_login_address_limiter)]
+RegistrationLimiterDep = Annotated[AttemptLimiter, Depends(get_registration_limiter)]
+
+
 def get_register_handler(
     users: UserRepositoryDep,
     roles: RoleRepositoryDep,
     hasher: PasswordHasherDep,
     unit_of_work: UnitOfWorkDep,
     audit: AuditLoggerDep,
+    limiter: RegistrationLimiterDep,
 ) -> RegisterHandler:
-    return RegisterHandler(users, roles, hasher, unit_of_work, audit)
+    return RegisterHandler(users, roles, hasher, unit_of_work, audit, limiter)
 
 
 def get_login_handler(
@@ -430,8 +526,12 @@ def get_login_handler(
     tokens: TokenServiceDep,
     refresh_tokens: RefreshTokenRepositoryDep,
     unit_of_work: UnitOfWorkDep,
+    email_limiter: LoginEmailLimiterDep,
+    address_limiter: LoginAddressLimiterDep,
 ) -> LoginHandler:
-    return LoginHandler(users, hasher, tokens, refresh_tokens, unit_of_work)
+    return LoginHandler(
+        users, hasher, tokens, refresh_tokens, unit_of_work, email_limiter, address_limiter
+    )
 
 
 def get_refresh_token_handler(
@@ -527,22 +627,69 @@ def get_set_employee_active_handler(
     return SetEmployeeActiveHandler(users, sessions, unit_of_work, audit)
 
 
+def get_work_site_repository(session: SessionDep) -> WorkSiteRepository:
+    return SqlAlchemyWorkSiteRepository(session)
+
+
+def get_geolocation_settings_repository(session: SessionDep) -> GeolocationSettingsRepository:
+    return SqlAlchemyGeolocationSettingsRepository(session)
+
+
+def get_acknowledgement_repository(session: SessionDep) -> AcknowledgementRepository:
+    return SqlAlchemyAcknowledgementRepository(session)
+
+
+def get_punch_location_repository(session: SessionDep) -> PunchLocationRepository:
+    return SqlAlchemyPunchLocationRepository(session)
+
+
+WorkSiteRepositoryDep = Annotated[WorkSiteRepository, Depends(get_work_site_repository)]
+GeolocationSettingsRepositoryDep = Annotated[
+    GeolocationSettingsRepository, Depends(get_geolocation_settings_repository)
+]
+AcknowledgementRepositoryDep = Annotated[
+    AcknowledgementRepository, Depends(get_acknowledgement_repository)
+]
+PunchLocationRepositoryDep = Annotated[
+    PunchLocationRepository, Depends(get_punch_location_repository)
+]
+
+
+def get_punch_location_policy(
+    settings: GeolocationSettingsRepositoryDep,
+    sites: WorkSiteRepositoryDep,
+    acknowledgements: AcknowledgementRepositoryDep,
+    locations: PunchLocationRepositoryDep,
+) -> PunchLocationPolicy:
+    return PunchLocationPolicyService(settings, sites, acknowledgements, locations)
+
+
+def get_punch_location_reader(session: SessionDep) -> PunchLocationReader:
+    return SqlAlchemyPunchLocationReader(session)
+
+
+PunchLocationPolicyDep = Annotated[PunchLocationPolicy, Depends(get_punch_location_policy)]
+PunchLocationReaderDep = Annotated[PunchLocationReader, Depends(get_punch_location_reader)]
+
+
 def get_register_punch_handler(
     users: UserRepositoryDep,
     punches: PunchRepositoryDep,
     clock: ClockDep,
     time_zone: WorkTimeZoneDep,
     unit_of_work: UnitOfWorkDep,
+    locations: PunchLocationPolicyDep,
 ) -> RegisterPunchHandler:
-    return RegisterPunchHandler(users, punches, clock, time_zone, unit_of_work)
+    return RegisterPunchHandler(users, punches, clock, time_zone, unit_of_work, locations)
 
 
 def get_get_today_punches_handler(
     punches: PunchRepositoryDep,
     clock: ClockDep,
     time_zone: WorkTimeZoneDep,
+    locations: PunchLocationReaderDep,
 ) -> GetTodayPunchesHandler:
-    return GetTodayPunchesHandler(punches, clock, time_zone)
+    return GetTodayPunchesHandler(punches, clock, time_zone, locations)
 
 
 def get_absence_repository(session: SessionDep) -> AbsenceRepository:
@@ -589,9 +736,18 @@ def get_timesheet_service(
     absences: AbsenceRepositoryDep,
     holidays: HolidayRepositoryDep,
     closed_months: ClosedMonthReaderDep,
+    locations: PunchLocationReaderDep,
 ) -> TimesheetService:
     return TimesheetService(
-        users, schedules, punches, clock, time_zone, absences, holidays, closed_months
+        users,
+        schedules,
+        punches,
+        clock,
+        time_zone,
+        absences,
+        holidays,
+        closed_months,
+        locations,
     )
 
 
@@ -1332,3 +1488,93 @@ ListFindingsHandlerDep = Annotated[ListFindingsHandler, Depends(get_list_finding
 DismissFindingHandlerDep = Annotated[DismissFindingHandler, Depends(get_dismiss_finding_handler)]
 RestoreFindingHandlerDep = Annotated[RestoreFindingHandler, Depends(get_restore_finding_handler)]
 ExplainFindingHandlerDep = Annotated[ExplainFindingHandler, Depends(get_explain_finding_handler)]
+
+
+def get_list_work_sites_handler(sites: WorkSiteRepositoryDep) -> ListWorkSitesHandler:
+    return ListWorkSitesHandler(sites)
+
+
+def get_create_work_site_handler(
+    sites: WorkSiteRepositoryDep, unit_of_work: UnitOfWorkDep, audit: AuditLoggerDep
+) -> CreateWorkSiteHandler:
+    return CreateWorkSiteHandler(sites, unit_of_work, audit)
+
+
+def get_update_work_site_handler(
+    sites: WorkSiteRepositoryDep,
+    settings: GeolocationSettingsRepositoryDep,
+    unit_of_work: UnitOfWorkDep,
+    audit: AuditLoggerDep,
+) -> UpdateWorkSiteHandler:
+    return UpdateWorkSiteHandler(sites, settings, unit_of_work, audit)
+
+
+def get_delete_work_site_handler(
+    sites: WorkSiteRepositoryDep,
+    settings: GeolocationSettingsRepositoryDep,
+    unit_of_work: UnitOfWorkDep,
+    audit: AuditLoggerDep,
+) -> DeleteWorkSiteHandler:
+    return DeleteWorkSiteHandler(sites, settings, unit_of_work, audit)
+
+
+def get_geolocation_settings_handler(
+    settings: GeolocationSettingsRepositoryDep, acknowledgements: AcknowledgementRepositoryDep
+) -> GetSettingsHandler:
+    return GetSettingsHandler(settings, acknowledgements)
+
+
+def get_change_mode_handler(
+    settings: GeolocationSettingsRepositoryDep,
+    sites: WorkSiteRepositoryDep,
+    acknowledgements: AcknowledgementRepositoryDep,
+    unit_of_work: UnitOfWorkDep,
+    audit: AuditLoggerDep,
+) -> ChangeModeHandler:
+    return ChangeModeHandler(settings, sites, acknowledgements, unit_of_work, audit)
+
+
+def get_acknowledge_notice_handler(
+    acknowledgements: AcknowledgementRepositoryDep,
+    clock: ClockDep,
+    unit_of_work: UnitOfWorkDep,
+    audit: AuditLoggerDep,
+) -> AcknowledgeNoticeHandler:
+    return AcknowledgeNoticeHandler(acknowledgements, clock, unit_of_work, audit)
+
+
+def get_purge_locations_handler(
+    locations: PunchLocationRepositoryDep,
+    clock: ClockDep,
+    time_zone: WorkTimeZoneDep,
+    unit_of_work: UnitOfWorkDep,
+    audit: AuditLoggerDep,
+) -> PurgeHandler:
+    return PurgeHandler(locations, clock, time_zone, unit_of_work, audit)
+
+
+def get_list_punch_locations_handler(
+    locations: PunchLocationRepositoryDep,
+    users: UserRepositoryDep,
+    team: TeamAccessDep,
+    clock: ClockDep,
+    time_zone: WorkTimeZoneDep,
+) -> ListPunchLocationsHandler:
+    return ListPunchLocationsHandler(locations, users, team, clock, time_zone)
+
+
+ListWorkSitesHandlerDep = Annotated[ListWorkSitesHandler, Depends(get_list_work_sites_handler)]
+CreateWorkSiteHandlerDep = Annotated[CreateWorkSiteHandler, Depends(get_create_work_site_handler)]
+UpdateWorkSiteHandlerDep = Annotated[UpdateWorkSiteHandler, Depends(get_update_work_site_handler)]
+DeleteWorkSiteHandlerDep = Annotated[DeleteWorkSiteHandler, Depends(get_delete_work_site_handler)]
+GetGeolocationSettingsHandlerDep = Annotated[
+    GetSettingsHandler, Depends(get_geolocation_settings_handler)
+]
+ChangeModeHandlerDep = Annotated[ChangeModeHandler, Depends(get_change_mode_handler)]
+AcknowledgeNoticeHandlerDep = Annotated[
+    AcknowledgeNoticeHandler, Depends(get_acknowledge_notice_handler)
+]
+PurgeLocationsHandlerDep = Annotated[PurgeHandler, Depends(get_purge_locations_handler)]
+ListPunchLocationsHandlerDep = Annotated[
+    ListPunchLocationsHandler, Depends(get_list_punch_locations_handler)
+]

@@ -5,3 +5,4 @@ from dataclasses import dataclass
 class LoginCommand:
     email: str
     password: str
+    client_address: str | None = None

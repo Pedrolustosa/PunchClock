@@ -1,18 +1,23 @@
 import { Injectable } from '@angular/core';
 import { User } from '../models/user.model';
 
-const ACCESS_TOKEN_KEY = 'punchclock.accessToken';
-const REFRESH_TOKEN_KEY = 'punchclock.refreshToken';
 const USER_KEY = 'punchclock.user';
+const LEGACY_TOKEN_KEYS = ['punchclock.accessToken', 'punchclock.refreshToken'];
 
 @Injectable({ providedIn: 'root' })
 export class TokenStorageService {
-  getAccessToken(): string | null {
-    return this.read(ACCESS_TOKEN_KEY);
+  private accessToken: string | null = null;
+
+  constructor() {
+    LEGACY_TOKEN_KEYS.forEach((key) => this.remove(key));
   }
 
-  getRefreshToken(): string | null {
-    return this.read(REFRESH_TOKEN_KEY);
+  getAccessToken(): string | null {
+    return this.accessToken;
+  }
+
+  saveAccessToken(accessToken: string): void {
+    this.accessToken = accessToken;
   }
 
   getUser(): User | null {
@@ -27,18 +32,12 @@ export class TokenStorageService {
     }
   }
 
-  saveTokens(accessToken: string, refreshToken: string): void {
-    this.write(ACCESS_TOKEN_KEY, accessToken);
-    this.write(REFRESH_TOKEN_KEY, refreshToken);
-  }
-
   saveUser(user: User): void {
     this.write(USER_KEY, JSON.stringify(user));
   }
 
   clear(): void {
-    this.remove(ACCESS_TOKEN_KEY);
-    this.remove(REFRESH_TOKEN_KEY);
+    this.accessToken = null;
     this.remove(USER_KEY);
   }
 

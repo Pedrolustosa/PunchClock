@@ -8,6 +8,7 @@ from punch_clock.modules.adjustments.infrastructure import models as adjustments
 from punch_clock.modules.audit.infrastructure import models as audit_models
 from punch_clock.modules.auth.infrastructure import models as auth_models
 from punch_clock.modules.closures.infrastructure import models as closures_models
+from punch_clock.modules.geolocation.infrastructure import models as geolocation_models
 from punch_clock.modules.holidays.infrastructure import models as holidays_models
 from punch_clock.modules.hour_bank.infrastructure import models as hour_bank_models
 from punch_clock.modules.inconsistencies.infrastructure import models as inconsistencies_models
@@ -23,6 +24,7 @@ MODEL_MODULES = (
     audit_models,
     auth_models,
     closures_models,
+    geolocation_models,
     holidays_models,
     hour_bank_models,
     inconsistencies_models,

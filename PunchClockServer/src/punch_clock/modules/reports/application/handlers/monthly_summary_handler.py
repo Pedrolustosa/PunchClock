@@ -60,14 +60,12 @@ class MonthlySummaryHandler:
         first_work_dates = await self._punches.get_first_work_dates()
         eligible = started_by(employees, first_work_dates, period.last_day)
 
-        rows: list[MonthlySummaryRow] = []
-        for user in eligible:
-            totals = (
-                await self._timesheets.assemble_timesheet(
-                    user, period, first_work_dates.get(user.id)
-                )
-            ).totals
-            rows.append(to_monthly_summary_row(user, totals))
+        timesheets = await self._timesheets.assemble_timesheets(
+            eligible, period, {user.id: first_work_dates.get(user.id) for user in eligible}
+        )
+        rows: list[MonthlySummaryRow] = [
+            to_monthly_summary_row(user, timesheets[user.id].totals) for user in eligible
+        ]
 
         ordered, summary = summarize_month(rows, query.sort_by, query.direction)
         by_id = {user.id: user for user in eligible}
