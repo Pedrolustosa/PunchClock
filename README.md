@@ -5,17 +5,78 @@ Time clock control system where employees clock in and out each day, registering
 ![Python](https://img.shields.io/badge/Python_3.13-3776AB?style=for-the-badge&logo=python&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white)
 ![SQLAlchemy](https://img.shields.io/badge/SQLAlchemy-D71F00?style=for-the-badge&logo=sqlalchemy&logoColor=white)
+![Alembic](https://img.shields.io/badge/Alembic-6BA81E?style=for-the-badge&logo=python&logoColor=white)
 ![SQLite](https://img.shields.io/badge/SQLite-003B57?style=for-the-badge&logo=sqlite&logoColor=white)
 ![Pydantic](https://img.shields.io/badge/Pydantic-E92063?style=for-the-badge&logo=pydantic&logoColor=white)
 ![JWT](https://img.shields.io/badge/JWT-000000?style=for-the-badge&logo=jsonwebtokens&logoColor=white)
+![openpyxl](https://img.shields.io/badge/openpyxl-217346?style=for-the-badge&logo=python&logoColor=white)
+![ReportLab](https://img.shields.io/badge/ReportLab-EC1C24?style=for-the-badge&logo=python&logoColor=white)
 ![Swagger](https://img.shields.io/badge/Swagger-85EA2D?style=for-the-badge&logo=swagger&logoColor=black)
 ![Pytest](https://img.shields.io/badge/Pytest-0A9EDC?style=for-the-badge&logo=pytest&logoColor=white)
 ![Ruff](https://img.shields.io/badge/Ruff-D7FF64?style=for-the-badge&logo=ruff&logoColor=black)
 
 ![Angular](https://img.shields.io/badge/Angular_22-DD0031?style=for-the-badge&logo=angular&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-007ACC?style=for-the-badge&logo=typescript&logoColor=white)
+![RxJS](https://img.shields.io/badge/RxJS-B7178C?style=for-the-badge&logo=reactivex&logoColor=white)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-38B2AC?style=for-the-badge&logo=tailwind-css&logoColor=white)
 ![Sass](https://img.shields.io/badge/Sass-CC6699?style=for-the-badge&logo=sass&logoColor=white)
+![Vitest](https://img.shields.io/badge/Vitest-6E9F18?style=for-the-badge&logo=vitest&logoColor=white)
+![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-2088FF?style=for-the-badge&logo=github-actions&logoColor=white)
+
+## Features
+
+**Time clock**
+
+- **Punches:** entry, lunch start, lunch end and exit, in that order, with the time taken from the server.
+- **Daily dashboard:** the day's status, punches, worked time and lunch time.
+- **Work schedules:** start and end times, lunch break, tolerance and work days for each employee.
+- **Monthly timesheet:** days, punches and totals for the month, ready to print.
+- **Balance:** expected and worked time per day. A difference within the tolerance counts as zero; beyond it, the whole difference counts.
+- **Hour bank:** the sum of the monthly balances plus manual credits and debits.
+
+**Corrections and absences**
+
+- **Adjustment requests:** employees ask to add, change or remove a punch within the adjustment window, and can cancel a pending request.
+- **Adjustment approvals:** managers and Admins approve or reject requests. Approved changes show up in the timesheet.
+- **Absences:** vacation, medical certificate, justified absence and compensation. Overlapping absences are refused.
+- **Holidays:** a holiday calendar, with an import of Brazilian national holidays. A holiday takes precedence over an absence.
+- **Month close:** freezes a month's values. Changes that affect a closed month are refused until it is reopened.
+
+**Management**
+
+- **Employees:** create, edit and deactivate employees and assign their roles and manager. Safeguards keep the last Admin active and stop Admins from demoting themselves.
+- **Team managers:** a Manager sees and acts only on their direct team.
+- **Reports:** monthly summary, hour bank balances and occurrences, with filters and sorting.
+- **Exports:** reports and timesheets as PDF, XLSX or CSV. Cells cannot run as formulas.
+- **Team dashboard:** real-time status of the team, late arrivals and a monthly summary.
+- **Inconsistencies:** detects unusual punch patterns, lets managers dismiss and restore findings, and can explain a finding with AI.
+- **Audit log:** a filterable record of sensitive operations, without passwords, tokens, coordinates or AI text.
+- **Notifications:** in-app notices for adjustments, absences, hour bank entries, month closes and incomplete days.
+- **Geolocation:** work sites with a radius and three modes:
+  - `Off`: no location is collected;
+  - `Record`: location is stored with the punch;
+  - `Enforce`: punches outside a work site are refused.
+
+  Employees see a notice before the first collection. Managers review locations, and Admins can delete old coordinates.
+
+**Platform**
+
+- **Sessions:**
+  - the access token is kept in memory only;
+  - the refresh token is an `HttpOnly` cookie that rotates on each use;
+  - a reused refresh token signs the user out everywhere;
+  - repeated failed sign-ins are rate limited.
+- **Languages:** Portuguese and English.
+
+## Roles
+
+| Role | Access |
+|---|---|
+| User | Own punches, dashboard, schedule, timesheet, hour bank, adjustment requests and notifications |
+| Manager | Everything a User has, plus approvals, timesheets, hour bank, reports, exports, team dashboard, inconsistencies and location review for their direct team |
+| Admin | Everything, for all employees, plus employees, schedules, absences, holidays, month close, audit log and geolocation settings |
+
+A role change takes effect at the user's next sign-in or session refresh.
 
 ## Admin login
 
@@ -61,6 +122,43 @@ uvicorn punch_clock.main:app --reload --port 5000
 
 Swagger: http://localhost:5000/docs
 
+To create or update the database schema without starting the API:
+
+```bash
+alembic upgrade head
+```
+
+### Environment variables
+
+All variables live in `PunchClockServer/.env`. Only `JWT_SECRET_KEY` is required.
+
+| Variable | Default | Description |
+|---|---|---|
+| `DATABASE_URL` | `sqlite+aiosqlite:///./app.db` | Database connection string |
+| `JWT_SECRET_KEY` | none | Access token signing key, at least 32 characters. Use a different one in each environment |
+| `JWT_ISSUER` | `punch-clock` | Access token issuer |
+| `JWT_AUDIENCE` | `punch-clock-client` | Access token audience |
+| `ACCESS_TOKEN_EXPIRE_MINUTES` | `30` | Access token lifetime |
+| `REFRESH_TOKEN_EXPIRE_DAYS` | `7` | Refresh token and session cookie lifetime |
+| `REFRESH_COOKIE_SECURE` | `true` | Sends the session cookie only over HTTPS. Browsers also accept it on `http://localhost` |
+| `LOGIN_MAX_ATTEMPTS_PER_EMAIL` | `5` | Failed sign-ins allowed per email in the window |
+| `LOGIN_MAX_ATTEMPTS_PER_ADDRESS` | `20` | Failed sign-ins allowed per IP address in the window |
+| `LOGIN_ATTEMPT_WINDOW_MINUTES` | `15` | Sign-in rate limit window |
+| `REGISTRATION_MAX_ATTEMPTS_PER_ADDRESS` | `10` | Sign-ups allowed per IP address in the window |
+| `REGISTRATION_WINDOW_MINUTES` | `60` | Sign-up rate limit window |
+| `CORS_ORIGINS` | `["http://localhost:4200"]` | Origins allowed to call the API, as a JSON list |
+| `SEED_ADMIN_FULL_NAME` | `Administrator` | Name of the Admin created on first startup |
+| `SEED_ADMIN_EMAIL` | `admin@punchclock.dev` | Email of the Admin created on first startup |
+| `SEED_ADMIN_PASSWORD` | none | Password of the Admin created on first startup. Without it, no Admin is created |
+| `WORK_TIME_ZONE` | `America/Recife` | Time zone used to assign punches to work dates |
+| `ADJUSTMENT_WINDOW_DAYS` | `30` | How many days back an adjustment can be requested |
+| `AI_PROVIDER` | `none` | `none` turns AI explanations off; `anthropic` turns them on |
+| `AI_API_KEY` | none | API key for the AI provider. Never commit it |
+| `AI_MODEL` | `claude-sonnet-5-5` | Model used for AI explanations |
+| `AI_TIMEOUT_SECONDS` | `20` | Time limit for an AI explanation, up to 120 seconds |
+
+Sign-in rate limits are kept in memory, per API process. With several workers, each one counts its own attempts.
+
 ## Client
 
 ```bash
@@ -70,3 +168,10 @@ npm start
 ```
 
 App: http://localhost:4200
+
+```bash
+npm test
+npm run build
+```
+
+In development the app calls the API at `http://localhost:5000`. The production build calls `/api` on its own origin, so serve the API behind the same domain, for example through a reverse proxy.
