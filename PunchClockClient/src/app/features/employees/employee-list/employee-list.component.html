@@ -9,7 +9,7 @@
         <p class="mt-1 text-sm text-slate-500">{{ 'employees.subtitle' | translate }}</p>
       }
     </div>
-    @if (isAdmin()) {
+    @if (hasCompanyScope()) {
       <a routerLink="/employees/new" [queryParams]="listQueryParams()" class="btn-primary sm:w-auto">
         <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
           <path d="M12 5v14M5 12h14" />
@@ -39,7 +39,7 @@
         }
       </select>
     </div>
-    @if (isAdmin()) {
+    @if (hasCompanyScope()) {
       <div class="flex items-center gap-2">
         <label class="text-sm font-medium text-slate-700" for="employeeManager">{{ 'employees.filter.manager' | translate }}</label>
         <select id="employeeManager" class="field-input sm:w-52" [formControl]="managerControl">
@@ -84,7 +84,7 @@
                 <th scope="col" class="px-4 py-3">{{ 'employees.columns.registration' | translate }}</th>
                 <th scope="col" class="px-4 py-3">{{ 'employees.columns.jobTitle' | translate }}</th>
                 <th scope="col" class="px-4 py-3">{{ 'employees.columns.department' | translate }}</th>
-                @if (isAdmin()) {
+                @if (hasCompanyScope()) {
                   <th scope="col" class="px-4 py-3">{{ 'employees.columns.manager' | translate }}</th>
                 }
                 <th scope="col" class="px-4 py-3">{{ 'employees.columns.roles' | translate }}</th>
@@ -104,7 +104,7 @@
                   <td class="px-4 py-4 font-mono text-slate-700">{{ employee.registrationNumber ?? '—' }}</td>
                   <td class="px-4 py-4 text-slate-700">{{ employee.jobTitle ?? '—' }}</td>
                   <td class="px-4 py-4 text-slate-700">{{ employee.department ?? '—' }}</td>
-                  @if (isAdmin()) {
+                  @if (hasCompanyScope()) {
                     <td class="manager-cell px-4 py-4 text-slate-700">{{ employee.managerName ?? '—' }}</td>
                   }
                   <td class="px-4 py-4">
@@ -149,7 +149,7 @@
                   <dt class="text-xs font-medium uppercase tracking-wide text-slate-500">{{ 'employees.columns.department' | translate }}</dt>
                   <dd class="mt-0.5 text-slate-800">{{ employee.department ?? '—' }}</dd>
                 </div>
-                @if (isAdmin()) {
+                @if (hasCompanyScope()) {
                   <div>
                     <dt class="text-xs font-medium uppercase tracking-wide text-slate-500">{{ 'employees.columns.manager' | translate }}</dt>
                     <dd class="mt-0.5 text-slate-800">{{ employee.managerName ?? '—' }}</dd>
@@ -204,9 +204,11 @@
 
 <ng-template #actions let-employee>
   <div class="flex flex-wrap justify-end gap-2">
-    @if (isAdmin()) {
+    @if (hasCompanyScope()) {
       <a class="btn-secondary px-3 py-1.5" [routerLink]="['/employees', employee.id]" [queryParams]="listQueryParams()">{{ 'employees.actions.edit' | translate }}</a>
       <a class="btn-secondary px-3 py-1.5" [routerLink]="['/schedules', employee.id]">{{ 'employees.actions.schedule' | translate }}</a>
+    }
+    @if (isAdmin()) {
       @if (employee.isActive) {
         @if (employee.id !== currentUserId()) {
           <button

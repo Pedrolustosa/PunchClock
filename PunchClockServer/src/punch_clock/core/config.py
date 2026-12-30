@@ -42,6 +42,7 @@ class Settings(BaseSettings):
     seed_admin_full_name: str = "Administrator"
     seed_admin_email: str = "admin@punchclock.dev"
     seed_admin_password: SecretStr | None = Field(default=None, min_length=8)
+    seed_demo_password: SecretStr | None = Field(default=None, min_length=8)
     work_time_zone: str = "America/Recife"
     adjustment_window_days: int = Field(default=30, ge=1, le=365)
     refresh_cookie_secure: bool = True
@@ -62,14 +63,14 @@ class Settings(BaseSettings):
             raise ValueError("This key is public in the repository history. Generate a new one.")
         return value
 
-    @field_validator("seed_admin_password", mode="before")
+    @field_validator("seed_admin_password", "seed_demo_password", mode="before")
     @classmethod
     def treat_blank_admin_password_as_missing(cls, value: object) -> object:
         return None if isinstance(value, str) and not value.strip() else value
 
-    @field_validator("seed_admin_password")
+    @field_validator("seed_admin_password", "seed_demo_password")
     @classmethod
-    def check_seed_admin_password(cls, value: SecretStr | None) -> SecretStr | None:
+    def check_seed_password(cls, value: SecretStr | None) -> SecretStr | None:
         if value is None:
             return None
         if value.get_secret_value() == PUBLISHED_ADMIN_PASSWORD:

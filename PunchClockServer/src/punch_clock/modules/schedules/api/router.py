@@ -31,7 +31,7 @@ from punch_clock.modules.schedules.application.requests.upsert_schedule_request 
 from punch_clock.modules.schedules.application.responses.employee_schedules_response import (
     EmployeeSchedulesResponse,
 )
-from punch_clock.modules.users.domain.user_role import UserRole
+from punch_clock.modules.users.domain.user_role import COMPANY_ROLES
 
 router = APIRouter(prefix="/api/schedules", tags=["Schedules"])
 
@@ -44,12 +44,12 @@ async def get_my_schedule(
     return await handler.handle(GetMyScheduleQuery(user_id=current_user.user_id))
 
 
-@router.get("", dependencies=[Depends(require_roles(UserRole.ADMIN))])
+@router.get("", dependencies=[Depends(require_roles(*COMPANY_ROLES))])
 async def list_schedules(handler: ListSchedulesHandlerDep) -> EmployeeSchedulesResponse:
     return await handler.handle(ListSchedulesQuery())
 
 
-@router.get("/{user_id}", dependencies=[Depends(require_roles(UserRole.ADMIN))])
+@router.get("/{user_id}", dependencies=[Depends(require_roles(*COMPANY_ROLES))])
 async def get_employee_schedule(
     user_id: UUID,
     handler: GetEmployeeScheduleHandlerDep,
@@ -57,7 +57,7 @@ async def get_employee_schedule(
     return await handler.handle(GetEmployeeScheduleQuery(user_id=user_id))
 
 
-@router.put("/{user_id}", dependencies=[Depends(require_roles(UserRole.ADMIN))])
+@router.put("/{user_id}", dependencies=[Depends(require_roles(*COMPANY_ROLES))])
 async def upsert_schedule(
     user_id: UUID,
     request: UpsertScheduleRequest,

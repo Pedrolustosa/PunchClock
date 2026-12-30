@@ -24,7 +24,7 @@ class ListEmployeesHandler:
             query.status,
             query.page,
             query.page_size,
-            manager_id=query.manager_id if query.actor.is_admin else None,
+            manager_id=query.manager_id if query.actor.has_company_scope else None,
             user_ids=scope.restriction(),
         )
         names = await manager_names(self._users, users)

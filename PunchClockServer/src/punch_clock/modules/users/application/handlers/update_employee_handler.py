@@ -6,10 +6,12 @@ from punch_clock.modules.users.application.commands.update_employee_command impo
 )
 from punch_clock.modules.users.application.dtos.employee_dto import EmployeeDto
 from punch_clock.modules.users.application.employee_rules import (
+    ensure_can_set_roles,
     ensure_has_no_active_reports,
     ensure_keeps_an_active_admin,
     ensure_roles_exist,
     ensure_unique_identity,
+    leads_a_team,
     manager_name_of,
     resolve_manager,
 )
@@ -66,6 +68,7 @@ class UpdateEmployeeHandler:
 
         email = command.email.strip().lower()
         await ensure_unique_identity(self._users, email, command.registration_number, user)
+        ensure_can_set_roles(command.actor_roles, user.roles, command.roles)
         await ensure_roles_exist(self._roles, command.roles)
 
         if user.is_admin and UserRole.ADMIN not in command.roles:
@@ -73,7 +76,7 @@ class UpdateEmployeeHandler:
                 raise CannotRemoveOwnAdminRoleError()
             await ensure_keeps_an_active_admin(self._users, user)
 
-        if user.is_manager and UserRole.MANAGER not in command.roles:
+        if user.is_manager and not leads_a_team(command.roles):
             await ensure_has_no_active_reports(self._users, user)
 
         previous_manager = await manager_name_of(self._users, user)

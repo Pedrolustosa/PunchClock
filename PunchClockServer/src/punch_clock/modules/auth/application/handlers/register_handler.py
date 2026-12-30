@@ -17,7 +17,7 @@ from punch_clock.shared.audit import AuditAction, AuditEvent, AuditLogger
 from punch_clock.shared.text import normalize_optional
 from punch_clock.shared.unit_of_work import UnitOfWork
 
-SELF_REGISTRATION_ROLE = UserRole.USER
+SELF_REGISTRATION_ROLE = UserRole.EMPLOYEE
 
 
 class RegisterHandler:

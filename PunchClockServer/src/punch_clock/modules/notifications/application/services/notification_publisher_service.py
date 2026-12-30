@@ -75,4 +75,4 @@ class NotificationPublisherService:
             manager = await self._users.get_by_id(requester.manager_id)
             if manager is not None and manager.is_active:
                 return [manager.id]
-        return await self._users.get_active_admin_ids()
+        return await self._users.get_company_approver_ids()

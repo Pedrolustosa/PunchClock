@@ -19,7 +19,8 @@ import {
   ManagerOption,
   UpdateEmployeePayload,
 } from '../../../core/models/employee.model';
-import { EMPLOYEE_ROLES, UserRole } from '../../../core/models/user.model';
+import { EMPLOYEE_ROLES, UserRole, hasAnyRole } from '../../../core/models/user.model';
+import { AuthService } from '../../../core/services/auth.service';
 import { FieldError, fieldError } from '../../../core/utils/form-errors';
 import { resolveHttpErrorMessage } from '../../../core/utils/http-error';
 import { matchesSibling, passwordStrength } from '../../../core/validators/password.validators';
@@ -70,6 +71,7 @@ function optionalText(value: string): string | null {
 export class EmployeeFormComponent implements OnInit {
   private readonly formBuilder = inject(NonNullableFormBuilder);
   private readonly employeeService = inject(EmployeeService);
+  private readonly authService = inject(AuthService);
   private readonly translate = inject(TranslateService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
@@ -78,6 +80,10 @@ export class EmployeeFormComponent implements OnInit {
   protected readonly isCreate = this.employeeId === null;
   protected readonly listQueryParams = this.route.snapshot.queryParams;
   protected readonly availableRoles = signal<UserRole[]>([]);
+  protected readonly rolesLocked = signal(false);
+  private readonly canManageAdmins = computed(() =>
+    hasAnyRole(this.authService.currentUser(), ['Admin']),
+  );
   private readonly managers = signal<ManagerOption[]>([]);
   protected readonly managerOptions = computed(() =>
     this.managers().filter((manager) => manager.id !== this.employeeId),
@@ -147,7 +153,12 @@ export class EmployeeFormComponent implements OnInit {
     }).subscribe({
       next: ({ employee, roles, managers }) => {
         this.managers.set(this.withCurrentManager(managers, employee));
-        this.setupRoles(roles, employee?.roles ?? ['User']);
+        const isAdminTarget = employee?.roles.includes('Admin') ?? false;
+        this.rolesLocked.set(isAdminTarget && !this.canManageAdmins());
+        this.setupRoles(
+          this.canManageAdmins() || isAdminTarget ? roles : roles.filter((role) => role !== 'Admin'),
+          employee?.roles ?? ['Employee'],
+        );
         if (employee) {
           this.applyEmployee(employee);
         }
@@ -257,6 +268,9 @@ export class EmployeeFormComponent implements OnInit {
         new FormControl(selected.includes(role), { nonNullable: true }),
         { emitEvent: false },
       );
+    }
+    if (this.rolesLocked()) {
+      this.roles.disable({ emitEvent: false });
     }
     this.roles.updateValueAndValidity();
   }

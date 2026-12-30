@@ -36,28 +36,28 @@ from punch_clock.modules.closures.application.responses.closures_response import
     ClosuresResponse,
 )
 from punch_clock.modules.closures.domain.month_key import MONTH_PATTERN
-from punch_clock.modules.users.domain.user_role import UserRole
+from punch_clock.modules.users.domain.user_role import COMPANY_ROLES
 
 router = APIRouter(prefix="/api/closures", tags=["Closures"])
-admin_only = [Depends(require_roles(UserRole.ADMIN))]
+hr_staff = [Depends(require_roles(*COMPANY_ROLES))]
 
 MonthPath = Annotated[str, Path(pattern=MONTH_PATTERN)]
 MonthQuery = Annotated[str, Query(pattern=MONTH_PATTERN)]
 
 
-@router.get("", dependencies=admin_only)
+@router.get("", dependencies=hr_staff)
 async def list_closures(handler: ListClosuresHandlerDep) -> ClosuresResponse:
     return await handler.handle(ListClosuresQuery())
 
 
-@router.get("/preview", dependencies=admin_only)
+@router.get("/preview", dependencies=hr_staff)
 async def preview_closure(
     month: MonthQuery, handler: PreviewClosureHandlerDep
 ) -> ClosurePreviewResponse:
     return await handler.handle(PreviewClosureQuery(month=month))
 
 
-@router.post("", status_code=status.HTTP_201_CREATED, dependencies=admin_only)
+@router.post("", status_code=status.HTTP_201_CREATED, dependencies=hr_staff)
 async def close_month(
     request: CloseMonthRequest,
     current_user: CurrentUserDep,
@@ -68,12 +68,12 @@ async def close_month(
     )
 
 
-@router.get("/{month}", dependencies=admin_only)
+@router.get("/{month}", dependencies=hr_staff)
 async def get_closure(month: MonthPath, handler: GetClosureHandlerDep) -> ClosureDetailResponse:
     return await handler.handle(GetClosureQuery(month=month))
 
 
-@router.delete("/{month}", status_code=status.HTTP_204_NO_CONTENT, dependencies=admin_only)
+@router.delete("/{month}", status_code=status.HTTP_204_NO_CONTENT, dependencies=hr_staff)
 async def reopen_month(
     month: MonthPath, current_user: CurrentUserDep, handler: ReopenMonthHandlerDep
 ) -> Response:

@@ -1,16 +1,16 @@
 <div class="mx-auto max-w-6xl">
   <div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
     <div>
-      <h1 class="text-2xl font-semibold text-slate-900">{{ (isAdmin() ? 'absences.title' : 'absences.titleMine') | translate }}</h1>
+      <h1 class="text-2xl font-semibold text-slate-900">{{ (isHrStaff() ? 'absences.title' : 'absences.titleMine') | translate }}</h1>
       <p class="mt-1 text-sm text-slate-500">{{ 'absences.subtitle' | translate }}</p>
     </div>
-    @if (isAdmin()) {
+    @if (isHrStaff()) {
       <a routerLink="/absences/new" class="new-absence btn-primary sm:w-auto">{{ 'absences.new' | translate }}</a>
     }
   </div>
 
   <div class="mb-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
-    @if (isAdmin()) {
+    @if (isHrStaff()) {
       <div class="min-w-0 flex-1 sm:max-w-sm">
         <label class="field-label" for="absenceSearch">{{ 'absences.search' | translate }}</label>
         <input id="absenceSearch" type="search" class="field-input" autocomplete="off" [formControl]="searchControl" [placeholder]="'absences.search' | translate" />
@@ -61,14 +61,14 @@
           <table class="absence-table w-full text-left text-sm">
             <thead class="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
               <tr>
-                @if (isAdmin()) {
+                @if (isHrStaff()) {
                   <th scope="col" class="px-4 py-3">{{ 'absences.columns.employee' | translate }}</th>
                 }
                 <th scope="col" class="px-4 py-3">{{ 'absences.columns.kind' | translate }}</th>
                 <th scope="col" class="px-4 py-3">{{ 'absences.columns.period' | translate }}</th>
                 <th scope="col" class="px-4 py-3">{{ 'absences.columns.days' | translate }}</th>
                 <th scope="col" class="px-4 py-3">{{ 'absences.columns.note' | translate }}</th>
-                @if (isAdmin()) {
+                @if (isHrStaff()) {
                   <th scope="col" class="px-4 py-3 text-right">{{ 'absences.columns.actions' | translate }}</th>
                 }
               </tr>
@@ -76,7 +76,7 @@
             <tbody class="divide-y divide-slate-200">
               @for (item of page.items; track item.id) {
                 <tr class="absence-row align-top" [attr.data-id]="item.id">
-                  @if (isAdmin()) {
+                  @if (isHrStaff()) {
                     <td class="px-4 py-3">
                       <p class="employee-name font-medium text-slate-900">{{ item.employee.fullName }}</p>
                       <p class="text-xs text-slate-500">{{ item.employee.email }}</p>
@@ -88,7 +88,7 @@
                   <td class="period whitespace-nowrap px-4 py-3 text-slate-900" [title]="periodTitle(item)">{{ periodLabel(item) }}</td>
                   <td class="days whitespace-nowrap px-4 py-3 tabular-nums text-slate-700">{{ 'absences.days' | translate: { count: item.totalDays } }}</td>
                   <td class="note max-w-xs px-4 py-3 break-words text-slate-700">{{ item.note ?? '—' }}</td>
-                  @if (isAdmin()) {
+                  @if (isHrStaff()) {
                     <td class="px-4 py-3 text-right">
                       <ng-container *ngTemplateOutlet="removeButton; context: { $implicit: item }" />
                     </td>
@@ -104,7 +104,7 @@
             <li class="absence-card card space-y-3 p-4 sm:p-5">
               <div class="flex items-start justify-between gap-3">
                 <div class="min-w-0">
-                  @if (isAdmin()) {
+                  @if (isHrStaff()) {
                     <p class="employee-name truncate font-medium text-slate-900">{{ item.employee.fullName }}</p>
                     <p class="truncate text-xs text-slate-500">{{ item.employee.email }}</p>
                   } @else {
@@ -113,7 +113,7 @@
                 </div>
                 <ng-container *ngTemplateOutlet="badge; context: { $implicit: item }" />
               </div>
-              @if (isAdmin()) {
+              @if (isHrStaff()) {
                 <p class="text-sm text-slate-900" [title]="periodTitle(item)">{{ periodLabel(item) }}</p>
               }
               <p class="text-sm text-slate-600">{{ 'absences.days' | translate: { count: item.totalDays } }}</p>
@@ -122,7 +122,7 @@
                   <span class="sr-only">{{ 'absences.columns.note' | translate }}: </span>{{ item.note }}
                 </p>
               }
-              @if (isAdmin()) {
+              @if (isHrStaff()) {
                 <div class="flex justify-end">
                   <ng-container *ngTemplateOutlet="removeButton; context: { $implicit: item }" />
                 </div>

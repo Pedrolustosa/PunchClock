@@ -42,12 +42,12 @@ from punch_clock.modules.reports.application.responses.occurrences_response impo
 from punch_clock.modules.reports.application.responses.report_filters_response import (
     ReportFiltersResponse,
 )
-from punch_clock.modules.users.domain.user_role import UserRole
+from punch_clock.modules.users.domain.user_role import REVIEWER_ROLES
 
 router = APIRouter(
     prefix="/api/reports",
     tags=["Reports"],
-    dependencies=[Depends(require_roles(UserRole.ADMIN, UserRole.MANAGER))],
+    dependencies=[Depends(require_roles(*REVIEWER_ROLES))],
 )
 
 

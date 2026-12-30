@@ -43,11 +43,12 @@ from punch_clock.modules.users.application.responses.managers_response import Ma
 from punch_clock.modules.users.application.responses.paged_employees_response import (
     PagedEmployeesResponse,
 )
-from punch_clock.modules.users.domain.user_role import UserRole
+from punch_clock.modules.users.domain.user_role import COMPANY_ROLES, REVIEWER_ROLES, UserRole
 
 router = APIRouter(prefix="/api/employees", tags=["Employees"])
 admin_only = [Depends(require_roles(UserRole.ADMIN))]
-team_readers = [Depends(require_roles(UserRole.ADMIN, UserRole.MANAGER))]
+hr_staff = [Depends(require_roles(*COMPANY_ROLES))]
+team_readers = [Depends(require_roles(*REVIEWER_ROLES))]
 
 
 @router.get("", dependencies=team_readers)
@@ -68,7 +69,7 @@ async def list_employees(
     )
 
 
-@router.get("/managers", dependencies=admin_only)
+@router.get("/managers", dependencies=hr_staff)
 async def list_managers(handler: ListManagersHandlerDep) -> ManagersResponse:
     return await handler.handle(ListManagersQuery())
 
@@ -80,7 +81,7 @@ async def get_employee(
     return await handler.handle(GetEmployeeQuery(employee_id=employee_id, actor=actor))
 
 
-@router.post("", status_code=status.HTTP_201_CREATED, dependencies=admin_only)
+@router.post("", status_code=status.HTTP_201_CREATED, dependencies=hr_staff)
 async def create_employee(
     request: CreateEmployeeRequest,
     current_user: CurrentUserDep,
@@ -97,11 +98,12 @@ async def create_employee(
             department=request.department,
             actor_id=current_user.user_id,
             manager_id=request.manager_id,
+            actor_roles=frozenset(current_user.roles),
         )
     )
 
 
-@router.put("/{employee_id}", dependencies=admin_only)
+@router.put("/{employee_id}", dependencies=hr_staff)
 async def update_employee(
     employee_id: UUID,
     request: UpdateEmployeeRequest,
@@ -119,6 +121,7 @@ async def update_employee(
             job_title=request.job_title,
             department=request.department,
             manager_id=request.manager_id,
+            actor_roles=frozenset(current_user.roles),
         )
     )
 

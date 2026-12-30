@@ -32,13 +32,13 @@ def test_converts_nested_lists_and_dicts() -> None:
     value = {
         "day": [{"type": PunchType.ENTRY, "punchedAt": datetime(2026, 12, 1, 11, tzinfo=UTC)}],
         "ids": (ID,),
-        "changes": {"roles": [["User"], ["Admin", "User"]]},
+        "changes": {"roles": [["Employee"], ["Admin", "Employee"]]},
         1: date(2026, 1, 2),
     }
 
     assert to_json_safe(value) == {
         "day": [{"type": "Entry", "punchedAt": "2026-12-01T11:00:00+00:00"}],
         "ids": ["12345678-1234-5678-1234-567812345678"],
-        "changes": {"roles": [["User"], ["Admin", "User"]]},
+        "changes": {"roles": [["Employee"], ["Admin", "Employee"]]},
         "1": "2026-01-02",
     }

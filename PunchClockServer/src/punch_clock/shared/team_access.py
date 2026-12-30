@@ -5,6 +5,8 @@ from uuid import UUID
 from punch_clock.shared.exceptions import ForbiddenError
 
 ADMIN_ROLE = "Admin"
+HR_ROLE = "HR"
+SENIOR_MANAGER_ROLE = "SeniorManager"
 MANAGER_ROLE = "Manager"
 
 
@@ -18,8 +20,20 @@ class Actor:
         return ADMIN_ROLE in self.roles
 
     @property
+    def is_hr(self) -> bool:
+        return HR_ROLE in self.roles
+
+    @property
+    def has_company_scope(self) -> bool:
+        return self.is_admin or self.is_hr
+
+    @property
+    def is_senior_manager(self) -> bool:
+        return SENIOR_MANAGER_ROLE in self.roles
+
+    @property
     def is_manager(self) -> bool:
-        return MANAGER_ROLE in self.roles
+        return self.is_senior_manager or MANAGER_ROLE in self.roles
 
 
 @dataclass(frozen=True, slots=True)

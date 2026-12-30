@@ -1,4 +1,9 @@
-from punch_clock.shared.exceptions import BusinessRuleError, ConflictError, NotFoundError
+from punch_clock.shared.exceptions import (
+    BusinessRuleError,
+    ConflictError,
+    ForbiddenError,
+    NotFoundError,
+)
 
 
 class UserNotFoundError(NotFoundError):
@@ -65,4 +70,11 @@ class ManagerHasReportsError(BusinessRuleError):
     def __init__(self) -> None:
         super().__init__(
             "This user still manages active employees. Reassign them to another manager first."
+        )
+
+
+class AdminRoleChangeForbiddenError(ForbiddenError):
+    def __init__(self) -> None:
+        super().__init__(
+            "Only administrators can grant, remove or change the Admin role.", field="roles"
         )

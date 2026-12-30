@@ -18,7 +18,7 @@ from tests.fakes import (
 from tests.modules.notifications.helpers import NOW
 
 ADMIN = make_user(email="admin@punchclock.dev", roles=(UserRole.ADMIN,))
-OTHER_ADMIN = make_user(email="admin2@punchclock.dev", roles=(UserRole.ADMIN, UserRole.USER))
+OTHER_ADMIN = make_user(email="admin2@punchclock.dev", roles=(UserRole.ADMIN, UserRole.EMPLOYEE))
 OLD_ADMIN = make_user(email="old@punchclock.dev", roles=(UserRole.ADMIN,), is_active=False)
 MANAGER = make_user(email="manager@punchclock.dev", roles=(UserRole.MANAGER,))
 OFF_MANAGER = make_user(email="off@punchclock.dev", roles=(UserRole.MANAGER,), is_active=False)
@@ -117,6 +117,15 @@ async def test_without_manager_active_admins_approve() -> None:
     await scenario.publisher.publish(requested(CAIO.id))
 
     assert sorted(scenario.recipients()) == sorted([ADMIN.id, OTHER_ADMIN.id])
+
+
+async def test_without_manager_hr_and_admins_approve() -> None:
+    hr = make_user(email="rh@punchclock.dev", roles=(UserRole.HR,))
+    scenario = Scenario([ADMIN, OLD_ADMIN, MANAGER, CAIO, hr])
+
+    await scenario.publisher.publish(requested(CAIO.id))
+
+    assert sorted(scenario.recipients()) == sorted([ADMIN.id, hr.id])
 
 
 async def test_requester_is_never_its_own_approver() -> None:

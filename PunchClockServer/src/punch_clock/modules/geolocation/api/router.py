@@ -61,12 +61,12 @@ from punch_clock.modules.geolocation.application.requests.update_work_site_reque
 from punch_clock.modules.geolocation.application.responses.paged_punch_locations_response import (
     PagedPunchLocationsResponse,
 )
-from punch_clock.modules.users.domain.user_role import UserRole
+from punch_clock.modules.users.domain.user_role import REVIEWER_ROLES, UserRole
 
 router = APIRouter(tags=["Geolocation"])
 
 admin_only = [Depends(require_roles(UserRole.ADMIN))]
-reviewers = [Depends(require_roles(UserRole.ADMIN, UserRole.MANAGER))]
+reviewers = [Depends(require_roles(*REVIEWER_ROLES))]
 
 
 @router.get("/api/work-sites", dependencies=admin_only)

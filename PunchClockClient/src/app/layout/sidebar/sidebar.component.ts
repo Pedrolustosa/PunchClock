@@ -1,3 +1,4 @@
+import { COMPANY_ROLES, LEADER_ROLES, REVIEWER_ROLES, hasAnyRole } from '../../core/models/user.model';
 import { Component, computed, effect, inject, input, output, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
@@ -36,11 +37,15 @@ export class SidebarComponent {
   protected readonly isAdmin = computed(
     () => this.authService.currentUser()?.roles.includes('Admin') ?? false,
   );
-  protected readonly isManager = computed(
-    () => this.authService.currentUser()?.roles.includes('Manager') ?? false,
+  protected readonly isHrStaff = computed(() =>
+    hasAnyRole(this.authService.currentUser(), COMPANY_ROLES),
   );
-  protected readonly canReview = computed(() => this.isAdmin() || this.isManager());
-  protected readonly isTeamManager = computed(() => this.isManager() && !this.isAdmin());
+  protected readonly canReview = computed(() =>
+    hasAnyRole(this.authService.currentUser(), REVIEWER_ROLES),
+  );
+  protected readonly isTeamManager = computed(
+    () => hasAnyRole(this.authService.currentUser(), LEADER_ROLES) && !this.isHrStaff(),
+  );
   protected readonly pendingCount = this.adjustmentService.pendingCount;
   protected readonly ownAdjustmentsActive = computed(() => {
     const path = this.url().split(/[?#]/)[0];

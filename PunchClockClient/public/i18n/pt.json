@@ -6,8 +6,10 @@
   },
   "roles": {
     "Admin": "Administrador",
-    "User": "Usuário",
-    "Manager": "Gestor"
+    "HR": "RH",
+    "SeniorManager": "Gerente",
+    "Manager": "Gestor",
+    "Employee": "Funcionário"
   },
   "nav": {
     "dashboard": "Painel",
@@ -815,9 +817,10 @@
       "registrationTaken": "Esta matrícula já está em uso.",
       "emailTaken": "Este e-mail já está em uso.",
       "minRoles": "Selecione pelo menos um perfil.",
+      "rolesLocked": "Somente administradores alteram os perfis de um administrador.",
       "manager": "Gestor",
       "noManager": "Sem gestor",
-      "managerHint": "Só aparecem usuários ativos com o perfil Manager."
+      "managerHint": "Só aparecem usuários ativos com o perfil Gestor ou Gerente."
     },
     "team": {
       "title": "Minha equipe",

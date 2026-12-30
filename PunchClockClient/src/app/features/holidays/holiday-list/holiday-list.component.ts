@@ -1,3 +1,4 @@
+import { COMPANY_ROLES, hasAnyRole } from '../../../core/models/user.model';
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -60,8 +61,8 @@ export class HolidayListComponent {
 
   protected readonly minYear = MIN_HOLIDAY_YEAR;
   protected readonly maxYear = MAX_HOLIDAY_YEAR;
-  protected readonly isAdmin = computed(
-    () => this.authService.currentUser()?.roles.includes('Admin') ?? false,
+  protected readonly isHrStaff = computed(() =>
+    hasAnyRole(this.authService.currentUser(), COMPANY_ROLES),
   );
   protected readonly year = signal(currentYear());
   protected readonly result = signal<HolidaysResponse | null>(null);

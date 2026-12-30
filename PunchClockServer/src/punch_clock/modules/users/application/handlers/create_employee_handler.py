@@ -7,6 +7,7 @@ from punch_clock.modules.users.application.commands.create_employee_command impo
 )
 from punch_clock.modules.users.application.dtos.employee_dto import EmployeeDto
 from punch_clock.modules.users.application.employee_rules import (
+    ensure_can_set_roles,
     ensure_roles_exist,
     ensure_unique_identity,
     resolve_manager,
@@ -39,6 +40,7 @@ class CreateEmployeeHandler:
     async def handle(self, command: CreateEmployeeCommand) -> EmployeeDto:
         email = command.email.strip().lower()
         await ensure_unique_identity(self._users, email, command.registration_number)
+        ensure_can_set_roles(command.actor_roles, (), command.roles)
         await ensure_roles_exist(self._roles, command.roles)
         manager = await resolve_manager(self._users, None, command.manager_id)
 

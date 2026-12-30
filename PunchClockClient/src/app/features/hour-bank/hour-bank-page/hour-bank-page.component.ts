@@ -1,3 +1,4 @@
+import { COMPANY_ROLES, REVIEWER_ROLES, hasAnyRole } from '../../../core/models/user.model';
 import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -45,13 +46,12 @@ export class HourBankPageComponent {
   protected readonly savedMessage = signal(false);
 
   protected readonly currentUserId = computed(() => this.authService.currentUser()?.id ?? '');
-  protected readonly isAdmin = computed(
-    () => this.authService.currentUser()?.roles.includes('Admin') ?? false,
+  protected readonly isHrStaff = computed(() =>
+    hasAnyRole(this.authService.currentUser(), COMPANY_ROLES),
   );
-  protected readonly canPickEmployee = computed(() => {
-    const roles = this.authService.currentUser()?.roles ?? [];
-    return roles.includes('Admin') || roles.includes('Manager');
-  });
+  protected readonly canPickEmployee = computed(() =>
+    hasAnyRole(this.authService.currentUser(), REVIEWER_ROLES),
+  );
   protected readonly selectedUserId = computed(
     () => this.requestedUserId() ?? this.currentUserId(),
   );

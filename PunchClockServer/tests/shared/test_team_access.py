@@ -31,12 +31,12 @@ from tests.fakes import (
 MANAGER_A = make_user(
     email="gestora.a@punchclock.dev",
     full_name="Gestora A",
-    roles=(UserRole.MANAGER, UserRole.USER),
+    roles=(UserRole.MANAGER, UserRole.EMPLOYEE),
 )
 MANAGER_B = make_user(
     email="gestor.b@punchclock.dev",
     full_name="Gestor B",
-    roles=(UserRole.MANAGER, UserRole.USER),
+    roles=(UserRole.MANAGER, UserRole.EMPLOYEE),
 )
 ADMIN_MANAGER = make_user(
     email="admin@punchclock.dev",
@@ -51,7 +51,8 @@ BRUNO = replace(
 CARLA = replace(make_user(email="carla@punchclock.dev", full_name="Carla"), manager_id=MANAGER_B.id)
 DAVI = make_user(email="davi@punchclock.dev", full_name="Davi")
 NETA = replace(make_user(email="neta@punchclock.dev", full_name="Neta"), manager_id=ANA.id)
-PEOPLE = [MANAGER_A, MANAGER_B, ADMIN_MANAGER, ANA, BRUNO, CARLA, DAVI, NETA]
+HELENA = make_user(email="helena@punchclock.dev", full_name="Helena RH", roles=(UserRole.HR,))
+PEOPLE = [MANAGER_A, MANAGER_B, ADMIN_MANAGER, HELENA, ANA, BRUNO, CARLA, DAVI, NETA]
 
 
 def with_department(user: User, department: str) -> User:
@@ -81,6 +82,10 @@ def test_actor_reads_roles() -> None:
     assert actor_of(MANAGER_A).is_admin is False
     assert actor_of(ADMIN_MANAGER).is_admin is True
     assert actor_of(DAVI).is_manager is False
+    assert actor_of(HELENA).is_hr is True
+    assert actor_of(HELENA).has_company_scope is True
+    assert actor_of(HELENA).is_admin is False
+    assert actor_of(MANAGER_A).has_company_scope is False
 
 
 def test_scope_includes_everyone_or_only_its_ids() -> None:
@@ -109,6 +114,7 @@ async def test_scope_by_role(make_access: str) -> None:
         )
 
         assert await access.scope(actor_of(ADMIN_MANAGER)) == TeamScope(all_users=True)
+        assert await access.scope(actor_of(HELENA)) == TeamScope(all_users=True)
         assert await access.scope(actor_of(MANAGER_A)) == TeamScope(
             all_users=False, user_ids=frozenset({ANA.id, BRUNO.id})
         )
@@ -221,13 +227,78 @@ async def test_seed_creates_missing_roles_in_existing_database() -> None:
 
         assert first == ["Manager"]
         assert second == []
-        assert list(names) == ["Admin", "Manager", "User"]
+        assert list(names) == ["Admin", "Employee", "HR", "Manager", "SeniorManager"]
 
 
 async def test_seed_is_idempotent_in_memory() -> None:
-    roles = InMemoryRoleRepository(["Admin", "User"])
+    roles = InMemoryRoleRepository(["Admin", "Employee"])
 
-    assert await seed_roles(roles) == ["Manager"]
+    assert await seed_roles(roles) == ["HR", "SeniorManager", "Manager"]
     assert await seed_roles(roles) == []
-    assert sorted(role.name for role in roles.roles) == ["Admin", "Manager", "User"]
+    assert sorted(role.name for role in roles.roles) == [
+        "Admin",
+        "Employee",
+        "HR",
+        "Manager",
+        "SeniorManager",
+    ]
     assert isinstance(roles.roles[-1], Role)
+
+
+PAULA = make_user(
+    email="paula@punchclock.dev",
+    full_name="Paula Gerente",
+    roles=(UserRole.SENIOR_MANAGER, UserRole.EMPLOYEE),
+)
+LUCAS = replace(
+    make_user(
+        email="lucas@punchclock.dev",
+        full_name="Lucas Gestor",
+        roles=(UserRole.MANAGER, UserRole.EMPLOYEE),
+    ),
+    manager_id=PAULA.id,
+)
+DIRECT = replace(make_user(email="direta@punchclock.dev", full_name="Direta"), manager_id=PAULA.id)
+TEAM = replace(make_user(email="time@punchclock.dev", full_name="Time"), manager_id=LUCAS.id)
+DEEP = replace(make_user(email="funda@punchclock.dev", full_name="Funda"), manager_id=TEAM.id)
+OUTSIDE = make_user(email="fora@punchclock.dev", full_name="Fora")
+TREE = [PAULA, LUCAS, DIRECT, TEAM, DEEP, OUTSIDE]
+
+
+def test_senior_manager_actor_leads_a_team() -> None:
+    assert actor_of(PAULA).is_senior_manager is True
+    assert actor_of(PAULA).is_manager is True
+    assert actor_of(PAULA).has_company_scope is False
+    assert actor_of(LUCAS).is_senior_manager is False
+    assert PAULA.is_manager is True
+
+
+@pytest.mark.parametrize("make_access", ["fake", "sql"])
+async def test_senior_manager_sees_the_whole_tree_below(make_access: str) -> None:
+    async with database(PAULA, LUCAS, DIRECT, OUTSIDE) as session:
+        repository = SqlAlchemyUserRepository(session)
+        await repository.add(TEAM)
+        await repository.add(DEEP)
+        await session.commit()
+        access = (
+            FakeTeamAccess(InMemoryUserRepository(TREE))
+            if make_access == "fake"
+            else SqlAlchemyTeamAccess(session)
+        )
+
+        assert await access.scope(actor_of(PAULA)) == TeamScope(
+            all_users=False, user_ids=frozenset({LUCAS.id, DIRECT.id, TEAM.id, DEEP.id})
+        )
+        assert await access.scope(actor_of(LUCAS)) == TeamScope(
+            all_users=False, user_ids=frozenset({TEAM.id})
+        )
+        await access.ensure_can_access(actor_of(PAULA), DEEP.id)
+        with pytest.raises(NotInTeamError):
+            await access.ensure_can_access(actor_of(PAULA), OUTSIDE.id)
+
+
+async def test_senior_managers_are_listed_as_managers() -> None:
+    async with database(*TREE) as session:
+        managers = await SqlAlchemyUserRepository(session).list_managers()
+
+    assert [user.full_name for user in managers] == ["Lucas Gestor", "Paula Gerente"]

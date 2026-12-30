@@ -91,12 +91,12 @@ def make_world(days: list[DayPunches] | None = None, extra: list[User] | None = 
     manager = make_user(
         email="gestora@punchclock.dev",
         full_name="Gestora A",
-        roles=(UserRole.MANAGER, UserRole.USER),
+        roles=(UserRole.MANAGER, UserRole.EMPLOYEE),
     )
     other_manager = make_user(
         email="gestor@punchclock.dev",
         full_name="Gestor B",
-        roles=(UserRole.MANAGER, UserRole.USER),
+        roles=(UserRole.MANAGER, UserRole.EMPLOYEE),
     )
     ana = replace(
         make_user(email="ana@punchclock.dev", full_name="Ana Lima", manager_id=manager.id),

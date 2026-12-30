@@ -27,7 +27,9 @@ from tests.modules.timesheets.helpers import RECIFE
 
 ADMIN = make_user(email="admin@punchclock.dev", full_name="Admin", roles=(UserRole.ADMIN,))
 GESTORA = make_user(
-    email="gestora@punchclock.dev", full_name="Gestora A", roles=(UserRole.MANAGER, UserRole.USER)
+    email="gestora@punchclock.dev",
+    full_name="Gestora A",
+    roles=(UserRole.MANAGER, UserRole.EMPLOYEE),
 )
 ANA = make_user(email="ana@punchclock.dev", full_name="Ana Lima", manager_id=GESTORA.id)
 BETO = make_user(email="beto@punchclock.dev", full_name="Beto Reis")

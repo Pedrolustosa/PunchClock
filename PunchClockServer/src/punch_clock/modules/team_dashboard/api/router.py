@@ -19,12 +19,12 @@ from punch_clock.modules.team_dashboard.application.responses.team_summary_respo
 from punch_clock.modules.team_dashboard.application.responses.team_today_response import (
     TeamTodayResponse,
 )
-from punch_clock.modules.users.domain.user_role import UserRole
+from punch_clock.modules.users.domain.user_role import REVIEWER_ROLES
 
 router = APIRouter(
     prefix="/api/team-dashboard",
     tags=["TeamDashboard"],
-    dependencies=[Depends(require_roles(UserRole.ADMIN, UserRole.MANAGER))],
+    dependencies=[Depends(require_roles(*REVIEWER_ROLES))],
 )
 
 

@@ -158,7 +158,7 @@
         </svg>
         {{ 'nav.holidays' | translate }}
       </a>
-      @if (isAdmin()) {
+      @if (isHrStaff()) {
         <a
           routerLink="/closures"
           routerLinkActive="bg-indigo-50 text-indigo-700"
@@ -232,7 +232,7 @@
           {{ 'nav.audit' | translate }}
         </a>
       }
-      @if (isAdmin()) {
+      @if (isHrStaff()) {
         <a
           routerLink="/employees"
           routerLinkActive="bg-indigo-50 text-indigo-700"

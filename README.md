@@ -44,8 +44,8 @@ Time clock control system where employees clock in and out each day, registering
 
 **Management**
 
-- **Employees:** create, edit and deactivate employees and assign their roles and manager. Safeguards keep the last Admin active and stop Admins from demoting themselves.
-- **Team managers:** a Manager sees and acts only on their direct team.
+- **Employees:** create, edit and deactivate employees and assign their roles and manager. Safeguards keep the last Admin active and stop Admins from demoting themselves. Only an Admin can grant the Admin role or change an Admin's roles.
+- **Team managers:** a Manager sees and acts only on their direct team. A Senior manager also sees the teams of every manager below them.
 - **Reports:** monthly summary, hour bank balances and occurrences, with filters and sorting.
 - **Exports:** reports and timesheets as PDF, XLSX or CSV. Cells cannot run as formulas.
 - **Team dashboard:** real-time status of the team, late arrivals and a monthly summary.
@@ -72,9 +72,13 @@ Time clock control system where employees clock in and out each day, registering
 
 | Role | Access |
 |---|---|
-| User | Own punches, dashboard, schedule, timesheet, hour bank, adjustment requests and notifications |
-| Manager | Everything a User has, plus approvals, timesheets, hour bank, reports, exports, team dashboard, inconsistencies and location review for their direct team |
-| Admin | Everything, for all employees, plus employees, schedules, absences, holidays, month close, audit log and geolocation settings |
+| Employee | Own punches, dashboard, schedule, timesheet, hour bank, adjustment requests and notifications |
+| Manager | Everything an Employee has, plus approvals, timesheets, hour bank, reports, exports, team dashboard, inconsistencies and location review for their direct team |
+| Senior manager | Everything a Manager has, for their direct team and every team below it |
+| HR | Everything a Manager has, for all employees, plus schedules, absences, holidays, hour bank entries, month close, and creating and editing employees. HR cannot grant the Admin role, change an Admin's roles, or deactivate employees |
+| Admin | Everything HR has, plus deactivating employees, the Admin role, the audit log and geolocation settings |
+
+People who sign up on their own get the Employee role.
 
 A role change takes effect at the user's next sign-in or session refresh.
 
@@ -85,7 +89,7 @@ The first startup creates the Admin user from the `SEED_ADMIN_*` variables in `P
 - **Email:** `admin@punchclock.dev`, unless you change `SEED_ADMIN_EMAIL`
 - **Password:** the one you set in `SEED_ADMIN_PASSWORD`
 
-Without a password, the API starts but creates no Admin. People who sign up on their own always get the User role; an Admin grants the others.
+Without a password, the API starts but creates no Admin. People who sign up on their own always get the Employee role; an Admin grants the others.
 
 ## Server
 
@@ -128,6 +132,42 @@ To create or update the database schema without starting the API:
 alembic upgrade head
 ```
 
+### Demo data
+
+To try every flow, load a demo company into a **development** database. Set `SEED_ADMIN_PASSWORD` and `SEED_DEMO_PASSWORD` in `.env`, then run:
+
+```bash
+python -m punch_clock.core.demo_seed
+```
+
+The command creates nine people, all with the `SEED_DEMO_PASSWORD` password:
+
+| Person | Email | Role | Team |
+|---|---|---|---|
+| Helena Rocha | `helena.rocha@punchclock.dev` | HR | |
+| Paula Ribeiro | `paula.ribeiro@punchclock.dev` | Senior manager | Marina, Rafael and their teams |
+| Marina Alves | `marina.alves@punchclock.dev` | Manager | Ana, Davi, Dora; reports to Paula |
+| Rafael Costa | `rafael.costa@punchclock.dev` | Manager | Beto; reports to Paula |
+| Ana Lima | `ana.lima@punchclock.dev` | Employee | Marina |
+| Davi Souza | `davi.souza@punchclock.dev` | Employee | Marina |
+| Beto Nunes | `beto.nunes@punchclock.dev` | Employee | Rafael |
+| Caio Prado | `caio.prado@punchclock.dev` | Employee | no manager |
+| Dora Mendes | `dora.mendes@punchclock.dev` | Employee | Marina, deactivated |
+
+It also fills the last two months up to today with:
+
+- punches, including late arrivals, overtime and an incomplete day;
+- national holidays;
+- vacations, a medical certificate, a justified absence and a compensation day;
+- hour bank entries;
+- a closed month;
+- adjustment requests that are pending, approved, rejected and cancelled;
+- a work site with punches inside and outside it;
+- one example of each inconsistency type;
+- the notifications and audit events these actions produce.
+
+Dates are relative to the day you run it. Running it again does nothing once the demo data is there.
+
 ### Environment variables
 
 All variables live in `PunchClockServer/.env`. Only `JWT_SECRET_KEY` is required.
@@ -150,6 +190,7 @@ All variables live in `PunchClockServer/.env`. Only `JWT_SECRET_KEY` is required
 | `SEED_ADMIN_FULL_NAME` | `Administrator` | Name of the Admin created on first startup |
 | `SEED_ADMIN_EMAIL` | `admin@punchclock.dev` | Email of the Admin created on first startup |
 | `SEED_ADMIN_PASSWORD` | none | Password of the Admin created on first startup. Without it, no Admin is created |
+| `SEED_DEMO_PASSWORD` | none | Password shared by the demo users. Required only to load the demo data |
 | `WORK_TIME_ZONE` | `America/Recife` | Time zone used to assign punches to work dates |
 | `ADJUSTMENT_WINDOW_DAYS` | `30` | How many days back an adjustment can be requested |
 | `AI_PROVIDER` | `none` | `none` turns AI explanations off; `anthropic` turns them on |

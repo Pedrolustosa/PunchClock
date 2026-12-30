@@ -1,3 +1,4 @@
+import { COMPANY_ROLES, LEADER_ROLES, hasAnyRole } from '../../../core/models/user.model';
 import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -47,8 +48,8 @@ export class TeamDashboardPageComponent {
   protected readonly lastToday = signal<TeamTodayLoaded | null>(null);
 
   protected readonly teamView = computed(() => {
-    const roles = this.authService.currentUser()?.roles ?? [];
-    return roles.includes('Manager') && !roles.includes('Admin');
+    const user = this.authService.currentUser();
+    return hasAnyRole(user, LEADER_ROLES) && !hasAnyRole(user, COMPANY_ROLES);
   });
   protected readonly subtitleKey = computed(() =>
     this.teamView() ? 'teamDashboard.subtitleTeam' : 'teamDashboard.subtitle',

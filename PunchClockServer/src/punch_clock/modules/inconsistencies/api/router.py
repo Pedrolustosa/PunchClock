@@ -37,12 +37,12 @@ from punch_clock.modules.inconsistencies.application.requests.restore_finding_pa
 from punch_clock.modules.inconsistencies.application.responses.paged_findings_response import (
     PagedFindingsResponse,
 )
-from punch_clock.modules.users.domain.user_role import UserRole
+from punch_clock.modules.users.domain.user_role import REVIEWER_ROLES
 
 router = APIRouter(
     prefix="/api/inconsistencies",
     tags=["Inconsistencies"],
-    dependencies=[Depends(require_roles(UserRole.ADMIN, UserRole.MANAGER))],
+    dependencies=[Depends(require_roles(*REVIEWER_ROLES))],
 )
 
 

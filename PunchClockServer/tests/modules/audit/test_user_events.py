@@ -110,7 +110,7 @@ def update_command(target: User, **changes: object) -> UpdateEmployeeCommand:
         "department": target.department,
         **changes,
     }
-    return UpdateEmployeeCommand(**values)
+    return UpdateEmployeeCommand(**{"actor_roles": frozenset({"Admin"}), **values})
 
 
 async def test_register_records_the_user_as_actor_and_subject() -> None:
@@ -137,7 +137,7 @@ async def test_register_records_the_user_as_actor_and_subject() -> None:
     event = only_event(audit, AuditAction.AUTH_REGISTERED)
     assert event.entity_id == str(result.id)
     assert event.actor_id == event.subject_user_id == result.id
-    assert event.details == {"email": "jane@punchclock.dev", "roles": ["User"]}
+    assert event.details == {"email": "jane@punchclock.dev", "roles": ["Employee"]}
     assert not any(PASSWORD in text for text in walk(event.details))
 
 
@@ -170,10 +170,11 @@ async def test_create_employee_records_details_without_password() -> None:
 
     result = await scenario.create().handle(
         CreateEmployeeCommand(
+            actor_roles=frozenset({"Admin"}),
             full_name="Bruno Lima",
             email="bruno@punchclock.dev",
             password=PASSWORD,
-            roles=(UserRole.USER, UserRole.ADMIN),
+            roles=(UserRole.EMPLOYEE, UserRole.ADMIN),
             registration_number="B-2",
             job_title="Dev",
             department="TI",
@@ -189,7 +190,7 @@ async def test_create_employee_records_details_without_password() -> None:
     )
     assert event.details == {
         "email": "bruno@punchclock.dev",
-        "roles": ["Admin", "User"],
+        "roles": ["Admin", "Employee"],
         "registrationNumber": "B-2",
         "jobTitle": "Dev",
         "department": "TI",
@@ -205,10 +206,11 @@ async def test_create_employee_with_taken_email_records_nothing() -> None:
     with pytest.raises(EmailAlreadyRegisteredError):
         await scenario.create().handle(
             CreateEmployeeCommand(
+                actor_roles=frozenset({"Admin"}),
                 full_name="Ana",
                 email="ana@punchclock.dev",
                 password=PASSWORD,
-                roles=(UserRole.USER,),
+                roles=(UserRole.EMPLOYEE,),
                 registration_number=None,
                 job_title=None,
                 department=None,
@@ -224,7 +226,7 @@ async def test_update_records_only_changed_fields() -> None:
     scenario = Users(target)
 
     await scenario.update().handle(
-        update_command(target, job_title="Coordenadora", roles=(UserRole.ADMIN, UserRole.USER))
+        update_command(target, job_title="Coordenadora", roles=(UserRole.ADMIN, UserRole.EMPLOYEE))
     )
 
     event = only_event(scenario.audit, AuditAction.EMPLOYEE_UPDATED)
@@ -236,7 +238,7 @@ async def test_update_records_only_changed_fields() -> None:
     assert event.details == {
         "changes": {
             "jobTitle": ["Analista", "Coordenadora"],
-            "roles": [["User"], ["Admin", "User"]],
+            "roles": [["Employee"], ["Admin", "Employee"]],
         }
     }
 
@@ -360,7 +362,9 @@ async def test_role_operations_without_effect_or_unknown_user_record_nothing() -
     )
     remove = RemoveRoleHandler(scenario.users, scenario.unit_of_work, scenario.audit)
 
-    await assign.handle(AssignRoleCommand(user_id=target.id, role=UserRole.USER, actor_id=ADMIN.id))
+    await assign.handle(
+        AssignRoleCommand(user_id=target.id, role=UserRole.EMPLOYEE, actor_id=ADMIN.id)
+    )
     await remove.handle(
         RemoveRoleCommand(user_id=target.id, role=UserRole.ADMIN, actor_id=ADMIN.id)
     )

@@ -64,10 +64,14 @@ from tests.modules.audit.helpers import only_event
 
 ADMIN = make_user(email="admin@punchclock.dev", full_name="Admin", roles=(UserRole.ADMIN,))
 MANAGER_A = make_user(
-    email="gestora.a@punchclock.dev", full_name="Gestora A", roles=(UserRole.MANAGER, UserRole.USER)
+    email="gestora.a@punchclock.dev",
+    full_name="Gestora A",
+    roles=(UserRole.MANAGER, UserRole.EMPLOYEE),
 )
 MANAGER_B = make_user(
-    email="gestor.b@punchclock.dev", full_name="Gestor B", roles=(UserRole.MANAGER, UserRole.USER)
+    email="gestor.b@punchclock.dev",
+    full_name="Gestor B",
+    roles=(UserRole.MANAGER, UserRole.EMPLOYEE),
 )
 ANA = replace(make_user(email="ana@punchclock.dev", full_name="Ana"), manager_id=MANAGER_A.id)
 BRUNO = replace(
@@ -119,10 +123,11 @@ class Scenario:
 
 def create_command(manager_id=None) -> CreateEmployeeCommand:
     return CreateEmployeeCommand(
+        actor_roles=frozenset({"Admin"}),
         full_name="Nova Pessoa",
         email="nova@punchclock.dev",
         password="Secret123",
-        roles=(UserRole.USER,),
+        roles=(UserRole.EMPLOYEE,),
         registration_number=None,
         job_title=None,
         department=None,
@@ -144,7 +149,7 @@ def update_command(target: User, **overrides: object) -> UpdateEmployeeCommand:
         "manager_id": target.manager_id,
     }
     values.update(overrides)
-    return UpdateEmployeeCommand(**values)
+    return UpdateEmployeeCommand(**{"actor_roles": frozenset({"Admin"}), **values})
 
 
 def list_query(actor: Actor, **overrides: object) -> ListEmployeesQuery:
@@ -237,7 +242,7 @@ async def test_update_with_same_manager_records_nothing() -> None:
 
 async def test_update_keeps_manager_that_became_invalid_when_unchanged() -> None:
     scenario = Scenario()
-    scenario.users.users[MANAGER_A.id] = replace(MANAGER_A, roles=(UserRole.USER,))
+    scenario.users.users[MANAGER_A.id] = replace(MANAGER_A, roles=(UserRole.EMPLOYEE,))
 
     result = await scenario.update().handle(update_command(ANA, job_title="Dev"))
 
@@ -285,7 +290,7 @@ async def test_removing_manager_role_with_active_reports_is_refused() -> None:
     scenario = Scenario()
 
     with pytest.raises(ManagerHasReportsError):
-        await scenario.update().handle(update_command(MANAGER_A, roles=(UserRole.USER,)))
+        await scenario.update().handle(update_command(MANAGER_A, roles=(UserRole.EMPLOYEE,)))
 
     assert scenario.user(MANAGER_A).is_manager is True
 
@@ -293,9 +298,9 @@ async def test_removing_manager_role_with_active_reports_is_refused() -> None:
 async def test_removing_manager_role_with_only_inactive_reports_is_allowed() -> None:
     scenario = Scenario(ADMIN, MANAGER_A, BRUNO)
 
-    result = await scenario.update().handle(update_command(MANAGER_A, roles=(UserRole.USER,)))
+    result = await scenario.update().handle(update_command(MANAGER_A, roles=(UserRole.EMPLOYEE,)))
 
-    assert result.roles == [UserRole.USER]
+    assert result.roles == [UserRole.EMPLOYEE]
 
 
 async def test_remove_role_endpoint_refuses_manager_with_reports() -> None:
@@ -306,7 +311,7 @@ async def test_remove_role_endpoint_refuses_manager_with_reports() -> None:
             RemoveRoleCommand(user_id=MANAGER_A.id, role=UserRole.MANAGER, actor_id=ADMIN.id)
         )
     result = await scenario.remove_role().handle(
-        RemoveRoleCommand(user_id=MANAGER_A.id, role=UserRole.USER, actor_id=ADMIN.id)
+        RemoveRoleCommand(user_id=MANAGER_A.id, role=UserRole.EMPLOYEE, actor_id=ADMIN.id)
     )
 
     assert result.roles == [UserRole.MANAGER]
@@ -320,7 +325,7 @@ async def test_remove_role_after_reassigning_reports() -> None:
         RemoveRoleCommand(user_id=MANAGER_A.id, role=UserRole.MANAGER, actor_id=ADMIN.id)
     )
 
-    assert result.roles == [UserRole.USER]
+    assert result.roles == [UserRole.EMPLOYEE]
 
 
 async def test_deactivating_manager_with_active_reports_is_refused() -> None:
@@ -422,3 +427,33 @@ async def test_list_managers_returns_active_managers_by_name() -> None:
         ("John Doe", "z@x.dev"),
     ]
     assert result.model_dump(by_alias=True)["items"][0].keys() == {"id", "fullName", "email"}
+
+
+async def test_remove_manager_role_keeps_reports_when_still_a_senior_manager() -> None:
+    lead = replace(MANAGER_A, roles=(UserRole.SENIOR_MANAGER, UserRole.MANAGER))
+    scenario = Scenario(ADMIN, lead, ANA)
+
+    result = await scenario.remove_role().handle(
+        RemoveRoleCommand(user_id=lead.id, role=UserRole.MANAGER, actor_id=ADMIN.id)
+    )
+
+    assert result.roles == [UserRole.SENIOR_MANAGER]
+
+
+async def test_remove_senior_manager_role_with_reports_is_refused() -> None:
+    lead = replace(MANAGER_A, roles=(UserRole.SENIOR_MANAGER, UserRole.EMPLOYEE))
+    scenario = Scenario(ADMIN, lead, ANA)
+
+    with pytest.raises(ManagerHasReportsError):
+        await scenario.remove_role().handle(
+            RemoveRoleCommand(user_id=lead.id, role=UserRole.SENIOR_MANAGER, actor_id=ADMIN.id)
+        )
+
+
+async def test_senior_manager_can_be_assigned_as_manager() -> None:
+    lead = replace(MANAGER_B, roles=(UserRole.SENIOR_MANAGER, UserRole.EMPLOYEE))
+    scenario = Scenario(ADMIN, MANAGER_A, lead, ANA)
+
+    result = await scenario.update().handle(update_command(MANAGER_A, manager_id=lead.id))
+
+    assert result.manager_id == lead.id

@@ -3,7 +3,7 @@ from datetime import datetime
 from typing import Self
 from uuid import UUID
 
-from punch_clock.modules.users.domain.user_role import UserRole
+from punch_clock.modules.users.domain.user_role import LEADER_ROLES, UserRole
 
 
 @dataclass(frozen=True, slots=True)
@@ -27,7 +27,7 @@ class User:
 
     @property
     def is_manager(self) -> bool:
-        return UserRole.MANAGER in self.roles
+        return any(role in LEADER_ROLES for role in self.roles)
 
     def activate(self) -> Self:
         return replace(self, is_active=True)

@@ -53,10 +53,12 @@ from tests.modules.reports.helpers import ADMIN, ANA, BRUNO, CAIO, DORA, EVA, em
 from tests.modules.timesheets.helpers import RECIFE
 
 MANAGER_A = make_user(
-    email="gestora.a@empresa.dev", full_name="Gestora A", roles=(UserRole.MANAGER, UserRole.USER)
+    email="gestora.a@empresa.dev",
+    full_name="Gestora A",
+    roles=(UserRole.MANAGER, UserRole.EMPLOYEE),
 )
 MANAGER_B = make_user(
-    email="gestor.b@empresa.dev", full_name="Gestor B", roles=(UserRole.MANAGER, UserRole.USER)
+    email="gestor.b@empresa.dev", full_name="Gestor B", roles=(UserRole.MANAGER, UserRole.EMPLOYEE)
 )
 TEAM_A = {ANA.id, CAIO.id, JOSE.id}
 TEAM_B = {BRUNO.id, EVA.id}

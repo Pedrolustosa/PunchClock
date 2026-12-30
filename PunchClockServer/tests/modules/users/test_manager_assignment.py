@@ -15,7 +15,7 @@ from punch_clock.modules.users.domain.manager_assignment import (
 from punch_clock.modules.users.domain.user_role import UserRole
 from tests.fakes import make_user
 
-MANAGER = make_user(full_name="Gestora", roles=(UserRole.MANAGER, UserRole.USER))
+MANAGER = make_user(full_name="Gestora", roles=(UserRole.MANAGER, UserRole.EMPLOYEE))
 
 
 def test_active_manager_without_cycle_is_accepted() -> None:
@@ -35,7 +35,7 @@ def test_admin_with_manager_role_is_accepted() -> None:
     [
         None,
         replace(MANAGER, is_active=False),
-        replace(MANAGER, roles=(UserRole.USER,)),
+        replace(MANAGER, roles=(UserRole.EMPLOYEE,)),
         replace(MANAGER, roles=(UserRole.ADMIN,)),
     ],
 )

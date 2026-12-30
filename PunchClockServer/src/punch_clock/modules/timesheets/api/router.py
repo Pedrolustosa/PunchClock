@@ -20,7 +20,7 @@ from punch_clock.modules.timesheets.application.requests.timesheet_query_params 
 from punch_clock.modules.timesheets.application.responses.timesheet_response import (
     TimesheetResponse,
 )
-from punch_clock.modules.users.domain.user_role import UserRole
+from punch_clock.modules.users.domain.user_role import REVIEWER_ROLES
 
 router = APIRouter(prefix="/api/timesheets", tags=["Timesheets"])
 
@@ -36,7 +36,7 @@ async def get_my_timesheet(
     )
 
 
-@router.get("/{user_id}", dependencies=[Depends(require_roles(UserRole.ADMIN, UserRole.MANAGER))])
+@router.get("/{user_id}", dependencies=[Depends(require_roles(*REVIEWER_ROLES))])
 async def get_employee_timesheet(
     user_id: UUID,
     params: Annotated[TimesheetQueryParams, Query()],
