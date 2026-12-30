@@ -27,8 +27,12 @@
       <section class="card space-y-5">
         @if (registered(); as punch) {
           <div class="alert alert-success" role="status">
-            {{ 'punch.registered' | translate: { type: ('punch.types.' + punch.type | translate), time: formatTime(punch.punchedAt) } }}
+            <p>{{ 'punch.registered' | translate: { type: ('punch.types.' + punch.type | translate), time: formatTime(punch.punchedAt) } }}</p>
+            <p class="mt-2"><app-location-status-badge [status]="punch.locationStatus" [siteName]="punch.locationSiteName" /></p>
           </div>
+        }
+        @if (locationNotice(); as notice) {
+          <p class="location-notice-message text-xs text-slate-500" role="status">{{ notice }}</p>
         }
         @if (registerError(); as message) {
           <div class="alert alert-error" role="alert">{{ message }}</div>
@@ -71,7 +75,11 @@
                   }
                 }
               </svg>
-              <span>{{ 'punch.types.' + type | translate }}</span>
+              @if (locatingType() === type) {
+                <span class="locating text-xs font-normal">{{ 'geolocation.locating' | translate }}</span>
+              } @else {
+                <span>{{ 'punch.types.' + type | translate }}</span>
+              }
             </button>
           }
         </div>
@@ -86,9 +94,12 @@
             @for (punch of day.punches; track punch.id) {
               <li class="flex items-center justify-between gap-3 py-3 text-sm">
                 <span class="font-medium text-slate-700">{{ 'punch.types.' + punch.type | translate }}</span>
-                <time class="font-mono tabular-nums text-slate-900" [attr.datetime]="punch.punchedAt">
-                  {{ formatTime(punch.punchedAt) }}
-                </time>
+                <span class="flex items-center gap-3">
+                  <app-location-status-badge [status]="punch.locationStatus" [siteName]="punch.locationSiteName" />
+                  <time class="font-mono tabular-nums text-slate-900" [attr.datetime]="punch.punchedAt">
+                    {{ formatTime(punch.punchedAt) }}
+                  </time>
+                </span>
               </li>
             }
           </ol>
@@ -97,3 +108,12 @@
     </div>
   }
 </div>
+
+@if (noticeType()) {
+  <app-location-notice-dialog
+    [busy]="noticeBusy()"
+    [error]="noticeError()"
+    (accepted)="acceptNotice()"
+    (cancelled)="cancelNotice()"
+  />
+}

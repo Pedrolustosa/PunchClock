@@ -1,3 +1,4 @@
+from collections.abc import Collection
 from dataclasses import dataclass
 from datetime import datetime, time
 from typing import Protocol
@@ -24,4 +25,6 @@ class ScheduleSnapshot:
 class ClosedMonthReader(Protocol):
     async def get_closure(self, month: str) -> ClosureInfo | None: ...
 
-    async def get_schedule_snapshot(self, user_id: UUID, month: str) -> ScheduleSnapshot | None: ...
+    async def get_schedule_snapshots(
+        self, user_ids: Collection[UUID], months: Collection[str]
+    ) -> dict[tuple[UUID, str], ScheduleSnapshot]: ...

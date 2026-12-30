@@ -15,6 +15,7 @@ from punch_clock.shared.exceptions import (
     ExternalServiceError,
     ForbiddenError,
     NotFoundError,
+    TooManyRequestsError,
     UnauthorizedError,
     UnprocessableError,
 )
@@ -30,6 +31,7 @@ STATUS_BY_ERROR: tuple[tuple[type[AppError], HTTPStatus], ...] = (
     (ForbiddenError, HTTPStatus.FORBIDDEN),
     (BusinessRuleError, HTTPStatus.BAD_REQUEST),
     (UnprocessableError, HTTPStatus.UNPROCESSABLE_ENTITY),
+    (TooManyRequestsError, HTTPStatus.TOO_MANY_REQUESTS),
     (ExternalServiceError, HTTPStatus.SERVICE_UNAVAILABLE),
 )
 
@@ -80,9 +82,17 @@ def field_name(location: tuple[Any, ...]) -> str:
     return ".".join(parts) if parts else "body"
 
 
+def error_headers(error: AppError, status: HTTPStatus) -> dict[str, str] | None:
+    if status == HTTPStatus.UNAUTHORIZED:
+        return {"WWW-Authenticate": "Bearer"}
+    if isinstance(error, TooManyRequestsError):
+        return {"Retry-After": str(error.retry_after_seconds)}
+    return None
+
+
 async def handle_app_error(request: Request, exc: AppError) -> JSONResponse:
     status = resolve_status(exc)
-    headers = {"WWW-Authenticate": "Bearer"} if status == HTTPStatus.UNAUTHORIZED else None
+    headers = error_headers(exc, status)
     errors = [ProblemError(field=exc.field, message=exc.message)] if exc.field else None
     return problem_response(status.value, exc.message, errors, headers=headers)
 

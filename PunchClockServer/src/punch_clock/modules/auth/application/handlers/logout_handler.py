@@ -23,8 +23,8 @@ class LogoutHandler:
         now = datetime.now(UTC)
         token_hash = self._tokens.hash_refresh_token(command.refresh_token)
         stored = await self._refresh_tokens.get_by_hash(token_hash)
-        if stored is None or stored.user_id != command.user_id or not stored.is_active(now):
+        if stored is None or not stored.is_active(now):
             return
 
-        await self._refresh_tokens.update(stored.revoke(now))
-        await self._unit_of_work.commit()
+        if await self._refresh_tokens.revoke(stored.id, now):
+            await self._unit_of_work.commit()

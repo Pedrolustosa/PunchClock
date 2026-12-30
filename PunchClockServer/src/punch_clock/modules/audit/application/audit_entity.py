@@ -13,3 +13,5 @@ class AuditEntity(StrEnum):
     MONTH_CLOSURE = "MonthClosure"
     EXPORT = "Export"
     INCONSISTENCY = "Inconsistency"
+    WORK_SITE = "WorkSite"
+    GEOLOCATION = "Geolocation"

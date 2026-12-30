@@ -44,6 +44,12 @@ class Settings(BaseSettings):
     seed_admin_password: SecretStr | None = Field(default=None, min_length=8)
     work_time_zone: str = "America/Recife"
     adjustment_window_days: int = Field(default=30, ge=1, le=365)
+    refresh_cookie_secure: bool = True
+    login_max_attempts_per_email: int = Field(default=5, ge=1)
+    login_max_attempts_per_address: int = Field(default=20, ge=1)
+    login_attempt_window_minutes: int = Field(default=15, ge=1)
+    registration_max_attempts_per_address: int = Field(default=10, ge=1)
+    registration_window_minutes: int = Field(default=60, ge=1)
     ai_provider: str = "none"
     ai_api_key: SecretStr | None = None
     ai_model: str = Field(default="claude-sonnet-5-5", min_length=1)

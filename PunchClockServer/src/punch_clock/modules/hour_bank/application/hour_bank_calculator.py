@@ -1,3 +1,5 @@
+from collections import defaultdict
+from collections.abc import Mapping
 from datetime import UTC, date
 from uuid import UUID
 from zoneinfo import ZoneInfo
@@ -13,6 +15,7 @@ from punch_clock.modules.hour_bank.application.ports.month_totals_provider impor
     MonthTotalsProvider,
 )
 from punch_clock.modules.hour_bank.domain.build_hour_bank import bank_months, build_hour_bank
+from punch_clock.modules.hour_bank.domain.hour_bank_entry import HourBankEntry
 from punch_clock.modules.timesheets.application.month_period import MonthPeriod
 from punch_clock.shared.clock import Clock
 
@@ -36,31 +39,56 @@ class HourBankCalculator:
         return self._clock.now().astimezone(UTC).astimezone(self._time_zone).date()
 
     async def calculate(self, user_id: UUID, first_punch_date: date | None) -> HourBankCalculation:
-        today = self.today()
-        entries = await self._entries.list_by_user(user_id)
+        return (await self.calculate_many({user_id: first_punch_date}))[user_id]
 
-        periods = bank_months(first_punch_date, today, entries)
-        keys = [str(period) for period in periods]
-        frozen: dict[str, int] = {}
+    async def calculate_many(
+        self, first_punch_dates: Mapping[UUID, date | None]
+    ) -> dict[UUID, HourBankCalculation]:
+        if not first_punch_dates:
+            return {}
+        today = self.today()
+        user_ids = list(first_punch_dates)
+        entries_by_user: defaultdict[UUID, list[HourBankEntry]] = defaultdict(list)
+        for entry in await self._entries.list_by_users(user_ids):
+            entries_by_user[entry.user_id].append(entry)
+
+        periods_by_user = {
+            user_id: bank_months(first_punch_dates[user_id], today, entries_by_user[user_id])
+            for user_id in user_ids
+        }
+        keys = sorted({str(period) for periods in periods_by_user.values() for period in periods})
+        frozen: dict[UUID, dict[str, int]] = {}
         closed: set[str] = set()
         if self._closed_balances is not None and keys:
-            frozen = await self._closed_balances.get_closed_balances(user_id, keys)
+            frozen = await self._closed_balances.get_closed_balances_for_users(user_ids, keys)
             closed = await self._closed_balances.closed_months(keys)
 
-        calculated_by_month: dict[MonthPeriod, int] = {}
-        for period in periods:
-            key = str(period)
-            if key in frozen:
-                calculated_by_month[period] = frozen[key]
-                continue
-            totals = await self._month_totals.month_totals(user_id, period)
-            calculated_by_month[period] = totals.balance_seconds
-
-        bank = build_hour_bank(
-            first_punch_date,
-            today,
-            calculated_by_month,
-            entries,
-            {period for period in periods if str(period) in closed},
+        pending = [
+            (user_id, period)
+            for user_id, periods in periods_by_user.items()
+            for period in periods
+            if str(period) not in frozen.get(user_id, {})
+        ]
+        totals = (
+            await self._month_totals.month_totals_for(pending, first_punch_dates) if pending else {}
         )
-        return HourBankCalculation(bank=bank, entries=entries)
+
+        calculations: dict[UUID, HourBankCalculation] = {}
+        for user_id, periods in periods_by_user.items():
+            user_frozen = frozen.get(user_id, {})
+            calculated_by_month: dict[MonthPeriod, int] = {
+                period: user_frozen[str(period)]
+                if str(period) in user_frozen
+                else totals[(user_id, period)].balance_seconds
+                for period in periods
+            }
+            entries = entries_by_user[user_id]
+            bank = build_hour_bank(
+                first_punch_dates[user_id],
+                today,
+                calculated_by_month,
+                entries,
+                {period for period in periods if str(period) in closed},
+            )
+            calculations[user_id] = HourBankCalculation(bank=bank, entries=entries)
+        return calculations

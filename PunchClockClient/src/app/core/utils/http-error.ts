@@ -2,7 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { TranslateService } from '@ngx-translate/core';
 import { ProblemDetails } from '../models/auth.model';
 
-const TRANSLATED_STATUSES = [0, 401, 403, 404, 409];
+const TRANSLATED_STATUSES = [0, 401, 403, 404, 409, 429];
 const CLOSED_MONTH_PATTERN = /(\d{4})-(\d{2})/;
 
 export function closedMonthOf(error: unknown): string | null {

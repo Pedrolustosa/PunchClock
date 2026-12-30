@@ -1,3 +1,4 @@
+from collections.abc import Mapping
 from uuid import UUID
 
 from punch_clock.modules.punches.application.mappers import to_punch_dto
@@ -17,6 +18,7 @@ from punch_clock.modules.timesheets.application.responses.timesheet_response imp
 from punch_clock.modules.timesheets.domain.timesheet import Timesheet
 from punch_clock.modules.timesheets.domain.timesheet_day import TimesheetDay
 from punch_clock.modules.timesheets.domain.workday_rules import WorkdayRules
+from punch_clock.shared.geolocation import LocationSummary
 
 
 def to_workday_rules(schedule: WorkSchedule) -> dict[Weekday, WorkdayRules]:
@@ -32,14 +34,17 @@ def to_workday_rules(schedule: WorkSchedule) -> dict[Weekday, WorkdayRules]:
     }
 
 
-def to_timesheet_day_dto(day: TimesheetDay) -> TimesheetDayDto:
+def to_timesheet_day_dto(
+    day: TimesheetDay, locations: Mapping[UUID, LocationSummary] | None = None
+) -> TimesheetDayDto:
+    summaries = locations or {}
     return TimesheetDayDto(
         date=day.day,
         weekday=day.weekday,
         is_work_day=day.is_work_day,
         is_today=day.is_today,
         is_future=day.is_future,
-        punches=[to_punch_dto(punch) for punch in day.punches],
+        punches=[to_punch_dto(punch, summaries.get(punch.id)) for punch in day.punches],
         worked_seconds=int(day.worked.total_seconds()),
         lunch_seconds=int(day.lunch.total_seconds()),
         is_incomplete=day.is_incomplete,
@@ -82,13 +87,14 @@ def to_timesheet_response(
     time_zone: str,
     timesheet: Timesheet,
     closure: TimesheetClosureDto | None = None,
+    locations: Mapping[UUID, LocationSummary] | None = None,
 ) -> TimesheetResponse:
     return TimesheetResponse(
         user_id=user_id,
         full_name=full_name,
         month=str(timesheet.period),
         time_zone=time_zone,
-        days=[to_timesheet_day_dto(day) for day in timesheet.days],
+        days=[to_timesheet_day_dto(day, locations) for day in timesheet.days],
         totals=to_timesheet_totals_dto(timesheet),
         closure=closure,
     )

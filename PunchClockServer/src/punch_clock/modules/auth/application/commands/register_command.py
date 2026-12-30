@@ -7,3 +7,4 @@ class RegisterCommand:
     email: str
     phone_number: str | None
     password: str
+    client_address: str | None = None

@@ -15,6 +15,7 @@ from punch_clock.modules.punches.application.requests.register_punch_request imp
 from punch_clock.modules.punches.application.responses.today_punches_response import (
     TodayPunchesResponse,
 )
+from punch_clock.shared.geolocation import LocationInput
 
 router = APIRouter(prefix="/api/punches", tags=["Punches"])
 
@@ -25,8 +26,17 @@ async def register_punch(
     current_user: CurrentUserDep,
     handler: RegisterPunchHandlerDep,
 ) -> PunchDto:
+    location = (
+        LocationInput(
+            latitude=request.location.latitude,
+            longitude=request.location.longitude,
+            accuracy_meters=request.location.accuracy_meters,
+        )
+        if request.location is not None
+        else None
+    )
     return await handler.handle(
-        RegisterPunchCommand(user_id=current_user.user_id, type=request.type)
+        RegisterPunchCommand(user_id=current_user.user_id, type=request.type, location=location)
     )
 
 

@@ -40,7 +40,15 @@ def test_punch_dto_exposes_adjustment_origin() -> None:
     payload = to_punch_dto(punch).model_dump(by_alias=True, mode="json")
 
     assert payload["origin"] == "Adjustment"
-    assert set(payload) == {"id", "type", "punchedAt", "workDate", "origin"}
+    assert set(payload) == {
+        "id",
+        "type",
+        "punchedAt",
+        "workDate",
+        "origin",
+        "locationStatus",
+        "locationSiteName",
+    }
 
 
 async def test_register_punch_stores_clock_origin() -> None:

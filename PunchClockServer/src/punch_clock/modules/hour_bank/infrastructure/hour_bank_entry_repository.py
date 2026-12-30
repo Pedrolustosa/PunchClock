@@ -1,3 +1,4 @@
+from collections.abc import Collection
 from uuid import UUID
 
 from sqlalchemy import select
@@ -44,6 +45,16 @@ class SqlAlchemyHourBankEntryRepository:
         result = await self._session.execute(
             select(HourBankEntryModel)
             .where(HourBankEntryModel.user_id == user_id)
+            .order_by(HourBankEntryModel.work_date.desc(), HourBankEntryModel.created_at.desc())
+        )
+        return [to_entity(model) for model in result.scalars()]
+
+    async def list_by_users(self, user_ids: Collection[UUID]) -> list[HourBankEntry]:
+        if not user_ids:
+            return []
+        result = await self._session.execute(
+            select(HourBankEntryModel)
+            .where(HourBankEntryModel.user_id.in_(list(user_ids)))
             .order_by(HourBankEntryModel.work_date.desc(), HourBankEntryModel.created_at.desc())
         )
         return [to_entity(model) for model in result.scalars()]

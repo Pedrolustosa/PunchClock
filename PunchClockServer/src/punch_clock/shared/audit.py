@@ -29,6 +29,12 @@ class AuditAction(StrEnum):
     INCONSISTENCY_DISMISSED = "Inconsistency.Dismissed"
     INCONSISTENCY_RESTORED = "Inconsistency.Restored"
     INCONSISTENCY_EXPLAINED = "Inconsistency.Explained"
+    WORK_SITE_CREATED = "WorkSite.Created"
+    WORK_SITE_UPDATED = "WorkSite.Updated"
+    WORK_SITE_DELETED = "WorkSite.Deleted"
+    GEOLOCATION_MODE_CHANGED = "Geolocation.ModeChanged"
+    GEOLOCATION_NOTICE_ACKNOWLEDGED = "Geolocation.NoticeAcknowledged"
+    GEOLOCATION_PURGED = "Geolocation.Purged"
 
     @property
     def entity_type(self) -> str:

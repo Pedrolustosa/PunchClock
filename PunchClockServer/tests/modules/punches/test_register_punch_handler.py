@@ -20,6 +20,7 @@ from punch_clock.modules.punches.domain.punch_type import PunchType
 from punch_clock.modules.users.domain.user import User
 from punch_clock.shared.exceptions import ForbiddenError
 from tests.fakes import (
+    FakePunchLocationPolicy,
     FakeUnitOfWork,
     FixedClock,
     InMemoryPunchRepository,
@@ -44,7 +45,9 @@ def build_handler(
     employee: User = EMPLOYEE,
 ) -> RegisterPunchHandler:
     users = InMemoryUserRepository([employee])
-    return RegisterPunchHandler(users, punches, clock, RECIFE, unit_of_work)
+    return RegisterPunchHandler(
+        users, punches, clock, RECIFE, unit_of_work, FakePunchLocationPolicy()
+    )
 
 
 async def register_sequence(

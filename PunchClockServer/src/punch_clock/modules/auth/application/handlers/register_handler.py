@@ -2,7 +2,9 @@ from datetime import UTC, datetime
 from uuid import uuid4
 
 from punch_clock.modules.auth.application.commands.register_command import RegisterCommand
+from punch_clock.modules.auth.application.ports.attempt_limiter import AttemptLimiter
 from punch_clock.modules.auth.application.ports.password_hasher import PasswordHasher
+from punch_clock.modules.auth.domain.exceptions import TooManyRegistrationsError
 from punch_clock.modules.roles.application.ports.role_repository import RoleRepository
 from punch_clock.modules.roles.domain.exceptions import RoleNotFoundError
 from punch_clock.modules.users.application.dtos.user_dto import UserDto
@@ -26,14 +28,23 @@ class RegisterHandler:
         hasher: PasswordHasher,
         unit_of_work: UnitOfWork,
         audit: AuditLogger,
+        address_attempts: AttemptLimiter,
     ) -> None:
         self._users = users
         self._roles = roles
         self._hasher = hasher
         self._unit_of_work = unit_of_work
         self._audit = audit
+        self._address_attempts = address_attempts
 
     async def handle(self, command: RegisterCommand) -> UserDto:
+        if command.client_address:
+            key = f"register:address:{command.client_address}"
+            wait = await self._address_attempts.retry_after(key)
+            if wait is not None:
+                raise TooManyRegistrationsError(wait)
+            await self._address_attempts.record(key)
+
         email = command.email.strip().lower()
         if await self._users.get_by_email(email) is not None:
             raise EmailAlreadyRegisteredError()

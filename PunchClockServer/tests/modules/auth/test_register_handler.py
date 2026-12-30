@@ -11,12 +11,18 @@ from tests.fakes import (
     InMemoryRoleRepository,
     InMemoryUserRepository,
     make_user,
+    open_limiter,
 )
 
 
 def build_handler(users: InMemoryUserRepository, unit_of_work: FakeUnitOfWork) -> RegisterHandler:
     return RegisterHandler(
-        users, InMemoryRoleRepository(), FakePasswordHasher(), unit_of_work, FakeAuditLogger()
+        users,
+        InMemoryRoleRepository(),
+        FakePasswordHasher(),
+        unit_of_work,
+        FakeAuditLogger(),
+        open_limiter(),
     )
 
 

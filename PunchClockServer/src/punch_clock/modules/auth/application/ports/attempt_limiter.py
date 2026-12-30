@@ -1,0 +1,9 @@
+from typing import Protocol
+
+
+class AttemptLimiter(Protocol):
+    async def retry_after(self, key: str) -> int | None: ...
+
+    async def record(self, key: str) -> None: ...
+
+    async def reset(self, key: str) -> None: ...

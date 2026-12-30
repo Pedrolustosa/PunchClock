@@ -1,3 +1,4 @@
+from collections.abc import Collection
 from uuid import UUID
 
 from sqlalchemy import Uuid, column, select, table
@@ -33,18 +34,26 @@ class ClosedMonthReaderImpl:
         closed_at, full_name = row
         return ClosureInfo(closed_at=closed_at, closed_by_name=full_name or "")
 
-    async def get_schedule_snapshot(self, user_id: UUID, month: str) -> ScheduleSnapshot | None:
-        model = await self._session.scalar(
-            select(MonthSnapshotModel)
+    async def get_schedule_snapshots(
+        self, user_ids: Collection[UUID], months: Collection[str]
+    ) -> dict[tuple[UUID, str], ScheduleSnapshot]:
+        if not user_ids or not months:
+            return {}
+        rows = await self._session.execute(
+            select(MonthClosureModel.month, MonthSnapshotModel)
             .join(MonthClosureModel, MonthClosureModel.id == MonthSnapshotModel.closure_id)
-            .where(MonthClosureModel.month == month, MonthSnapshotModel.user_id == user_id)
+            .where(
+                MonthClosureModel.month.in_(list(months)),
+                MonthSnapshotModel.user_id.in_(list(user_ids)),
+            )
         )
-        if model is None:
-            return None
-        return ScheduleSnapshot(
-            start_time=model.start_time,
-            end_time=model.end_time,
-            lunch_minutes=model.lunch_minutes,
-            tolerance_minutes=model.tolerance_minutes,
-            work_days=to_work_days(model.work_days),
-        )
+        return {
+            (model.user_id, month): ScheduleSnapshot(
+                start_time=model.start_time,
+                end_time=model.end_time,
+                lunch_minutes=model.lunch_minutes,
+                tolerance_minutes=model.tolerance_minutes,
+                work_days=to_work_days(model.work_days),
+            )
+            for month, model in rows
+        }

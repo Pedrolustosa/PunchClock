@@ -20,15 +20,15 @@ class AbsenceMark(Protocol):
     def end_date(self) -> date: ...
 
 
-class AbsenceMarkSource(Protocol):
-    async def list_overlapping(
-        self, user_id: UUID, start: date, end: date
-    ) -> Sequence[AbsenceMark]: ...
-
-
 class UserAbsenceMark(AbsenceMark, Protocol):
     @property
     def user_id(self) -> UUID: ...
+
+
+class AbsenceMarkSource(Protocol):
+    async def list_overlapping_for_users(
+        self, user_ids: Collection[UUID], start: date, end: date
+    ) -> Sequence[UserAbsenceMark]: ...
 
 
 class AbsenceCoverageSource(Protocol):

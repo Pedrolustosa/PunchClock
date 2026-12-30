@@ -1,0 +1,190 @@
+<div class="mx-auto max-w-5xl">
+  <div class="mb-6">
+    <h1 class="text-2xl font-semibold text-slate-900">{{ 'geolocation.title' | translate }}</h1>
+    <p class="mt-1 text-sm text-slate-500">{{ 'geolocation.subtitle' | translate }}</p>
+  </div>
+
+  @if (loading()) {
+    <div class="card text-sm text-slate-500" role="status">{{ 'geolocation.loading' | translate }}</div>
+  } @else if (loadError(); as message) {
+    <div class="card space-y-4">
+      <div class="alert alert-error" role="alert">
+        <p class="font-medium">{{ 'geolocation.loadError' | translate }}</p>
+        <p class="mt-1">{{ message }}</p>
+      </div>
+      <button type="button" class="btn-secondary" (click)="load()">{{ 'reports.retry' | translate }}</button>
+    </div>
+  } @else {
+    <div class="space-y-6">
+      <section class="mode-section card space-y-4">
+        <h2 class="text-base font-semibold text-slate-900">{{ 'geolocation.mode.label' | translate }}</h2>
+        @if (modeError(); as message) {
+          <div class="mode-error alert alert-error" role="alert">{{ message }}</div>
+        }
+        <div class="grid gap-3 sm:grid-cols-3" role="radiogroup" [attr.aria-label]="'geolocation.mode.label' | translate">
+          @for (option of modes; track option) {
+            <button
+              type="button"
+              role="radio"
+              class="mode-option flex flex-col gap-1 rounded-xl border p-4 text-left transition disabled:cursor-not-allowed"
+              [class.border-indigo-500]="mode() === option"
+              [class.bg-indigo-50]="mode() === option"
+              [class.border-slate-200]="mode() !== option"
+              [class.bg-white]="mode() !== option"
+              [attr.aria-checked]="mode() === option"
+              [attr.data-mode]="option"
+              [disabled]="modeSaving()"
+              (click)="selectMode(option)"
+            >
+              <span class="flex items-center gap-2 text-sm font-semibold text-slate-900">
+                <span
+                  class="h-4 w-4 rounded-full border-2"
+                  [class.border-indigo-600]="mode() === option"
+                  [class.bg-indigo-600]="mode() === option"
+                  [class.border-slate-300]="mode() !== option"
+                  aria-hidden="true"
+                ></span>
+                {{ 'geolocation.mode.' + option | translate }}
+              </span>
+              <span class="text-xs leading-relaxed text-slate-600">{{ 'geolocation.mode.' + option + 'Help' | translate }}</span>
+            </button>
+          }
+        </div>
+      </section>
+
+      <section class="sites-section card space-y-4">
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <h2 class="text-base font-semibold text-slate-900">{{ 'geolocation.sites.title' | translate }}</h2>
+          @if (!editor()) {
+            <button type="button" class="new-site btn-primary sm:w-auto" (click)="openCreate()">{{ 'geolocation.sites.new' | translate }}</button>
+          }
+        </div>
+
+        @if (sitesError(); as message) {
+          <div class="sites-error alert alert-error" role="alert">{{ message }}</div>
+        }
+
+        @if (editor(); as current) {
+          <app-work-site-form
+            [site]="current.site"
+            [saving]="siteSaving()"
+            [error]="siteError()"
+            (saved)="saveSite($event)"
+            (cancelled)="closeEditor()"
+          />
+        }
+
+        @if (sites().length === 0) {
+          <p class="sites-empty text-sm text-slate-500">{{ 'geolocation.sites.empty' | translate }}</p>
+        } @else {
+          <div class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-slate-200 text-sm">
+              <thead>
+                <tr class="text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
+                  <th scope="col" class="px-3 py-2">{{ 'geolocation.sites.name' | translate }}</th>
+                  <th scope="col" class="px-3 py-2">{{ 'geolocation.sites.latitude' | translate }}</th>
+                  <th scope="col" class="px-3 py-2">{{ 'geolocation.sites.longitude' | translate }}</th>
+                  <th scope="col" class="px-3 py-2">{{ 'geolocation.sites.radius' | translate }}</th>
+                  <th scope="col" class="px-3 py-2">{{ 'geolocation.sites.active' | translate }}</th>
+                  <th scope="col" class="px-3 py-2 text-right">{{ 'employees.columns.actions' | translate }}</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                @for (site of sites(); track site.id) {
+                  <tr class="site-row" [attr.data-site]="site.name">
+                    <td class="px-3 py-2.5 font-medium text-slate-900">{{ site.name }}</td>
+                    <td class="px-3 py-2.5 font-mono tabular-nums text-slate-700">{{ site.latitude }}</td>
+                    <td class="px-3 py-2.5 font-mono tabular-nums text-slate-700">{{ site.longitude }}</td>
+                    <td class="px-3 py-2.5 tabular-nums text-slate-700">{{ site.radiusMeters }}</td>
+                    <td class="px-3 py-2.5">
+                      <span
+                        class="site-status inline-flex rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset"
+                        [class]="site.isActive ? 'bg-emerald-50 text-emerald-700 ring-emerald-300' : 'bg-slate-100 text-slate-600 ring-slate-300'"
+                      >
+                        {{ (site.isActive ? 'employees.status.active' : 'employees.status.inactive') | translate }}
+                      </span>
+                    </td>
+                    <td class="px-3 py-2.5">
+                      <div class="flex justify-end gap-2">
+                        <button type="button" class="edit-site btn-secondary px-3 py-1.5 text-xs" [disabled]="!!busySiteId()" (click)="openEdit(site)">
+                          {{ 'employees.actions.edit' | translate }}
+                        </button>
+                        <button type="button" class="toggle-site btn-secondary px-3 py-1.5 text-xs" [disabled]="!!busySiteId()" (click)="toggleActive(site)">
+                          {{ (site.isActive ? 'employees.actions.deactivate' : 'employees.actions.activate') | translate }}
+                        </button>
+                        <button type="button" class="delete-site btn-secondary px-3 py-1.5 text-xs text-red-700" [disabled]="!!busySiteId()" (click)="askDelete(site)">
+                          {{ 'geolocation.sites.delete' | translate }}
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </section>
+
+      <section class="purge-section card space-y-4">
+        <div>
+          <h2 class="text-base font-semibold text-slate-900">{{ 'geolocation.purge.title' | translate }}</h2>
+          <p class="mt-1 text-sm text-slate-500">{{ 'geolocation.purge.help' | translate }}</p>
+        </div>
+        @if (purgeError(); as message) {
+          <div class="purge-error alert alert-error" role="alert">{{ message }}</div>
+        }
+        @if (purgeCount() !== null) {
+          <div class="purge-done alert alert-success" role="status">{{ 'geolocation.purge.done' | translate: { count: purgeCount() } }}</div>
+        }
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-end">
+          <div>
+            <label class="field-label" for="purgeDays">{{ 'geolocation.purge.days' | translate }}</label>
+            <input id="purgeDays" type="number" step="1" class="field-input sm:w-40" [min]="minPurgeDays" [max]="maxPurgeDays" [formControl]="purgeDays" />
+            @if (purgeDaysError(); as fieldErr) {
+              <p class="field-error">{{ fieldErr.key | translate: fieldErr.params }}</p>
+            }
+          </div>
+          <button type="button" class="purge-button btn-secondary text-red-700 sm:w-auto" [disabled]="purging()" (click)="askPurge()">
+            {{ 'geolocation.purge.title' | translate }}
+          </button>
+        </div>
+      </section>
+    </div>
+  }
+</div>
+
+@if (pendingMode(); as target) {
+  <app-confirm-dialog
+    [title]="'geolocation.mode.' + target | translate"
+    [message]="pendingModeMessage() | translate"
+    [confirmLabel]="'common.confirm' | translate"
+    [cancelLabel]="'common.cancel' | translate"
+    [busy]="modeSaving()"
+    (confirmed)="confirmMode()"
+    (cancelled)="cancelMode()"
+  />
+}
+
+@if (deleteTarget(); as target) {
+  <app-confirm-dialog
+    [title]="target.name"
+    [message]="'geolocation.sites.deleteConfirm' | translate"
+    [confirmLabel]="'geolocation.sites.delete' | translate"
+    [cancelLabel]="'common.cancel' | translate"
+    [busy]="!!busySiteId()"
+    (confirmed)="confirmDelete()"
+    (cancelled)="cancelDelete()"
+  />
+}
+
+@if (purgeConfirm()) {
+  <app-confirm-dialog
+    [title]="'geolocation.purge.title' | translate"
+    [message]="'geolocation.purge.confirm' | translate"
+    [confirmLabel]="'geolocation.purge.title' | translate"
+    [cancelLabel]="'common.cancel' | translate"
+    [busy]="purging()"
+    (confirmed)="confirmPurge()"
+    (cancelled)="cancelPurge()"
+  />
+}

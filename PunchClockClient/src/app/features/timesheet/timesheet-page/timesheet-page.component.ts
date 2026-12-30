@@ -6,7 +6,7 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Observable, Subject, catchError, map, of, switchMap } from 'rxjs';
 import { ADJUSTMENT_WINDOW_DAYS } from '../../../core/constants/adjustments';
 import { ABSENCE_KIND_CLASSES } from '../../../core/models/absence.model';
-import { PUNCH_TYPES, PunchType } from '../../../core/models/punch.model';
+import { PUNCH_TYPES, Punch, PunchType } from '../../../core/models/punch.model';
 import { Timesheet, TimesheetDay } from '../../../core/models/timesheet.model';
 import { AuthService } from '../../../core/services/auth.service';
 import { LanguageCode, LanguageService } from '../../../core/services/language.service';
@@ -14,6 +14,7 @@ import { formatSignedDuration } from '../../../core/utils/duration';
 import { resolveHttpErrorMessage } from '../../../core/utils/http-error';
 import { EmployeePickerComponent } from '../../../shared/employee-picker/employee-picker.component';
 import { ExportMenuComponent } from '../../../shared/export-menu/export-menu.component';
+import { LocationStatusBadgeComponent } from '../../../shared/location-status-badge/location-status-badge.component';
 import { formatMinutes } from '../../../core/utils/minutes';
 import { TimesheetService } from '../timesheet.service';
 
@@ -81,6 +82,7 @@ function shiftMonth(month: string, delta: number): string {
   imports: [
     EmployeePickerComponent,
     ExportMenuComponent,
+    LocationStatusBadgeComponent,
     NgTemplateOutlet,
     RouterLink,
     TranslatePipe,
@@ -251,6 +253,11 @@ export class TimesheetPageComponent {
   protected punchTime(day: TimesheetDay, type: PunchType): string | null {
     const punch = day.punches.find((item) => item.type === type);
     return punch ? this.timeFormatter().format(new Date(punch.punchedAt)) : null;
+  }
+
+  protected locatedPunch(day: TimesheetDay, type: PunchType): Punch | null {
+    const punch = day.punches.find((item) => item.type === type);
+    return punch ?? null;
   }
 
   protected isAdjusted(day: TimesheetDay, type: PunchType): boolean {

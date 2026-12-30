@@ -30,7 +30,9 @@
     "logout": "Sair",
     "navigation": "Navegação",
     "team": "Minha equipe",
-    "inconsistencies": "Inconsistências"
+    "inconsistencies": "Inconsistências",
+    "geolocation": "Geolocalização",
+    "locationReview": "Revisão de localização"
   },
   "auth": {
     "login": {
@@ -657,7 +659,9 @@
       "HourBankEntry": "Lançamento do banco de horas",
       "MonthClosure": "Fechamento do mês",
       "Export": "Exportação",
-      "Inconsistency": "Inconsistência"
+      "Inconsistency": "Inconsistência",
+      "WorkSite": "Local de trabalho",
+      "Geolocation": "Geolocalização"
     },
     "action": {
       "Auth.Registered": "Usuário se cadastrou",
@@ -683,7 +687,13 @@
       "Export.Generated": "Arquivo exportado",
       "Inconsistency.Dismissed": "Inconsistência dispensada",
       "Inconsistency.Restored": "Inconsistência restaurada",
-      "Inconsistency.Explained": "Explicação por IA solicitada"
+      "Inconsistency.Explained": "Explicação por IA solicitada",
+      "WorkSite.Created": "Local de trabalho criado",
+      "WorkSite.Updated": "Local de trabalho alterado",
+      "WorkSite.Deleted": "Local de trabalho excluído",
+      "Geolocation.ModeChanged": "Modo de geolocalização alterado",
+      "Geolocation.NoticeAcknowledged": "Ciência do aviso de localização",
+      "Geolocation.Purged": "Coordenadas apagadas"
     },
     "field": {
       "email": "E-mail",
@@ -725,7 +735,14 @@
       "manager": "Gestor",
       "code": "Tipo",
       "severity": "Gravidade",
-      "outcome": "Resultado"
+      "outcome": "Resultado",
+      "radiusMeters": "Raio (metros)",
+      "isActive": "Ativo",
+      "mode": "Modo",
+      "previousMode": "Modo anterior",
+      "version": "Versão do aviso",
+      "olderThanDays": "Anteriores a (dias)",
+      "count": "Registros"
     }
   },
   "employees": {
@@ -916,6 +933,7 @@
       "403": "Você não tem permissão para executar esta ação.",
       "404": "O recurso solicitado não foi encontrado.",
       "409": "Este registro já existe.",
+      "429": "Muitas tentativas em pouco tempo. Aguarde alguns minutos e tente novamente.",
       "monthClosed": "O mês {{month}} está fechado e não pode ser alterado.",
       "generic": "Algo deu errado. Tente novamente."
     }
@@ -1005,5 +1023,82 @@
       "Succeeded": "Gerada",
       "Failed": "Falhou"
     }
+  },
+  "geolocation": {
+    "title": "Geolocalização",
+    "subtitle": "Defina como a localização é tratada no registro de ponto.",
+    "mode": {
+      "label": "Modo",
+      "Off": "Desligado",
+      "Record": "Apenas registrar",
+      "Enforce": "Exigir local de trabalho",
+      "OffHelp": "Nenhuma localização é coletada.",
+      "RecordHelp": "Coleta a localização, registra a situação e nunca bloqueia o ponto.",
+      "EnforceHelp": "O ponto só é aceito dentro de um local de trabalho ativo. Quem trabalha remotamente não conseguirá bater o ponto.",
+      "confirmEnforce": "Exigir local de trabalho para todos os funcionários?",
+      "confirmOff": "Desligar a coleta de localização?"
+    },
+    "sites": {
+      "title": "Locais de trabalho",
+      "new": "Novo local",
+      "name": "Nome",
+      "latitude": "Latitude",
+      "longitude": "Longitude",
+      "radius": "Raio (metros)",
+      "active": "Ativo",
+      "useMyLocation": "Usar minha localização atual",
+      "deleteConfirm": "Excluir este local? As batidas já registradas mantêm o nome do local.",
+      "empty": "Nenhum local cadastrado.",
+      "edit": "Editar local",
+      "delete": "Excluir"
+    },
+    "purge": {
+      "title": "Apagar coordenadas antigas",
+      "help": "Remove latitude, longitude e precisão; mantém a situação e o local de cada batida.",
+      "days": "Anteriores a (dias)",
+      "confirm": "Apagar as coordenadas? Esta ação não pode ser desfeita.",
+      "done": "{{count}} registro(s) tiveram as coordenadas apagadas."
+    },
+    "notice": {
+      "title": "Aviso sobre localização",
+      "body": "Ao registrar o ponto, o seu navegador informará a sua localização aproximada apenas naquele momento. Guardamos a situação (dentro ou fora do local de trabalho) e, por um período limitado, as coordenadas. Não há rastreamento contínuo. Gestores e administradores autorizados podem consultar esses dados.",
+      "accept": "Entendi e concordo em continuar",
+      "cancel": "Cancelar"
+    },
+    "locating": "Obtendo localização...",
+    "status": {
+      "Inside": "Dentro do local",
+      "Outside": "Fora do local",
+      "LowAccuracy": "Precisão baixa",
+      "NotCollected": "Não coletada"
+    },
+    "device": {
+      "denied": "Permissão de localização negada.",
+      "unavailable": "Localização indisponível no dispositivo.",
+      "timeout": "Tempo esgotado ao obter a localização.",
+      "unsupported": "Este navegador não oferece localização."
+    },
+    "skipped": "O ponto foi registrado sem localização.",
+    "error": {
+      "LocationRequired": "A localização é obrigatória para registrar o ponto.",
+      "LocationNoticeRequired": "Confirme o aviso de localização para registrar o ponto.",
+      "LocationLowAccuracy": "A precisão da localização está baixa. Tente de novo em um local aberto.",
+      "LocationOutsideSite": "Você está fora de um local de trabalho permitido."
+    },
+    "loading": "Carregando configurações...",
+    "loadError": "Não foi possível carregar as configurações de geolocalização."
+  },
+  "locationReview": {
+    "title": "Revisão de localização",
+    "subtitle": "Batidas registradas fora do local ou com precisão baixa. A localização informada pelo navegador não é prova.",
+    "distance": "Distância",
+    "accuracy": "Precisão",
+    "viewOnMap": "Ver no mapa",
+    "coordinatesDeleted": "Coordenadas apagadas",
+    "empty": "Nenhum registro no período.",
+    "site": "Local",
+    "loading": "Carregando registros...",
+    "loadError": "Não foi possível carregar os registros de localização.",
+    "total": "{{count}} registro(s)"
   }
 }

@@ -1,5 +1,5 @@
 from collections import defaultdict
-from collections.abc import Sequence
+from collections.abc import Collection, Mapping, Sequence
 from datetime import UTC, date, datetime, timedelta
 from uuid import UUID
 from zoneinfo import ZoneInfo
@@ -57,6 +57,7 @@ from punch_clock.modules.users.application.ports.user_repository import UserRepo
 from punch_clock.modules.users.domain.exceptions import UserNotFoundError
 from punch_clock.modules.users.domain.user import User
 from punch_clock.shared.clock import Clock
+from punch_clock.shared.geolocation import LocationSummary, PunchLocationReader
 
 COVERAGE_BY_KIND: dict[AbsenceKind, DayCoverage] = {
     AbsenceKind.VACATION: DayCoverage.EXCUSED,
@@ -111,6 +112,7 @@ class TimesheetService:
         absences: AbsenceMarkSource | None = None,
         holidays: HolidayMarkSource | None = None,
         closed_months: ClosedMonthReader | None = None,
+        locations: PunchLocationReader | None = None,
     ) -> None:
         self._users = users
         self._schedules = schedules
@@ -120,6 +122,7 @@ class TimesheetService:
         self._absences = absences
         self._holidays = holidays
         self._closed_months = closed_months
+        self._locations = locations
         self._first_work_dates: dict[UUID, date | None] = {}
 
     async def build(self, user_id: UUID, month: str | None) -> TimesheetResponse:
@@ -140,6 +143,7 @@ class TimesheetService:
             self._time_zone.key,
             timesheet,
             await self._closure_of(period),
+            await self._locations_of(timesheet),
         )
         return TimesheetView(timesheet=response, schedule=schedule)
 
@@ -153,17 +157,47 @@ class TimesheetService:
         timesheet, schedule = await self._calculate(user, period, today, now)
         return MonthSummary(totals=to_timesheet_totals_dto(timesheet), schedule=schedule)
 
+    async def month_totals_for(
+        self,
+        requests: Collection[tuple[UUID, MonthPeriod]],
+        first_work_dates: Mapping[UUID, date | None],
+    ) -> dict[tuple[UUID, MonthPeriod], TimesheetTotalsDto]:
+        now = self._clock.now().astimezone(UTC)
+        today = now.astimezone(self._time_zone).date()
+        calculated = await self._calculate_many(requests, first_work_dates, today, now)
+        return {
+            key: to_timesheet_totals_dto(timesheet) for key, (timesheet, _) in calculated.items()
+        }
+
     async def assemble_timesheet(
         self, user: User, period: MonthPeriod, first_work_date: date | None
     ) -> AssembledTimesheet:
+        return (await self.assemble_timesheets([user], period, {user.id: first_work_date}))[user.id]
+
+    async def assemble_timesheets(
+        self,
+        users: Sequence[User],
+        period: MonthPeriod,
+        first_work_dates: Mapping[UUID, date | None],
+    ) -> dict[UUID, AssembledTimesheet]:
         now = self._clock.now().astimezone(UTC)
         today = now.astimezone(self._time_zone).date()
-        self._first_work_dates[user.id] = first_work_date
-        timesheet, _ = await self._calculate(user, period, today, now)
-        return AssembledTimesheet(
-            days=[to_timesheet_day_dto(day) for day in timesheet.days],
-            totals=to_timesheet_totals_dto(timesheet),
+        calculated = await self._calculate_many(
+            [(user.id, period) for user in users], first_work_dates, today, now
         )
+        return {
+            user_id: AssembledTimesheet(
+                days=[to_timesheet_day_dto(day) for day in timesheet.days],
+                totals=to_timesheet_totals_dto(timesheet),
+            )
+            for (user_id, _), (timesheet, _) in calculated.items()
+        }
+
+    async def _locations_of(self, timesheet: Timesheet) -> dict[UUID, LocationSummary]:
+        if self._locations is None:
+            return {}
+        punch_ids = [punch.id for day in timesheet.days for punch in day.punches]
+        return await self._locations.get_for_punches(punch_ids) if punch_ids else {}
 
     async def _closure_of(self, period: MonthPeriod) -> TimesheetClosureDto | None:
         if self._closed_months is None:
@@ -175,13 +209,6 @@ class TimesheetService:
             closed_at=closure.closed_at, closed_by_name=closure.closed_by_name
         )
 
-    async def _schedule_for(self, user_id: UUID, period: MonthPeriod) -> WorkSchedule:
-        if self._closed_months is not None:
-            snapshot = await self._closed_months.get_schedule_snapshot(user_id, str(period))
-            if snapshot is not None:
-                return to_work_schedule(user_id, snapshot)
-        return await self._schedules.get_by_user_id(user_id) or default_schedule(user_id)
-
     async def _load_user(self, user_id: UUID) -> User:
         user = await self._users.get_by_id(user_id)
         if user is None:
@@ -191,37 +218,83 @@ class TimesheetService:
     async def _calculate(
         self, user: User, period: MonthPeriod, today: date, now: datetime
     ) -> tuple[Timesheet, WorkSchedule]:
-        schedule = await self._schedule_for(user.id, period)
-        punches = await self._punches.list_by_user_and_period(
-            user.id, period.first_day, period.last_day
-        )
-        punches_by_date: defaultdict[date, list[Punch]] = defaultdict(list)
-        for punch in punches:
-            punches_by_date[punch.work_date].append(punch)
+        first_work_dates = {user.id: await self._first_work_date(user.id)}
+        calculated = await self._calculate_many([(user.id, period)], first_work_dates, today, now)
+        return calculated[(user.id, period)]
 
-        absences = (
-            await self._absences.list_overlapping(user.id, period.first_day, period.last_day)
-            if self._absences is not None
-            else []
+    async def _calculate_many(
+        self,
+        requests: Collection[tuple[UUID, MonthPeriod]],
+        first_work_dates: Mapping[UUID, date | None],
+        today: date,
+        now: datetime,
+    ) -> dict[tuple[UUID, MonthPeriod], tuple[Timesheet, WorkSchedule]]:
+        keys = list(dict.fromkeys(requests))
+        if not keys:
+            return {}
+        user_ids = {user_id for user_id, _ in keys}
+        start = min(period.first_day for _, period in keys)
+        end = max(period.last_day for _, period in keys)
+
+        snapshots = (
+            await self._closed_months.get_schedule_snapshots(
+                user_ids, {str(period) for _, period in keys}
+            )
+            if self._closed_months is not None
+            else {}
         )
+        current_schedules = {
+            schedule.user_id: schedule
+            for schedule in await self._schedules.list_by_user_ids(user_ids)
+        }
+
+        punches_by_user: defaultdict[UUID, defaultdict[date, list[Punch]]] = defaultdict(
+            lambda: defaultdict(list)
+        )
+        for punch in await self._punches.list_by_users_and_period(user_ids, start, end):
+            punches_by_user[punch.user_id][punch.work_date].append(punch)
+
+        absences_by_user: defaultdict[UUID, list[AbsenceRecord]] = defaultdict(list)
+        if self._absences is not None:
+            for absence in await self._absences.list_overlapping_for_users(user_ids, start, end):
+                absences_by_user[absence.user_id].append(absence)
+
         holidays = (
-            await self._holidays.list_between(period.first_day, period.last_day)
-            if self._holidays is not None
-            else []
+            await self._holidays.list_between(start, end) if self._holidays is not None else []
         )
 
-        timesheet = build_timesheet(
-            period,
-            today,
-            now,
-            to_workday_rules(schedule),
-            punches_by_date,
-            self._time_zone.key,
-            absences_by_date=to_absences_by_date(period, absences),
-            first_punch_date=await self._first_work_date(user.id),
-            holidays_by_date=to_holidays_by_date(holidays),
-        )
-        return timesheet, schedule
+        calculated: dict[tuple[UUID, MonthPeriod], tuple[Timesheet, WorkSchedule]] = {}
+        for user_id, period in keys:
+            snapshot = snapshots.get((user_id, str(period)))
+            schedule = (
+                to_work_schedule(user_id, snapshot)
+                if snapshot is not None
+                else current_schedules.get(user_id) or default_schedule(user_id)
+            )
+            user_punches = punches_by_user[user_id]
+            timesheet = build_timesheet(
+                period,
+                today,
+                now,
+                to_workday_rules(schedule),
+                {
+                    day: punches
+                    for day, punches in user_punches.items()
+                    if period.first_day <= day <= period.last_day
+                },
+                self._time_zone.key,
+                absences_by_date=to_absences_by_date(period, absences_by_user[user_id]),
+                first_punch_date=first_work_dates.get(user_id),
+                holidays_by_date=to_holidays_by_date(
+                    [
+                        holiday
+                        for holiday in holidays
+                        if period.first_day <= holiday.date <= period.last_day
+                    ]
+                ),
+            )
+            calculated[(user_id, period)] = (timesheet, schedule)
+        return calculated
 
     async def _first_work_date(self, user_id: UUID) -> date | None:
         if user_id not in self._first_work_dates:

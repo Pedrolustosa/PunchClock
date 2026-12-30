@@ -11,6 +11,7 @@ from tests.fakes import (
     FakeUnitOfWork,
     InMemoryRoleRepository,
     InMemoryUserRepository,
+    open_limiter,
 )
 
 
@@ -24,6 +25,7 @@ async def test_requested_role_is_ignored_on_public_registration() -> None:
         FakePasswordHasher(),
         FakeUnitOfWork(),
         FakeAuditLogger(),
+        open_limiter(),
     )
 
     async with httpx.AsyncClient(
