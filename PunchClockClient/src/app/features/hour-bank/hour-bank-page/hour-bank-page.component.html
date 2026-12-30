@@ -15,7 +15,7 @@
           [selectedName]="bank()?.fullName ?? null"
           (selectedChange)="onEmployeeSelected($event)"
         />
-        @if (isAdmin()) {
+        @if (isHrStaff()) {
           <button type="button" class="btn-primary new-entry sm:w-auto" [disabled]="!bank() || loading()" (click)="openForm()">
             <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
               <path d="M12 5v14M5 12h14" />
@@ -135,7 +135,7 @@
       }
     </div>
 
-    @if (formOpen() && isAdmin()) {
+    @if (formOpen() && isHrStaff()) {
       <app-entry-form
         [userId]="current.userId"
         [currentBalanceSeconds]="current.balanceSeconds"

@@ -22,14 +22,14 @@
           </button>
         </div>
       </div>
-      @if (isAdmin()) {
+      @if (isHrStaff()) {
         <button type="button" class="import-holidays btn-secondary" [disabled]="importing()" (click)="askImport()">{{ 'holidays.import' | translate }}</button>
         <button type="button" class="new-holiday btn-primary sm:w-auto" [disabled]="showForm()" (click)="openForm()">{{ 'holidays.new' | translate }}</button>
       }
     </div>
   </div>
 
-  @if (isAdmin() && showForm()) {
+  @if (isHrStaff() && showForm()) {
     <div class="mb-6">
       <app-holiday-form [year]="year()" (saved)="onSaved()" (cancelled)="showForm.set(false)" />
     </div>
@@ -65,7 +65,7 @@
                 <th scope="col" class="px-4 py-3">{{ 'holidays.columns.weekday' | translate }}</th>
                 <th scope="col" class="px-4 py-3">{{ 'holidays.columns.name' | translate }}</th>
                 <th scope="col" class="px-4 py-3">{{ 'holidays.columns.kind' | translate }}</th>
-                @if (isAdmin()) {
+                @if (isHrStaff()) {
                   <th scope="col" class="px-4 py-3 text-right">{{ 'holidays.columns.actions' | translate }}</th>
                 }
               </tr>
@@ -86,7 +86,7 @@
                   <td class="px-4 py-3">
                     <ng-container *ngTemplateOutlet="badge; context: { $implicit: holiday }" />
                   </td>
-                  @if (isAdmin()) {
+                  @if (isHrStaff()) {
                     <td class="px-4 py-3 text-right">
                       <ng-container *ngTemplateOutlet="removeButton; context: { $implicit: holiday }" />
                     </td>
@@ -113,7 +113,7 @@
                 </div>
                 <ng-container *ngTemplateOutlet="badge; context: { $implicit: holiday }" />
               </div>
-              @if (isAdmin()) {
+              @if (isHrStaff()) {
                 <div class="flex justify-end">
                   <ng-container *ngTemplateOutlet="removeButton; context: { $implicit: holiday }" />
                 </div>

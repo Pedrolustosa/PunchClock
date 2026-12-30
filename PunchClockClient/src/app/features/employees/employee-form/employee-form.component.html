@@ -149,6 +149,9 @@
         @if (rolesError(); as error) {
           <p class="field-error">{{ error.key | translate }}</p>
         }
+        @if (rolesLocked()) {
+          <p class="roles-locked mt-2 text-sm text-slate-500">{{ 'employees.form.rolesLocked' | translate }}</p>
+        }
       </fieldset>
 
       <div class="flex justify-end border-t border-slate-200 pt-6">

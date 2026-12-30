@@ -44,6 +44,6 @@ async def test_requested_role_is_ignored_on_public_registration() -> None:
 
     stored = await users.get_by_email("jane@punchclock.dev")
     assert response.status_code == 201
-    assert response.json()["roles"] == ["User"]
+    assert response.json()["roles"] == ["Employee"]
     assert stored is not None
-    assert stored.roles == (UserRole.USER,)
+    assert stored.roles == (UserRole.EMPLOYEE,)

@@ -1,3 +1,4 @@
+import { COMPANY_ROLES, hasAnyRole } from '../../../core/models/user.model';
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -89,7 +90,10 @@ export class EmployeeListComponent {
   protected readonly isAdmin = computed(
     () => this.authService.currentUser()?.roles.includes('Admin') ?? false,
   );
-  protected readonly isTeamView = computed(() => !this.isAdmin());
+  protected readonly hasCompanyScope = computed(() =>
+    hasAnyRole(this.authService.currentUser(), COMPANY_ROLES),
+  );
+  protected readonly isTeamView = computed(() => !this.hasCompanyScope());
   protected readonly totalPages = computed(() => Math.max(this.result()?.totalPages ?? 0, 1));
   protected readonly listQueryParams = computed(() => this.toQueryParams(this.params()));
 
@@ -125,7 +129,7 @@ export class EmployeeListComponent {
       }
     });
 
-    if (this.isAdmin()) {
+    if (this.hasCompanyScope()) {
       this.employeeService
         .managers()
         .pipe(takeUntilDestroyed())
@@ -208,7 +212,7 @@ export class EmployeeListComponent {
       status: parseStatus(query.get('status')),
       page: parsePage(query.get('page')),
       pageSize: PAGE_SIZE,
-      managerId: this.isAdmin() ? query.get('managerId') || null : null,
+      managerId: this.hasCompanyScope() ? query.get('managerId') || null : null,
     };
     this.params.set(params);
     if (this.searchControl.value.trim() !== params.search) {

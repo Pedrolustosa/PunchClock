@@ -1,3 +1,4 @@
+import { COMPANY_ROLES, hasAnyRole } from '../../../core/models/user.model';
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -88,8 +89,8 @@ export class AbsenceListComponent {
 
   protected readonly kinds = ABSENCE_KINDS;
   protected readonly searchControl = new FormControl('', { nonNullable: true });
-  protected readonly isAdmin = computed(
-    () => this.authService.currentUser()?.roles.includes('Admin') ?? false,
+  protected readonly isHrStaff = computed(() =>
+    hasAnyRole(this.authService.currentUser(), COMPANY_ROLES),
   );
   protected readonly params = signal<AbsenceListParams>({
     kind: null,
@@ -132,7 +133,7 @@ export class AbsenceListComponent {
     this.requests
       .pipe(
         switchMap((params) =>
-          (this.isAdmin()
+          (this.isHrStaff()
             ? this.absenceService.listAll(params)
             : this.absenceService.listMine(params)
           ).pipe(
@@ -245,7 +246,7 @@ export class AbsenceListComponent {
       kind: parseKind(query.get('kind')),
       dateFrom: parseDate(query.get('from')),
       dateTo: parseDate(query.get('to')),
-      search: this.isAdmin() ? (query.get('search') ?? '').trim() : '',
+      search: this.isHrStaff() ? (query.get('search') ?? '').trim() : '',
       page: parsePage(query.get('page')),
       pageSize: PAGE_SIZE,
     };

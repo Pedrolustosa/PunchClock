@@ -42,10 +42,16 @@ describe('roleGuard', () => {
   });
 
   it('redirects a user without the role to the profile', () => {
-    expect(path(run(true, ['User'], ['Admin']))).toBe('/profile');
+    expect(path(run(true, ['Employee'], ['Admin']))).toBe('/profile');
+  });
+
+  it('lets HR into company-wide routes but not admin-only ones', () => {
+    expect(run(true, ['HR', 'Employee'], ['Admin', 'HR'])).toBe(true);
+    TestBed.resetTestingModule();
+    expect(path(run(true, ['HR', 'Employee'], ['Admin']))).toBe('/profile');
   });
 
   it('allows any signed-in user when the route lists no roles', () => {
-    expect(run(true, ['User'], undefined)).toBe(true);
+    expect(run(true, ['Employee'], undefined)).toBe(true);
   });
 });

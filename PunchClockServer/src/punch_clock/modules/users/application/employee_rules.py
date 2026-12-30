@@ -5,6 +5,7 @@ from punch_clock.modules.roles.application.ports.role_repository import RoleRepo
 from punch_clock.modules.roles.domain.exceptions import RoleNotFoundError
 from punch_clock.modules.users.application.ports.user_repository import UserRepository
 from punch_clock.modules.users.domain.exceptions import (
+    AdminRoleChangeForbiddenError,
     EmailAlreadyRegisteredError,
     LastActiveAdminError,
     ManagerHasReportsError,
@@ -15,7 +16,7 @@ from punch_clock.modules.users.domain.manager_assignment import (
     validate_manager_assignment,
 )
 from punch_clock.modules.users.domain.user import User
-from punch_clock.modules.users.domain.user_role import UserRole
+from punch_clock.modules.users.domain.user_role import LEADER_ROLES, UserRole
 
 
 async def ensure_unique_identity(
@@ -38,6 +39,22 @@ async def ensure_roles_exist(roles: RoleRepository, wanted: Iterable[UserRole]) 
     for role in wanted:
         if await roles.get_by_name(role.value) is None:
             raise RoleNotFoundError(role.value)
+
+
+def ensure_can_set_roles(
+    actor_roles: Iterable[str], current: Iterable[UserRole], wanted: Iterable[UserRole]
+) -> None:
+    if UserRole.ADMIN.value in set(actor_roles):
+        return
+    before, after = set(current), set(wanted)
+    if UserRole.ADMIN in before and before != after:
+        raise AdminRoleChangeForbiddenError()
+    if UserRole.ADMIN in after and UserRole.ADMIN not in before:
+        raise AdminRoleChangeForbiddenError()
+
+
+def leads_a_team(roles: Iterable[UserRole]) -> bool:
+    return any(role in LEADER_ROLES for role in roles)
 
 
 async def ensure_keeps_an_active_admin(users: UserRepository, user: User) -> None:

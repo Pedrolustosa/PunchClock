@@ -45,8 +45,8 @@ async def test_register_creates_user_as_regular_employee() -> None:
     assert stored.full_name == "Jane Roe"
     assert stored.phone_number is None
     assert stored.password_hash == "hashed:Secret123"
-    assert stored.roles == (UserRole.USER,)
-    assert result.roles == [UserRole.USER]
+    assert stored.roles == (UserRole.EMPLOYEE,)
+    assert result.roles == [UserRole.EMPLOYEE]
     assert unit_of_work.commits == 1
 
 

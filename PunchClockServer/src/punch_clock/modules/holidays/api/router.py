@@ -36,10 +36,10 @@ from punch_clock.modules.holidays.application.requests.list_holidays_params impo
 from punch_clock.modules.holidays.application.responses.holidays_response import (
     HolidaysResponse,
 )
-from punch_clock.modules.users.domain.user_role import UserRole
+from punch_clock.modules.users.domain.user_role import COMPANY_ROLES
 
 router = APIRouter(prefix="/api/holidays", tags=["Holidays"])
-admin_only = [Depends(require_roles(UserRole.ADMIN))]
+hr_staff = [Depends(require_roles(*COMPANY_ROLES))]
 authenticated = [Depends(get_current_user)]
 
 
@@ -51,7 +51,7 @@ async def list_holidays(
     return await handler.handle(ListHolidaysQuery(year=params.year))
 
 
-@router.post("/import-national", dependencies=admin_only)
+@router.post("/import-national", dependencies=hr_staff)
 async def import_national_holidays(
     request: ImportNationalHolidaysRequest,
     current_user: CurrentUserDep,
@@ -62,7 +62,7 @@ async def import_national_holidays(
     )
 
 
-@router.post("", status_code=status.HTTP_201_CREATED, dependencies=admin_only)
+@router.post("", status_code=status.HTTP_201_CREATED, dependencies=hr_staff)
 async def create_holiday(
     request: CreateHolidayRequest,
     current_user: CurrentUserDep,
@@ -78,7 +78,7 @@ async def create_holiday(
     )
 
 
-@router.delete("/{holiday_id}", status_code=status.HTTP_204_NO_CONTENT, dependencies=admin_only)
+@router.delete("/{holiday_id}", status_code=status.HTTP_204_NO_CONTENT, dependencies=hr_staff)
 async def delete_holiday(
     holiday_id: UUID, current_user: CurrentUserDep, handler: DeleteHolidayHandlerDep
 ) -> Response:

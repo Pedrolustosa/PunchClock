@@ -21,7 +21,7 @@ def create_payload(**overrides: Any) -> dict[str, Any]:
         "fullName": "Maria Silva",
         "email": "maria@punchclock.dev",
         "password": "Secret123",
-        "roles": ["User"],
+        "roles": ["Employee"],
         "registrationNumber": "ab-123",
         "jobTitle": "  Analyst  ",
         "department": "Finance",
@@ -50,7 +50,7 @@ def test_blank_registration_number_becomes_null(value: str | None) -> None:
         {
             "fullName": "Maria",
             "email": "maria@punchclock.dev",
-            "roles": ["User"],
+            "roles": ["Employee"],
             "registrationNumber": value,
             "jobTitle": "",
         }
@@ -91,9 +91,11 @@ def test_invalid_roles_are_rejected(roles: list[str]) -> None:
 
 
 def test_repeated_roles_are_deduplicated() -> None:
-    request = CreateEmployeeRequest.model_validate(create_payload(roles=["User", "Admin", "User"]))
+    request = CreateEmployeeRequest.model_validate(
+        create_payload(roles=["Employee", "Admin", "Employee"])
+    )
 
-    assert request.roles == [UserRole.USER, UserRole.ADMIN]
+    assert request.roles == [UserRole.EMPLOYEE, UserRole.ADMIN]
 
 
 @pytest.mark.parametrize("password", ["short1A", "alllowercase1", "NoNumbersHere"])

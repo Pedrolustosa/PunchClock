@@ -53,7 +53,7 @@ from punch_clock.modules.timesheets.application.ports.closed_month_reader import
 )
 from punch_clock.modules.users.domain.employee_status import EmployeeStatus
 from punch_clock.modules.users.domain.user import User
-from punch_clock.modules.users.domain.user_role import UserRole
+from punch_clock.modules.users.domain.user_role import COMPANY_ROLES, UserRole
 from punch_clock.shared.audit import AuditEvent
 from punch_clock.shared.exceptions import ExternalServiceError
 from punch_clock.shared.geolocation import (
@@ -159,8 +159,12 @@ class InMemoryUserRepository:
     async def count_active_admins(self) -> int:
         return sum(1 for user in self.users.values() if user.is_active and user.is_admin)
 
-    async def get_active_admin_ids(self) -> list[UUID]:
-        return [user.id for user in self.users.values() if user.is_active and user.is_admin]
+    async def get_company_approver_ids(self) -> list[UUID]:
+        return [
+            user.id
+            for user in self.users.values()
+            if user.is_active and any(role in COMPANY_ROLES for role in user.roles)
+        ]
 
     async def list_direct_report_ids(self, manager_id: UUID) -> list[UUID]:
         return [user.id for user in self.users.values() if user.manager_id == manager_id]
@@ -201,14 +205,21 @@ class FakeTeamAccess:
         self.checks: list[tuple[UUID, UUID]] = []
 
     async def scope(self, actor: Actor) -> TeamScope:
-        if actor.is_admin:
+        if actor.has_company_scope:
             return TeamScope(all_users=True)
         if not actor.is_manager:
             return TeamScope(all_users=False)
-        reports = await self._users.list_direct_report_ids(actor.user_id)
-        return TeamScope(
-            all_users=False, user_ids=frozenset(id_ for id_ in reports if id_ != actor.user_id)
-        )
+        members: set[UUID] = set()
+        frontier = [actor.user_id]
+        while frontier:
+            manager_id = frontier.pop()
+            for report_id in await self._users.list_direct_report_ids(manager_id):
+                if report_id == actor.user_id or report_id in members:
+                    continue
+                members.add(report_id)
+                if actor.is_senior_manager:
+                    frontier.append(report_id)
+        return TeamScope(all_users=False, user_ids=frozenset(members))
 
     async def ensure_can_access(self, actor: Actor, target_user_id: UUID) -> None:
         self.checks.append((actor.user_id, target_user_id))
@@ -221,7 +232,9 @@ def admin_actor(user_id: UUID | None = None) -> Actor:
 
 
 def manager_actor(user_id: UUID) -> Actor:
-    return Actor(user_id=user_id, roles=frozenset({UserRole.MANAGER.value, UserRole.USER.value}))
+    return Actor(
+        user_id=user_id, roles=frozenset({UserRole.MANAGER.value, UserRole.EMPLOYEE.value})
+    )
 
 
 def actor_of(user: User) -> Actor:
@@ -1283,7 +1296,7 @@ class FakeUnitOfWork:
 def make_user(
     email: str = "john@punchclock.dev",
     password: str = "Secret123",
-    roles: tuple[UserRole, ...] = (UserRole.USER,),
+    roles: tuple[UserRole, ...] = (UserRole.EMPLOYEE,),
     full_name: str = "John Doe",
     is_active: bool = True,
     registration_number: str | None = None,

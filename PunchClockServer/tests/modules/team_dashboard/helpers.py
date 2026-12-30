@@ -53,7 +53,7 @@ def manager(name: str, department: str | None = None) -> User:
         make_user(
             email=f"{name.split()[0].lower()}@empresa.dev",
             full_name=name,
-            roles=(UserRole.MANAGER, UserRole.USER),
+            roles=(UserRole.MANAGER, UserRole.EMPLOYEE),
         ),
         department=department,
     )

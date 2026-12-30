@@ -1,3 +1,4 @@
+import { COMPANY_ROLES, hasAnyRole } from '../../../core/models/user.model';
 import { Component, computed, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -18,7 +19,7 @@ export class ReportsShellComponent {
   private readonly authService = inject(AuthService);
 
   protected readonly subtitleKey = computed(() =>
-    this.authService.currentUser()?.roles.includes('Admin')
+    hasAnyRole(this.authService.currentUser(), COMPANY_ROLES)
       ? 'reports.subtitle'
       : 'reports.subtitleTeam',
   );

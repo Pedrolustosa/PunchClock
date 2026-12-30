@@ -2,6 +2,7 @@ import { Routes } from '@angular/router';
 import { authGuard } from './core/guards/auth.guard';
 import { guestGuard } from './core/guards/guest.guard';
 import { roleGuard } from './core/guards/role.guard';
+import { COMPANY_ROLES, REVIEWER_ROLES } from './core/models/user.model';
 
 export const routes: Routes = [
   {
@@ -32,7 +33,7 @@ export const routes: Routes = [
       {
         path: 'team-dashboard',
         canActivate: [roleGuard],
-        data: { roles: ['Admin', 'Manager'] },
+        data: { roles: REVIEWER_ROLES },
         loadComponent: () =>
           import('./features/team-dashboard/team-dashboard-page/team-dashboard-page.component').then(
             (m) => m.TeamDashboardPageComponent,
@@ -60,7 +61,7 @@ export const routes: Routes = [
       {
         path: 'adjustments/review',
         canActivate: [roleGuard],
-        data: { roles: ['Admin', 'Manager'] },
+        data: { roles: REVIEWER_ROLES },
         loadComponent: () =>
           import(
             './features/adjustments/adjustment-review-list/adjustment-review-list.component'
@@ -69,7 +70,7 @@ export const routes: Routes = [
       {
         path: 'adjustments/review/:id',
         canActivate: [roleGuard],
-        data: { roles: ['Admin', 'Manager'] },
+        data: { roles: REVIEWER_ROLES },
         loadComponent: () =>
           import(
             './features/adjustments/adjustment-review-detail/adjustment-review-detail.component'
@@ -92,7 +93,7 @@ export const routes: Routes = [
       {
         path: 'absences/new',
         canActivate: [roleGuard],
-        data: { roles: ['Admin'] },
+        data: { roles: COMPANY_ROLES },
         loadComponent: () =>
           import('./features/absences/absence-form/absence-form.component').then(
             (m) => m.AbsenceFormComponent,
@@ -115,7 +116,7 @@ export const routes: Routes = [
       {
         path: 'closures',
         canActivate: [roleGuard],
-        data: { roles: ['Admin'] },
+        data: { roles: COMPANY_ROLES },
         loadComponent: () =>
           import('./features/closures/closure-list/closure-list.component').then(
             (m) => m.ClosureListComponent,
@@ -124,7 +125,7 @@ export const routes: Routes = [
       {
         path: 'closures/:month',
         canActivate: [roleGuard],
-        data: { roles: ['Admin'] },
+        data: { roles: COMPANY_ROLES },
         loadComponent: () =>
           import('./features/closures/closure-detail/closure-detail.component').then(
             (m) => m.ClosureDetailComponent,
@@ -133,7 +134,7 @@ export const routes: Routes = [
       {
         path: 'reports',
         canActivate: [roleGuard],
-        data: { roles: ['Admin', 'Manager'] },
+        data: { roles: REVIEWER_ROLES },
         loadComponent: () =>
           import('./features/reports/reports-shell/reports-shell.component').then(
             (m) => m.ReportsShellComponent,
@@ -166,7 +167,7 @@ export const routes: Routes = [
       {
         path: 'inconsistencies',
         canActivate: [roleGuard],
-        data: { roles: ['Admin', 'Manager'] },
+        data: { roles: REVIEWER_ROLES },
         loadComponent: () =>
           import('./features/inconsistencies/inconsistency-list/inconsistency-list.component').then(
             (m) => m.InconsistencyListComponent,
@@ -175,7 +176,7 @@ export const routes: Routes = [
       {
         path: 'location-review',
         canActivate: [roleGuard],
-        data: { roles: ['Admin', 'Manager'] },
+        data: { roles: REVIEWER_ROLES },
         loadComponent: () =>
           import('./features/geolocation/location-review/location-review.component').then(
             (m) => m.LocationReviewComponent,
@@ -202,7 +203,7 @@ export const routes: Routes = [
       {
         path: 'employees',
         canActivate: [roleGuard],
-        data: { roles: ['Admin', 'Manager'] },
+        data: { roles: REVIEWER_ROLES },
         loadComponent: () =>
           import('./features/employees/employee-list/employee-list.component').then(
             (m) => m.EmployeeListComponent,
@@ -211,7 +212,7 @@ export const routes: Routes = [
       {
         path: 'employees/new',
         canActivate: [roleGuard],
-        data: { roles: ['Admin'] },
+        data: { roles: COMPANY_ROLES },
         loadComponent: () =>
           import('./features/employees/employee-form/employee-form.component').then(
             (m) => m.EmployeeFormComponent,
@@ -220,7 +221,7 @@ export const routes: Routes = [
       {
         path: 'employees/:id',
         canActivate: [roleGuard],
-        data: { roles: ['Admin'] },
+        data: { roles: COMPANY_ROLES },
         loadComponent: () =>
           import('./features/employees/employee-form/employee-form.component').then(
             (m) => m.EmployeeFormComponent,
@@ -229,7 +230,7 @@ export const routes: Routes = [
       {
         path: 'schedules',
         canActivate: [roleGuard],
-        data: { roles: ['Admin'] },
+        data: { roles: COMPANY_ROLES },
         loadComponent: () =>
           import('./features/schedules/schedule-list/schedule-list.component').then(
             (m) => m.ScheduleListComponent,
@@ -238,7 +239,7 @@ export const routes: Routes = [
       {
         path: 'schedules/:userId',
         canActivate: [roleGuard],
-        data: { roles: ['Admin'] },
+        data: { roles: COMPANY_ROLES },
         loadComponent: () =>
           import('./features/schedules/schedule-edit/schedule-edit.component').then(
             (m) => m.ScheduleEditComponent,

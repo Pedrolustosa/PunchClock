@@ -15,3 +15,4 @@ class CreateEmployeeCommand:
     department: str | None
     actor_id: UUID | None = None
     manager_id: UUID | None = None
+    actor_roles: frozenset[str] = frozenset()

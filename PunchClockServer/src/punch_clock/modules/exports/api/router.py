@@ -44,10 +44,10 @@ from punch_clock.modules.reports.application.queries.monthly_summary_query impor
 from punch_clock.modules.reports.application.requests.report_filters_params import (
     ReportFiltersParams,
 )
-from punch_clock.modules.users.domain.user_role import UserRole
+from punch_clock.modules.users.domain.user_role import REVIEWER_ROLES
 
 router = APIRouter(prefix="/api/exports", tags=["Exports"])
-team_readers = [Depends(require_roles(UserRole.ADMIN, UserRole.MANAGER))]
+team_readers = [Depends(require_roles(*REVIEWER_ROLES))]
 
 
 def content_disposition(file_name: str) -> str:

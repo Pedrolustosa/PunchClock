@@ -12,7 +12,7 @@ from punch_clock.modules.users.domain.exceptions import (
     UserNotFoundError,
 )
 from punch_clock.modules.users.domain.user import User
-from punch_clock.modules.users.domain.user_role import UserRole
+from punch_clock.modules.users.domain.user_role import COMPANY_ROLES, LEADER_ROLES, UserRole
 from punch_clock.modules.users.infrastructure.models import UserModel, UserRoleModel
 
 LIKE_ESCAPE = "\\"
@@ -169,11 +169,14 @@ class SqlAlchemyUserRepository:
         )
         return total or 0
 
-    async def get_active_admin_ids(self) -> list[UUID]:
+    async def get_company_approver_ids(self) -> list[UUID]:
         result = await self._session.execute(
             select(UserModel.id)
             .join(UserRoleModel, UserRoleModel.user_id == UserModel.id)
-            .where(UserModel.is_active.is_(True), UserRoleModel.role_name == UserRole.ADMIN.value)
+            .where(
+                UserModel.is_active.is_(True),
+                UserRoleModel.role_name.in_([role.value for role in COMPANY_ROLES]),
+            )
             .distinct()
         )
         return list(result.scalars())
@@ -213,7 +216,10 @@ class SqlAlchemyUserRepository:
         result = await self._session.execute(
             select(UserModel)
             .join(UserRoleModel, UserRoleModel.user_id == UserModel.id)
-            .where(UserModel.is_active.is_(True), UserRoleModel.role_name == UserRole.MANAGER.value)
+            .where(
+                UserModel.is_active.is_(True),
+                UserRoleModel.role_name.in_([role.value for role in LEADER_ROLES]),
+            )
             .order_by(func.lower(UserModel.full_name), UserModel.id)
         )
         return [to_entity(model) for model in result.scalars().unique()]

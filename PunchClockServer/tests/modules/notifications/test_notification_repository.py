@@ -22,7 +22,7 @@ from tests.modules.notifications.helpers import NOW, make_notification
 
 ANA = make_user(email="ana@punchclock.dev")
 BIA = make_user(email="bia@punchclock.dev")
-ADMIN = make_user(email="admin@punchclock.dev", roles=(UserRole.ADMIN, UserRole.USER))
+ADMIN = make_user(email="admin@punchclock.dev", roles=(UserRole.ADMIN, UserRole.EMPLOYEE))
 OLD_ADMIN = make_user(email="old@punchclock.dev", roles=(UserRole.ADMIN,), is_active=False)
 
 
@@ -122,4 +122,4 @@ async def test_active_admin_ids_ignore_inactive_and_plain_users() -> None:
     async with database(ANA, ADMIN, OLD_ADMIN) as session:
         users = SqlAlchemyUserRepository(session)
 
-        assert await users.get_active_admin_ids() == [ADMIN.id]
+        assert await users.get_company_approver_ids() == [ADMIN.id]

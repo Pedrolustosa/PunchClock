@@ -115,4 +115,4 @@ class SqlAlchemyPunchRepository:
         result = await self._session.execute(
             select(PunchModel.user_id, func.min(PunchModel.work_date)).group_by(PunchModel.user_id)
         )
-        return {user_id: first for user_id, first in result.tuples()}
+        return {user_id: first for user_id, first in result}

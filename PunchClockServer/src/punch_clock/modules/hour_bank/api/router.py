@@ -23,7 +23,7 @@ from punch_clock.modules.hour_bank.application.requests.create_hour_bank_entry_r
 from punch_clock.modules.hour_bank.application.responses.hour_bank_response import (
     HourBankResponse,
 )
-from punch_clock.modules.users.domain.user_role import UserRole
+from punch_clock.modules.users.domain.user_role import COMPANY_ROLES, REVIEWER_ROLES
 
 router = APIRouter(prefix="/api/hour-bank", tags=["HourBank"])
 
@@ -36,7 +36,7 @@ async def get_my_hour_bank(
     return await handler.handle(GetMyHourBankQuery(user_id=current_user.user_id))
 
 
-@router.get("/{user_id}", dependencies=[Depends(require_roles(UserRole.ADMIN, UserRole.MANAGER))])
+@router.get("/{user_id}", dependencies=[Depends(require_roles(*REVIEWER_ROLES))])
 async def get_employee_hour_bank(
     user_id: UUID,
     actor: ActorDep,
@@ -48,7 +48,7 @@ async def get_employee_hour_bank(
 @router.post(
     "/{user_id}/entries",
     status_code=status.HTTP_201_CREATED,
-    dependencies=[Depends(require_roles(UserRole.ADMIN))],
+    dependencies=[Depends(require_roles(*COMPANY_ROLES))],
 )
 async def create_hour_bank_entry(
     user_id: UUID,

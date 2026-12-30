@@ -132,4 +132,4 @@ class SqlAlchemyClosureRepository:
             .where(MonthSnapshotModel.closure_id.in_(list(closure_ids)))
             .group_by(MonthSnapshotModel.closure_id)
         )
-        return {closure_id: count for closure_id, count in rows.tuples()}
+        return {closure_id: count for closure_id, count in rows}

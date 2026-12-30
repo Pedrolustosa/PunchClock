@@ -32,10 +32,10 @@ from punch_clock.modules.absences.application.requests.list_absences_params impo
 from punch_clock.modules.absences.application.responses.paged_absences_response import (
     PagedAbsencesResponse,
 )
-from punch_clock.modules.users.domain.user_role import UserRole
+from punch_clock.modules.users.domain.user_role import COMPANY_ROLES
 
 router = APIRouter(prefix="/api/absences", tags=["Absences"])
-admin_only = [Depends(require_roles(UserRole.ADMIN))]
+hr_staff = [Depends(require_roles(*COMPANY_ROLES))]
 
 
 @router.get("/me")
@@ -56,7 +56,7 @@ async def list_my_absences(
     )
 
 
-@router.get("", dependencies=admin_only)
+@router.get("", dependencies=hr_staff)
 async def list_absences(
     params: Annotated[ListAbsencesParams, Query()],
     handler: ListAbsencesHandlerDep,
@@ -74,7 +74,7 @@ async def list_absences(
     )
 
 
-@router.post("", status_code=status.HTTP_201_CREATED, dependencies=admin_only)
+@router.post("", status_code=status.HTTP_201_CREATED, dependencies=hr_staff)
 async def create_absence(
     request: CreateAbsenceRequest,
     current_user: CurrentUserDep,
@@ -92,7 +92,7 @@ async def create_absence(
     )
 
 
-@router.delete("/{absence_id}", status_code=status.HTTP_204_NO_CONTENT, dependencies=admin_only)
+@router.delete("/{absence_id}", status_code=status.HTTP_204_NO_CONTENT, dependencies=hr_staff)
 async def delete_absence(
     absence_id: UUID, current_user: CurrentUserDep, handler: DeleteAbsenceHandlerDep
 ) -> Response:

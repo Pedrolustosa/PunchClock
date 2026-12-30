@@ -6,8 +6,10 @@
   },
   "roles": {
     "Admin": "Administrator",
-    "User": "User",
-    "Manager": "Manager"
+    "HR": "HR",
+    "SeniorManager": "Senior manager",
+    "Manager": "Manager",
+    "Employee": "Employee"
   },
   "nav": {
     "dashboard": "Dashboard",
@@ -815,9 +817,10 @@
       "registrationTaken": "This registration number is already in use.",
       "emailTaken": "This email is already in use.",
       "minRoles": "Select at least one role.",
+      "rolesLocked": "Only administrators can change an administrator's roles.",
       "manager": "Manager",
       "noManager": "No manager",
-      "managerHint": "Only active users with the Manager role are listed."
+      "managerHint": "Only active users with the Manager or Senior manager role are listed."
     },
     "team": {
       "title": "My team",

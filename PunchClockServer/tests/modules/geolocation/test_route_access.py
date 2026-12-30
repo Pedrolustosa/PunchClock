@@ -22,23 +22,23 @@ async def test_admin_only_routes(method, path) -> None:
     route = route_of(method, path)
 
     assert await allowed(route, ("Admin",))
-    assert not await allowed(route, ("Manager", "User"))
-    assert not await allowed(route, ("User",))
+    assert not await allowed(route, ("Manager", "Employee"))
+    assert not await allowed(route, ("Employee",))
 
 
 async def test_review_route_is_for_admin_and_manager() -> None:
     route = route_of("GET", "/api/punch-locations")
 
     assert await allowed(route, ("Admin",))
-    assert await allowed(route, ("Manager", "User"))
-    assert not await allowed(route, ("User",))
+    assert await allowed(route, ("Manager", "Employee"))
+    assert not await allowed(route, ("Employee",))
 
 
 @pytest.mark.parametrize(("method", "path"), ANY_USER)
 async def test_settings_and_acknowledge_are_open_to_any_authenticated_user(method, path) -> None:
     route = route_of(method, path)
 
-    assert await allowed(route, ("User",))
+    assert await allowed(route, ("Employee",))
     assert any(
         dependency.call.__name__ == "get_current_user"
         for dependency in route.dependant.dependencies
