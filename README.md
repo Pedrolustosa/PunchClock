@@ -164,7 +164,7 @@ pytest
 uvicorn punch_clock.main:app --reload --port 5000
 ```
 
-Swagger: http://localhost:5000/docs
+Swagger is off by default: `/docs`, `/redoc` and `/openapi.json` answer 404. To turn it on in development, set `EXPOSE_DOCS=true` in `.env` and open http://localhost:5000/docs.
 
 To create or update the database schema without starting the API:
 
@@ -228,6 +228,8 @@ All variables live in `PunchClockServer/.env`. Only `JWT_SECRET_KEY` is required
 | `REGISTRATION_WINDOW_MINUTES` | `60` | Sign-up rate limit window |
 | `ALLOW_SELF_REGISTRATION` | `false` | Turns public sign-up on. New accounts wait for HR approval |
 | `SELF_REGISTRATION_ALLOWED_DOMAINS` | `[]` | Email domains accepted for public sign-up, as a JSON list. Empty accepts any domain |
+| `EXPOSE_DOCS` | `false` | Serves Swagger (`/docs`), ReDoc (`/redoc`) and `/openapi.json`. Keep it off in production |
+| `ENABLE_HSTS` | `false` | Sends `Strict-Transport-Security`. Turn it on only behind HTTPS |
 | `CORS_ORIGINS` | `["http://localhost:4200"]` | Origins allowed to call the API, as a JSON list |
 | `SEED_ADMIN_FULL_NAME` | `Administrator` | Name of the Admin created on first startup |
 | `SEED_ADMIN_EMAIL` | `admin@punchclock.dev` | Email of the Admin created on first startup |
@@ -241,6 +243,19 @@ All variables live in `PunchClockServer/.env`. Only `JWT_SECRET_KEY` is required
 | `AI_TIMEOUT_SECONDS` | `20` | Time limit for an AI explanation, up to 120 seconds |
 
 Sign-in rate limits are kept in memory, per API process. With several workers, each one counts its own attempts.
+
+### Security headers
+
+Every API response carries:
+
+- `X-Content-Type-Options: nosniff`
+- `X-Frame-Options: DENY`
+- `Referrer-Policy: no-referrer`
+- `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'`, except on the documentation pages while `EXPOSE_DOCS=true`, because Swagger needs its own scripts and styles
+- `Cache-Control: no-store` under `/api`, unless the route sets its own `Cache-Control`
+- `Strict-Transport-Security: max-age=31536000; includeSubDomains`, only with `ENABLE_HSTS=true`
+
+A header that the route or CORS already set is never overwritten.
 
 ## Client
 
@@ -258,3 +273,22 @@ npm run build
 ```
 
 In development the app calls the API at `http://localhost:5000`. The production build calls `/api` on its own origin, so serve the API behind the same domain, for example through a reverse proxy.
+
+## Production
+
+In `PunchClockServer/.env`:
+
+- `EXPOSE_DOCS=false`, so the API documentation is not public;
+- `ENABLE_HSTS=true`, only when the site is served over HTTPS;
+- `REFRESH_COOKIE_SECURE=true`.
+
+The server that delivers the client, and the reverse proxy in front of it, are not part of this repository. They must send these headers with the app's pages:
+
+- `Content-Security-Policy` that fits the build. The build uses `autoCsp`, which already puts a script policy in a `<meta>` tag in `index.html`, with `'strict-dynamic'` and the hashes of its inline scripts. The browser enforces both policies, so the header must not set `script-src` or `default-src`, or the app's loader script is blocked. Send the directives a `<meta>` tag cannot carry, for example `connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'`.
+- `X-Content-Type-Options: nosniff`
+- `X-Frame-Options: DENY`, or `frame-ancestors 'none'` in the CSP
+- `Referrer-Policy: no-referrer`
+- `Permissions-Policy: geolocation=(self)`. Punch geolocation needs it, so do not block geolocation for the app's own origin.
+- `Strict-Transport-Security: max-age=31536000; includeSubDomains`, when the site is served over HTTPS
+
+When the proxy forwards `/api` to the API, the API's own headers already reach the browser. The proxy must not remove them.

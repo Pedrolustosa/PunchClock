@@ -4,10 +4,11 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from punch_clock.core.config import get_settings
+from punch_clock.core.config import Settings, get_settings
 from punch_clock.core.database import get_engine
 from punch_clock.core.errors import register_exception_handlers
 from punch_clock.core.initializer import initialize_database
+from punch_clock.core.security_headers import SecurityHeadersMiddleware
 from punch_clock.modules.absences.api.router import router as absences_router
 from punch_clock.modules.adjustments.api.router import router as adjustments_router
 from punch_clock.modules.audit.api.router import router as audit_router
@@ -36,13 +37,25 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     await get_engine().dispose()
 
 
-def create_app() -> FastAPI:
-    settings = get_settings()
+DOCS_URL = "/docs"
+REDOC_URL = "/redoc"
+OPENAPI_URL = "/openapi.json"
+OAUTH2_REDIRECT_URL = "/docs/oauth2-redirect"
+
+
+def create_app(settings: Settings | None = None) -> FastAPI:
+    settings = settings or get_settings()
+    docs_paths = (
+        [DOCS_URL, OAUTH2_REDIRECT_URL, REDOC_URL, OPENAPI_URL] if settings.expose_docs else []
+    )
     app = FastAPI(
         title=f"{settings.app_name} API",
         description=settings.app_description,
         version="1.0.0",
         lifespan=lifespan,
+        docs_url=DOCS_URL if settings.expose_docs else None,
+        redoc_url=REDOC_URL if settings.expose_docs else None,
+        openapi_url=OPENAPI_URL if settings.expose_docs else None,
     )
     app.add_middleware(
         CORSMiddleware,
@@ -51,6 +64,9 @@ def create_app() -> FastAPI:
         allow_methods=["*"],
         allow_headers=["*"],
         expose_headers=["Content-Disposition"],
+    )
+    app.add_middleware(
+        SecurityHeadersMiddleware, enable_hsts=settings.enable_hsts, docs_paths=docs_paths
     )
     register_exception_handlers(app)
     app.include_router(auth_router)
