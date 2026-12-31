@@ -6,6 +6,7 @@ from punch_clock.modules.roles.domain.exceptions import RoleNotFoundError
 from punch_clock.modules.users.application.ports.user_repository import UserRepository
 from punch_clock.modules.users.domain.exceptions import (
     AdminRoleChangeForbiddenError,
+    AdminTargetProtectedError,
     EmailAlreadyRegisteredError,
     LastActiveAdminError,
     ManagerHasReportsError,
@@ -39,6 +40,11 @@ async def ensure_roles_exist(roles: RoleRepository, wanted: Iterable[UserRole]) 
     for role in wanted:
         if await roles.get_by_name(role.value) is None:
             raise RoleNotFoundError(role.value)
+
+
+def ensure_can_modify_target(actor_roles: Iterable[str], target_roles: Iterable[UserRole]) -> None:
+    if UserRole.ADMIN in set(target_roles) and UserRole.ADMIN.value not in set(actor_roles):
+        raise AdminTargetProtectedError()
 
 
 def ensure_can_set_roles(

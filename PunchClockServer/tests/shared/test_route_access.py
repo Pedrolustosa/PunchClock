@@ -159,3 +159,16 @@ async def test_hr_creates_and_edits_employees_but_never_toggles_them() -> None:
 async def test_senior_manager_reaches_the_same_routes_as_a_manager() -> None:
     for _, path, route in guarded_routes():
         assert await allowed(route, ("SeniorManager",)) == await allowed(route, ("Manager",)), path
+
+
+@pytest.mark.parametrize("roles", [("HR", "Employee"), ("SeniorManager",), ("Manager",)])
+async def test_only_admins_change_roles_or_activation(roles: tuple[str, ...]) -> None:
+    routes = {(method, route.path): route for method, _, route in guarded_routes()}
+
+    for key in [
+        ("POST", "/api/users/{user_id}/roles"),
+        ("DELETE", "/api/users/{user_id}/roles/{role}"),
+        ("PUT", "/api/employees/{employee_id}/active"),
+    ]:
+        assert await allowed(routes[key], roles) is False, key
+        assert await allowed(routes[key], ("Admin",)) is True, key

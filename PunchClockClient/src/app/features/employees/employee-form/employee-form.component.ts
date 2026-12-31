@@ -58,6 +58,13 @@ function atLeastOneRole(group: AbstractControl): ValidationErrors | null {
   return values.some(Boolean) ? null : { minRoles: true };
 }
 
+function forbiddenDetail(error: unknown): string | null {
+  if (!(error instanceof HttpErrorResponse) || error.status !== 403) {
+    return null;
+  }
+  return (error.error as ProblemDetails | null)?.detail ?? null;
+}
+
 function optionalText(value: string): string | null {
   return value.trim() || null;
 }
@@ -80,7 +87,7 @@ export class EmployeeFormComponent implements OnInit {
   protected readonly isCreate = this.employeeId === null;
   protected readonly listQueryParams = this.route.snapshot.queryParams;
   protected readonly availableRoles = signal<UserRole[]>([]);
-  protected readonly rolesLocked = signal(false);
+  protected readonly adminProtected = signal(false);
   private readonly canManageAdmins = computed(() =>
     hasAnyRole(this.authService.currentUser(), ['Admin']),
   );
@@ -154,13 +161,16 @@ export class EmployeeFormComponent implements OnInit {
       next: ({ employee, roles, managers }) => {
         this.managers.set(this.withCurrentManager(managers, employee));
         const isAdminTarget = employee?.roles.includes('Admin') ?? false;
-        this.rolesLocked.set(isAdminTarget && !this.canManageAdmins());
+        this.adminProtected.set(isAdminTarget && !this.canManageAdmins());
         this.setupRoles(
           this.canManageAdmins() || isAdminTarget ? roles : roles.filter((role) => role !== 'Admin'),
           employee?.roles ?? ['Employee'],
         );
         if (employee) {
           this.applyEmployee(employee);
+        }
+        if (this.adminProtected()) {
+          this.form.disable({ emitEvent: false });
         }
         this.loading.set(false);
       },
@@ -188,6 +198,9 @@ export class EmployeeFormComponent implements OnInit {
   }
 
   protected submit(): void {
+    if (this.adminProtected()) {
+      return;
+    }
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
@@ -228,7 +241,7 @@ export class EmployeeFormComponent implements OnInit {
       error: (error: unknown) => {
         this.saving.set(false);
         if (!this.applyConflict(error)) {
-          this.saveError.set(resolveHttpErrorMessage(error, this.translate));
+          this.saveError.set(forbiddenDetail(error) ?? resolveHttpErrorMessage(error, this.translate));
         }
       },
     });
@@ -268,9 +281,6 @@ export class EmployeeFormComponent implements OnInit {
         new FormControl(selected.includes(role), { nonNullable: true }),
         { emitEvent: false },
       );
-    }
-    if (this.rolesLocked()) {
-      this.roles.disable({ emitEvent: false });
     }
     this.roles.updateValueAndValidity();
   }

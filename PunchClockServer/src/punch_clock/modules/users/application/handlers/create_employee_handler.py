@@ -38,9 +38,9 @@ class CreateEmployeeHandler:
         self._audit = audit
 
     async def handle(self, command: CreateEmployeeCommand) -> EmployeeDto:
+        ensure_can_set_roles(command.actor_roles, (), command.roles)
         email = command.email.strip().lower()
         await ensure_unique_identity(self._users, email, command.registration_number)
-        ensure_can_set_roles(command.actor_roles, (), command.roles)
         await ensure_roles_exist(self._roles, command.roles)
         manager = await resolve_manager(self._users, None, command.manager_id)
 

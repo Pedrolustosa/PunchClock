@@ -205,7 +205,9 @@
 <ng-template #actions let-employee>
   <div class="flex flex-wrap justify-end gap-2">
     @if (hasCompanyScope()) {
-      <a class="btn-secondary px-3 py-1.5" [routerLink]="['/employees', employee.id]" [queryParams]="listQueryParams()">{{ 'employees.actions.edit' | translate }}</a>
+      @if (isAdmin() || !employee.roles.includes('Admin')) {
+        <a class="btn-secondary px-3 py-1.5" [routerLink]="['/employees', employee.id]" [queryParams]="listQueryParams()">{{ 'employees.actions.edit' | translate }}</a>
+      }
       <a class="btn-secondary px-3 py-1.5" [routerLink]="['/schedules', employee.id]">{{ 'employees.actions.schedule' | translate }}</a>
     }
     @if (isAdmin()) {

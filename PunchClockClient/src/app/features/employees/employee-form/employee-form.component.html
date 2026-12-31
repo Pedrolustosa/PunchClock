@@ -47,6 +47,9 @@
       @if (saveSuccess()) {
         <div class="alert alert-success" role="status">{{ 'employees.form.saved' | translate }}</div>
       }
+      @if (adminProtected()) {
+        <div class="admin-protected rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-600" role="status">{{ 'employees.adminProtected' | translate }}</div>
+      }
       @if (saveError(); as message) {
         <div class="alert alert-error" role="alert">{{ message }}</div>
       }
@@ -149,16 +152,15 @@
         @if (rolesError(); as error) {
           <p class="field-error">{{ error.key | translate }}</p>
         }
-        @if (rolesLocked()) {
-          <p class="roles-locked mt-2 text-sm text-slate-500">{{ 'employees.form.rolesLocked' | translate }}</p>
-        }
       </fieldset>
 
-      <div class="flex justify-end border-t border-slate-200 pt-6">
-        <button type="submit" class="btn-primary sm:w-auto" [disabled]="saving()">
-          {{ (saving() ? 'employees.form.saving' : 'employees.form.save') | translate }}
-        </button>
-      </div>
+      @if (!adminProtected()) {
+        <div class="flex justify-end border-t border-slate-200 pt-6">
+          <button type="submit" class="btn-primary sm:w-auto" [disabled]="saving()">
+            {{ (saving() ? 'employees.form.saving' : 'employees.form.save') | translate }}
+          </button>
+        </div>
+      }
     </form>
   }
 </div>
