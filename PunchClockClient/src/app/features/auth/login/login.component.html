@@ -18,12 +18,6 @@
     <div class="card">
       <h2 class="mb-6 text-lg font-semibold text-slate-900">{{ 'auth.login.title' | translate }}</h2>
 
-      @if (justRegistered) {
-        <div class="alert alert-success mb-5" role="status">
-          {{ 'auth.login.registered' | translate }}
-        </div>
-      }
-
       @if (errorMessage(); as message) {
         <div class="alert alert-error mb-5" role="alert">{{ message }}</div>
       }
@@ -65,11 +59,13 @@
       </form>
     </div>
 
-    <p class="mt-6 text-center text-sm text-slate-600">
-      {{ 'auth.login.noAccount' | translate }}
-      <a routerLink="/register" class="font-semibold text-indigo-600 hover:text-indigo-500">
-        {{ 'auth.login.createAccount' | translate }}
-      </a>
-    </p>
+    @if (registrationEnabled()) {
+      <p class="mt-6 text-center text-sm text-slate-600">
+        {{ 'auth.login.noAccount' | translate }}
+        <a routerLink="/register" class="font-semibold text-indigo-600 hover:text-indigo-500">
+          {{ 'auth.login.createAccount' | translate }}
+        </a>
+      </p>
+    }
   </div>
 </div>

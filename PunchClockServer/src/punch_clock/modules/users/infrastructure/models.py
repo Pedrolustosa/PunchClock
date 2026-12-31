@@ -33,6 +33,9 @@ class UserModel(Base):
     manager_id: Mapped[UUID | None] = mapped_column(
         ForeignKey("users.id", ondelete="SET NULL"), index=True
     )
+    registration_status: Mapped[str] = mapped_column(
+        String(10), default="Approved", server_default="Approved", index=True
+    )
     roles: Mapped[list[UserRoleModel]] = relationship(
         cascade="all, delete-orphan",
         lazy="selectin",

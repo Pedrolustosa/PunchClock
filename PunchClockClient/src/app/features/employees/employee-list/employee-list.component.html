@@ -19,6 +19,34 @@
     }
   </div>
 
+  @if (hasCompanyScope()) {
+    <div class="mb-4 flex gap-2 border-b border-slate-200" role="tablist">
+      <button
+        type="button"
+        role="tab"
+        class="registration-tab"
+        [class.registration-tab-active]="!isPendingView()"
+        [attr.aria-selected]="!isPendingView()"
+        (click)="showView(false)"
+      >
+        {{ 'employees.title' | translate }}
+      </button>
+      <button
+        type="button"
+        role="tab"
+        class="registration-tab pending-tab"
+        [class.registration-tab-active]="isPendingView()"
+        [attr.aria-selected]="isPendingView()"
+        (click)="showView(true)"
+      >
+        {{ 'employees.registration.tab' | translate }}
+        @if (pendingCount() > 0) {
+          <span class="pending-count rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">{{ pendingCount() }}</span>
+        }
+      </button>
+    </div>
+  }
+
   <div class="mb-4 grid gap-3 sm:grid-cols-[1fr_auto] lg:grid-cols-[1fr_auto_auto]">
     <div>
       <label class="sr-only" for="employeeSearch">{{ 'employees.search' | translate }}</label>
@@ -31,15 +59,17 @@
         [placeholder]="'employees.search' | translate"
       />
     </div>
-    <div class="flex items-center gap-2">
-      <label class="text-sm font-medium text-slate-700" for="employeeStatus">{{ 'employees.filter.status' | translate }}</label>
-      <select id="employeeStatus" class="field-input sm:w-44" [formControl]="statusControl">
-        @for (status of statuses; track status) {
-          <option [value]="status">{{ 'employees.filter.' + status | translate }}</option>
-        }
-      </select>
-    </div>
-    @if (hasCompanyScope()) {
+    @if (!isPendingView()) {
+      <div class="flex items-center gap-2">
+        <label class="text-sm font-medium text-slate-700" for="employeeStatus">{{ 'employees.filter.status' | translate }}</label>
+        <select id="employeeStatus" class="field-input sm:w-44" [formControl]="statusControl">
+          @for (status of statuses; track status) {
+            <option [value]="status">{{ 'employees.filter.' + status | translate }}</option>
+          }
+        </select>
+      </div>
+    }
+    @if (hasCompanyScope() && !isPendingView()) {
       <div class="flex items-center gap-2">
         <label class="text-sm font-medium text-slate-700" for="employeeManager">{{ 'employees.filter.manager' | translate }}</label>
         <select id="employeeManager" class="field-input sm:w-52" [formControl]="managerControl">
@@ -73,7 +103,7 @@
     </div>
   } @else if (result(); as page) {
     @if (page.items.length === 0) {
-      <div class="card text-sm text-slate-500" [class.opacity-60]="loading()">{{ (isTeamView() ? 'employees.team.empty' : 'employees.empty') | translate }}</div>
+      <div class="card text-sm text-slate-500" [class.opacity-60]="loading()">{{ (isPendingView() ? 'employees.registration.empty' : isTeamView() ? 'employees.team.empty' : 'employees.empty') | translate }}</div>
     } @else {
       <div class="transition-opacity" [class.opacity-60]="loading()" [attr.aria-busy]="loading()">
         <div class="hidden overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm lg:block">
@@ -189,7 +219,12 @@
 </div>
 
 <ng-template #statusBadge let-employee>
-  @if (employee.isActive) {
+  @if (!isApproved(employee)) {
+    <span class="registration-badge inline-flex shrink-0 items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-800">
+      <span class="h-1.5 w-1.5 rounded-full bg-amber-500" aria-hidden="true"></span>
+      {{ 'employees.registration.status.' + employee.registrationStatus | translate }}
+    </span>
+  } @else if (employee.isActive) {
     <span class="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700">
       <span class="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden="true"></span>
       {{ 'employees.status.active' | translate }}
@@ -208,9 +243,28 @@
       @if (isAdmin() || !employee.roles.includes('Admin')) {
         <a class="btn-secondary px-3 py-1.5" [routerLink]="['/employees', employee.id]" [queryParams]="listQueryParams()">{{ 'employees.actions.edit' | translate }}</a>
       }
-      <a class="btn-secondary px-3 py-1.5" [routerLink]="['/schedules', employee.id]">{{ 'employees.actions.schedule' | translate }}</a>
+      @if (employee.registrationStatus === 'Pending') {
+        <button
+          type="button"
+          class="approve-registration btn-secondary px-3 py-1.5 text-emerald-700 hover:bg-emerald-50"
+          [disabled]="updatingId() === employee.id"
+          (click)="approve(employee)"
+        >
+          {{ 'employees.registration.approve' | translate }}
+        </button>
+        <button
+          type="button"
+          class="reject-registration btn-secondary px-3 py-1.5 text-red-700 hover:bg-red-50"
+          [disabled]="updatingId() === employee.id"
+          (click)="askRejection(employee)"
+        >
+          {{ 'employees.registration.reject' | translate }}
+        </button>
+      } @else {
+        <a class="btn-secondary px-3 py-1.5" [routerLink]="['/schedules', employee.id]">{{ 'employees.actions.schedule' | translate }}</a>
+      }
     }
-    @if (isAdmin()) {
+    @if (isAdmin() && isApproved(employee)) {
       @if (employee.isActive) {
         @if (employee.id !== currentUserId()) {
           <button
@@ -232,7 +286,7 @@
           {{ 'employees.actions.activate' | translate }}
         </button>
       }
-    } @else {
+    } @else if (!isAdmin() && isApproved(employee)) {
       <a class="team-timesheet btn-secondary px-3 py-1.5" routerLink="/timesheet" [queryParams]="{ userId: employee.id }">{{ 'nav.timesheet' | translate }}</a>
       <a class="team-hour-bank btn-secondary px-3 py-1.5" routerLink="/hour-bank" [queryParams]="{ userId: employee.id }">{{ 'nav.hourBank' | translate }}</a>
     }
@@ -249,4 +303,27 @@
     (confirmed)="confirmDeactivation()"
     (cancelled)="cancelDeactivation()"
   />
+}
+
+@if (pendingRejection(); as employee) {
+  <app-confirm-dialog
+    [title]="'employees.registration.reject' | translate"
+    [message]="'employees.registration.rejectConfirm' | translate"
+    [confirmLabel]="'employees.registration.reject' | translate"
+    [cancelLabel]="'common.cancel' | translate"
+    [busy]="updatingId() === employee.id"
+    (confirmed)="confirmRejection()"
+    (cancelled)="cancelRejection()"
+  >
+    <div class="mt-4">
+      <label class="field-label" for="rejectReason">{{ 'employees.registration.rejectReason' | translate }}</label>
+      <textarea
+        id="rejectReason"
+        class="field-input"
+        rows="3"
+        [maxlength]="maxRejectReason"
+        [formControl]="rejectReason"
+      ></textarea>
+    </div>
+  </app-confirm-dialog>
 }

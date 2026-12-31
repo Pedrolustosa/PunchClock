@@ -4,16 +4,24 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Query, status
 
 from punch_clock.core.dependencies import (
+    ApproveEmployeeHandlerDep,
     CreateEmployeeHandlerDep,
     GetEmployeeHandlerDep,
     ListEmployeesHandlerDep,
     ListManagersHandlerDep,
+    RejectEmployeeHandlerDep,
     SetEmployeeActiveHandlerDep,
     UpdateEmployeeHandlerDep,
 )
 from punch_clock.core.security import ActorDep, CurrentUserDep, require_roles
+from punch_clock.modules.users.application.commands.approve_registration_command import (
+    ApproveRegistrationCommand,
+)
 from punch_clock.modules.users.application.commands.create_employee_command import (
     CreateEmployeeCommand,
+)
+from punch_clock.modules.users.application.commands.reject_registration_command import (
+    RejectRegistrationCommand,
 )
 from punch_clock.modules.users.application.commands.set_employee_active_command import (
     SetEmployeeActiveCommand,
@@ -33,6 +41,9 @@ from punch_clock.modules.users.application.requests.create_employee_request impo
 from punch_clock.modules.users.application.requests.list_employees_request import (
     ListEmployeesRequest,
 )
+from punch_clock.modules.users.application.requests.reject_registration_request import (
+    RejectRegistrationRequest,
+)
 from punch_clock.modules.users.application.requests.set_employee_active_request import (
     SetEmployeeActiveRequest,
 )
@@ -43,6 +54,7 @@ from punch_clock.modules.users.application.responses.managers_response import Ma
 from punch_clock.modules.users.application.responses.paged_employees_response import (
     PagedEmployeesResponse,
 )
+from punch_clock.modules.users.domain.registration_status import RegistrationStatus
 from punch_clock.modules.users.domain.user_role import COMPANY_ROLES, REVIEWER_ROLES, UserRole
 
 router = APIRouter(prefix="/api/employees", tags=["Employees"])
@@ -64,6 +76,7 @@ async def list_employees(
             page=request.page,
             page_size=request.page_size,
             manager_id=request.manager_id,
+            registration_status=request.registration_status or RegistrationStatus.APPROVED,
             actor=actor,
         )
     )
@@ -138,5 +151,28 @@ async def set_employee_active(
             employee_id=employee_id,
             actor_id=current_user.user_id,
             is_active=request.is_active,
+        )
+    )
+
+
+@router.post("/{employee_id}/approve", dependencies=hr_staff)
+async def approve_employee(
+    employee_id: UUID, actor: ActorDep, handler: ApproveEmployeeHandlerDep
+) -> EmployeeDto:
+    return await handler.handle(ApproveRegistrationCommand(employee_id=employee_id, actor=actor))
+
+
+@router.post("/{employee_id}/reject", dependencies=hr_staff)
+async def reject_employee(
+    employee_id: UUID,
+    actor: ActorDep,
+    handler: RejectEmployeeHandlerDep,
+    request: RejectRegistrationRequest | None = None,
+) -> EmployeeDto:
+    return await handler.handle(
+        RejectRegistrationCommand(
+            employee_id=employee_id,
+            reason=request.reason if request else None,
+            actor=actor,
         )
     )

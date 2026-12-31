@@ -12,6 +12,7 @@ from punch_clock.modules.users.application.ports.session_revoker import SessionR
 from punch_clock.modules.users.application.ports.user_repository import UserRepository
 from punch_clock.modules.users.domain.exceptions import (
     CannotDeactivateSelfError,
+    RegistrationNotApprovedError,
     UserNotFoundError,
 )
 from punch_clock.shared.audit import AuditAction, AuditEvent, AuditLogger
@@ -35,6 +36,8 @@ class SetEmployeeActiveHandler:
         user = await self._users.get_by_id(command.employee_id)
         if user is None:
             raise UserNotFoundError()
+        if not user.is_approved:
+            raise RegistrationNotApprovedError()
         if not command.is_active and user.id == command.actor_id:
             raise CannotDeactivateSelfError()
         if user.is_active == command.is_active:

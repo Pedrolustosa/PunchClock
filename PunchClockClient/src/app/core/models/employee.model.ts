@@ -4,6 +4,8 @@ export type EmployeeStatusFilter = 'all' | 'active' | 'inactive';
 
 export const EMPLOYEE_STATUS_FILTERS: readonly EmployeeStatusFilter[] = ['all', 'active', 'inactive'];
 
+export type RegistrationStatus = 'Approved' | 'Pending' | 'Rejected';
+
 export interface Employee extends User {
   isActive: boolean;
   registrationNumber: string | null;
@@ -12,6 +14,7 @@ export interface Employee extends User {
   createdAt: string;
   managerId: string | null;
   managerName: string | null;
+  registrationStatus: RegistrationStatus;
 }
 
 export interface PagedEmployees {
@@ -28,6 +31,7 @@ export interface EmployeeListParams {
   page: number;
   pageSize: number;
   managerId?: string | null;
+  registrationStatus?: RegistrationStatus | null;
 }
 
 export interface UpdateEmployeePayload {

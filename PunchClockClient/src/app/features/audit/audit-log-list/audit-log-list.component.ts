@@ -365,6 +365,8 @@ export class AuditLogListComponent {
         return this.optional(`roles.${value}`);
       case 'workDays':
         return this.optional(`schedule.days.${value}`);
+      case 'registrationStatus':
+        return this.optional(`employees.registration.status.${value}`);
       case 'mode':
       case 'previousMode':
         return log.entityType === GEOLOCATION_ENTITY

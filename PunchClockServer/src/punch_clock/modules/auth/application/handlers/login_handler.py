@@ -9,9 +9,12 @@ from punch_clock.modules.auth.application.responses.auth_response import AuthRes
 from punch_clock.modules.auth.application.sessions import issue_session
 from punch_clock.modules.auth.domain.exceptions import (
     InvalidCredentialsError,
+    RegistrationPendingError,
+    RegistrationRejectedError,
     TooManyLoginAttemptsError,
 )
 from punch_clock.modules.users.application.ports.user_repository import UserRepository
+from punch_clock.modules.users.domain.registration_status import RegistrationStatus
 from punch_clock.shared.unit_of_work import UnitOfWork
 
 
@@ -55,6 +58,11 @@ class LoginHandler:
         user = await self._users.get_by_email(email)
         password_hash = user.password_hash if user else await self._hasher.dummy_hash()
         valid = await self._hasher.verify(command.password, password_hash)
+        if user is not None and valid:
+            if user.registration_status == RegistrationStatus.PENDING:
+                raise RegistrationPendingError()
+            if user.registration_status == RegistrationStatus.REJECTED:
+                raise RegistrationRejectedError()
         if user is None or not valid or not user.is_active:
             for limiter, key in limits:
                 await limiter.record(key)

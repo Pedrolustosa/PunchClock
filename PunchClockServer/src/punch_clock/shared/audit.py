@@ -10,6 +10,8 @@ class AuditAction(StrEnum):
     EMPLOYEE_UPDATED = "Employee.Updated"
     EMPLOYEE_ACTIVATED = "Employee.Activated"
     EMPLOYEE_DEACTIVATED = "Employee.Deactivated"
+    EMPLOYEE_REGISTRATION_APPROVED = "Employee.RegistrationApproved"
+    EMPLOYEE_REGISTRATION_REJECTED = "Employee.RegistrationRejected"
     ROLE_ASSIGNED = "Role.Assigned"
     ROLE_REMOVED = "Role.Removed"
     SCHEDULE_UPDATED = "Schedule.Updated"

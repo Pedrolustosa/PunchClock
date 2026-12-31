@@ -82,6 +82,19 @@ People who sign up on their own get the Employee role.
 
 A role change takes effect at the user's next sign-in or session refresh.
 
+## Public registration
+
+Public sign-up is off by default. While it is off, the sign-in page hides "Create account" and `POST /api/auth/register` answers 403. HR and Admins create accounts from the Employees page.
+
+To turn it on, set `ALLOW_SELF_REGISTRATION=true` in `PunchClockServer/.env`. Then:
+
+- a new account gets the Employee role and stays inactive, with its registration pending;
+- the person cannot sign in until HR or an Admin approves it in **Employees > Pending registrations**;
+- a rejected account stays inactive and its email cannot be used again;
+- pending and rejected accounts do not appear in reports, exports, dashboards, month closes, selectors or notifications.
+
+To accept only company addresses, list the domains in `SELF_REGISTRATION_ALLOWED_DOMAINS` as a JSON list, for example `["empresa.com"]`. A domain must match exactly: `empresa.com` does not accept `sub.empresa.com` or `outra-empresa.com`. An empty list accepts any domain.
+
 ## Admin login
 
 The first startup creates the Admin user from the `SEED_ADMIN_*` variables in `PunchClockServer/.env`:
@@ -186,6 +199,8 @@ All variables live in `PunchClockServer/.env`. Only `JWT_SECRET_KEY` is required
 | `LOGIN_ATTEMPT_WINDOW_MINUTES` | `15` | Sign-in rate limit window |
 | `REGISTRATION_MAX_ATTEMPTS_PER_ADDRESS` | `10` | Sign-ups allowed per IP address in the window |
 | `REGISTRATION_WINDOW_MINUTES` | `60` | Sign-up rate limit window |
+| `ALLOW_SELF_REGISTRATION` | `false` | Turns public sign-up on. New accounts wait for HR approval |
+| `SELF_REGISTRATION_ALLOWED_DOMAINS` | `[]` | Email domains accepted for public sign-up, as a JSON list. Empty accepts any domain |
 | `CORS_ORIGINS` | `["http://localhost:4200"]` | Origins allowed to call the API, as a JSON list |
 | `SEED_ADMIN_FULL_NAME` | `Administrator` | Name of the Admin created on first startup |
 | `SEED_ADMIN_EMAIL` | `admin@punchclock.dev` | Email of the Admin created on first startup |

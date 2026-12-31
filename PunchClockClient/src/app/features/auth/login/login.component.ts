@@ -1,9 +1,11 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { environment } from '../../../../environments/environment';
+import { ProblemDetails } from '../../../core/models/auth.model';
 import { AuthService } from '../../../core/services/auth.service';
 import { FieldError, fieldError } from '../../../core/utils/form-errors';
 import { resolveHttpErrorMessage } from '../../../core/utils/http-error';
@@ -20,17 +22,23 @@ export class LoginComponent {
   private readonly authService = inject(AuthService);
   private readonly router = inject(Router);
   private readonly translate = inject(TranslateService);
-  private readonly route = inject(ActivatedRoute);
 
   protected readonly appName = environment.appName;
   protected readonly submitting = signal(false);
   protected readonly errorMessage = signal<string | null>(null);
-  protected readonly justRegistered = this.route.snapshot.queryParamMap.get('registered') === '1';
+  protected readonly registrationEnabled = signal(false);
 
   protected readonly form = this.formBuilder.group({
     email: ['', [Validators.required, Validators.email]],
     password: ['', [Validators.required]],
   });
+
+  constructor() {
+    this.authService
+      .registrationEnabled()
+      .pipe(takeUntilDestroyed())
+      .subscribe((enabled) => this.registrationEnabled.set(enabled));
+  }
 
   protected errorOf(name: 'email' | 'password'): FieldError | null {
     return fieldError(this.form.controls[name]);
@@ -51,12 +59,21 @@ export class LoginComponent {
       },
       error: (error: unknown) => {
         this.submitting.set(false);
-        this.errorMessage.set(
-          error instanceof HttpErrorResponse && error.status === 401
-            ? (this.translate.instant('auth.login.invalidCredentials') as string)
-            : resolveHttpErrorMessage(error, this.translate),
-        );
+        this.errorMessage.set(this.loginErrorOf(error));
       },
     });
+  }
+
+  private loginErrorOf(error: unknown): string {
+    if (error instanceof HttpErrorResponse && error.status === 401) {
+      return this.translate.instant('auth.login.invalidCredentials') as string;
+    }
+    if (error instanceof HttpErrorResponse && error.status === 403) {
+      const detail = (error.error as ProblemDetails | null)?.detail;
+      if (detail) {
+        return detail;
+      }
+    }
+    return resolveHttpErrorMessage(error, this.translate);
   }
 }

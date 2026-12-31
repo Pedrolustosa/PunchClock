@@ -27,4 +27,5 @@ def to_employee_dto(user: User, manager_name: str | None = None) -> EmployeeDto:
         created_at=user.created_at,
         manager_id=user.manager_id,
         manager_name=manager_name if user.manager_id else None,
+        registration_status=user.registration_status,
     )

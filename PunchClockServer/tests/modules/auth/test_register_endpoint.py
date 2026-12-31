@@ -26,6 +26,7 @@ async def test_requested_role_is_ignored_on_public_registration() -> None:
         FakeUnitOfWork(),
         FakeAuditLogger(),
         open_limiter(),
+        enabled=True,
     )
 
     async with httpx.AsyncClient(

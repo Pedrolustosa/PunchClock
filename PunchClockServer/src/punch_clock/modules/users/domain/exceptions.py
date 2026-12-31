@@ -83,3 +83,13 @@ class AdminRoleChangeForbiddenError(ForbiddenError):
 class AdminTargetProtectedError(ForbiddenError):
     def __init__(self) -> None:
         super().__init__("Only an administrator can change another administrator.")
+
+
+class RegistrationNotPendingError(ConflictError):
+    def __init__(self) -> None:
+        super().__init__("Only pending registrations can be approved or rejected.")
+
+
+class RegistrationNotApprovedError(ConflictError):
+    def __init__(self) -> None:
+        super().__init__("This registration has not been approved. Approve or reject it instead.")

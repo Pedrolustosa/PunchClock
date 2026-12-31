@@ -4,6 +4,7 @@ from fastapi import APIRouter, Cookie, Request, Response, status
 
 from punch_clock.core.config import Settings
 from punch_clock.core.dependencies import (
+    GetRegistrationStatusHandlerDep,
     LoginHandlerDep,
     LogoutHandlerDep,
     RefreshTokenHandlerDep,
@@ -16,12 +17,20 @@ from punch_clock.modules.auth.application.commands.refresh_token_command import 
     RefreshTokenCommand,
 )
 from punch_clock.modules.auth.application.commands.register_command import RegisterCommand
+from punch_clock.modules.auth.application.queries.get_registration_status_query import (
+    GetRegistrationStatusQuery,
+)
 from punch_clock.modules.auth.application.requests.login_request import LoginRequest
 from punch_clock.modules.auth.application.requests.register_request import RegisterRequest
 from punch_clock.modules.auth.application.responses.auth_response import AuthResponse
+from punch_clock.modules.auth.application.responses.registration_response import (
+    RegistrationResponse,
+)
+from punch_clock.modules.auth.application.responses.registration_status_response import (
+    RegistrationStatusResponse,
+)
 from punch_clock.modules.auth.application.responses.session_response import SessionResponse
 from punch_clock.modules.auth.domain.exceptions import InvalidRefreshTokenError
-from punch_clock.modules.users.application.dtos.user_dto import UserDto
 
 REFRESH_COOKIE = "punchclock_refresh"
 REFRESH_COOKIE_PATH = "/api/auth"
@@ -60,10 +69,17 @@ def end_session(response: Response, settings: Settings) -> None:
     )
 
 
+@router.get("/registration-status")
+async def registration_status(
+    handler: GetRegistrationStatusHandlerDep,
+) -> RegistrationStatusResponse:
+    return await handler.handle(GetRegistrationStatusQuery())
+
+
 @router.post("/register", status_code=status.HTTP_201_CREATED)
 async def register(
     request: RegisterRequest, http_request: Request, handler: RegisterHandlerDep
-) -> UserDto:
+) -> RegistrationResponse:
     return await handler.handle(
         RegisterCommand(
             full_name=request.full_name,
