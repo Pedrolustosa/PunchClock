@@ -23,6 +23,7 @@ def build_handler(users: InMemoryUserRepository, unit_of_work: FakeUnitOfWork) -
         unit_of_work,
         FakeAuditLogger(),
         open_limiter(),
+        enabled=True,
     )
 
 

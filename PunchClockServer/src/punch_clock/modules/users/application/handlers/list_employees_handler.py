@@ -9,6 +9,7 @@ from punch_clock.modules.users.application.queries.list_employees_query import (
 from punch_clock.modules.users.application.responses.paged_employees_response import (
     PagedEmployeesResponse,
 )
+from punch_clock.modules.users.domain.registration_status import RegistrationStatus
 from punch_clock.shared.team_access import TeamAccess
 
 
@@ -26,6 +27,9 @@ class ListEmployeesHandler:
             query.page_size,
             manager_id=query.manager_id if query.actor.has_company_scope else None,
             user_ids=scope.restriction(),
+            registration_status=query.registration_status
+            if query.actor.has_company_scope
+            else RegistrationStatus.APPROVED,
         )
         names = await manager_names(self._users, users)
         return PagedEmployeesResponse(

@@ -3,6 +3,7 @@ from datetime import datetime
 from typing import Self
 from uuid import UUID
 
+from punch_clock.modules.users.domain.registration_status import RegistrationStatus
 from punch_clock.modules.users.domain.user_role import LEADER_ROLES, UserRole
 
 
@@ -20,6 +21,7 @@ class User:
     job_title: str | None = None
     department: str | None = None
     manager_id: UUID | None = None
+    registration_status: RegistrationStatus = RegistrationStatus.APPROVED
 
     @property
     def is_admin(self) -> bool:
@@ -28,6 +30,20 @@ class User:
     @property
     def is_manager(self) -> bool:
         return any(role in LEADER_ROLES for role in self.roles)
+
+    @property
+    def is_approved(self) -> bool:
+        return self.registration_status == RegistrationStatus.APPROVED
+
+    @property
+    def is_pending(self) -> bool:
+        return self.registration_status == RegistrationStatus.PENDING
+
+    def approve_registration(self) -> Self:
+        return replace(self, registration_status=RegistrationStatus.APPROVED, is_active=True)
+
+    def reject_registration(self) -> Self:
+        return replace(self, registration_status=RegistrationStatus.REJECTED, is_active=False)
 
     def activate(self) -> Self:
         return replace(self, is_active=True)

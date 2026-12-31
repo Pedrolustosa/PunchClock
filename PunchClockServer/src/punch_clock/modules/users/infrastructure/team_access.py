@@ -3,6 +3,7 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from punch_clock.modules.users.domain.registration_status import RegistrationStatus
 from punch_clock.modules.users.infrastructure.models import UserModel
 from punch_clock.shared.team_access import Actor, NotInTeamError, TeamScope
 
@@ -23,7 +24,10 @@ class SqlAlchemyTeamAccess:
         depth = 0
         while frontier and depth < MAX_TEAM_DEPTH:
             result = await self._session.execute(
-                select(UserModel.id).where(UserModel.manager_id.in_(frontier))
+                select(UserModel.id).where(
+                    UserModel.manager_id.in_(frontier),
+                    UserModel.registration_status == RegistrationStatus.APPROVED.value,
+                )
             )
             found = set(result.scalars()) - members - {actor.user_id}
             members |= found

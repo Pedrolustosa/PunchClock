@@ -11,6 +11,7 @@ from punch_clock.modules.users.domain.exceptions import (
     RegistrationNumberAlreadyExistsError,
     UserNotFoundError,
 )
+from punch_clock.modules.users.domain.registration_status import RegistrationStatus
 from punch_clock.modules.users.domain.user import User
 from punch_clock.modules.users.domain.user_role import COMPANY_ROLES, LEADER_ROLES, UserRole
 from punch_clock.modules.users.infrastructure.models import UserModel, UserRoleModel
@@ -33,7 +34,11 @@ def to_entity(model: UserModel) -> User:
         job_title=model.job_title,
         department=model.department,
         manager_id=model.manager_id,
+        registration_status=RegistrationStatus(model.registration_status),
     )
+
+
+APPROVED = UserModel.registration_status == RegistrationStatus.APPROVED.value
 
 
 def escape_like(term: str) -> str:
@@ -56,7 +61,9 @@ def filter_employees(
     status: EmployeeStatus,
     user_ids: Collection[UUID] | None = None,
     manager_id: UUID | None = None,
+    registration_status: RegistrationStatus = RegistrationStatus.APPROVED,
 ) -> Select:
+    statement = statement.where(UserModel.registration_status == registration_status.value)
     if user_ids is not None:
         statement = statement.where(UserModel.id.in_(list(user_ids)))
     if manager_id is not None:
@@ -108,12 +115,16 @@ class SqlAlchemyUserRepository:
         return to_entity(model) if model else None
 
     async def list_all(self) -> list[User]:
-        result = await self._session.execute(select(UserModel).order_by(UserModel.full_name))
+        result = await self._session.execute(
+            select(UserModel).where(APPROVED).order_by(UserModel.full_name)
+        )
         return [to_entity(model) for model in result.scalars()]
 
     async def list_active(self) -> list[User]:
         result = await self._session.execute(
-            select(UserModel).where(UserModel.is_active.is_(True)).order_by(UserModel.full_name)
+            select(UserModel)
+            .where(UserModel.is_active.is_(True), APPROVED)
+            .order_by(UserModel.full_name)
         )
         return [to_entity(model) for model in result.scalars()]
 
@@ -125,8 +136,11 @@ class SqlAlchemyUserRepository:
         page_size: int,
         manager_id: UUID | None = None,
         user_ids: Collection[UUID] | None = None,
+        registration_status: RegistrationStatus = RegistrationStatus.APPROVED,
     ) -> tuple[list[User], int]:
-        filtered = filter_employees(select(UserModel), search, status, user_ids, manager_id)
+        filtered = filter_employees(
+            select(UserModel), search, status, user_ids, manager_id, registration_status
+        )
         total = await self._session.scalar(
             select(func.count()).select_from(filtered.order_by(None).subquery())
         )
@@ -154,7 +168,7 @@ class SqlAlchemyUserRepository:
 
     async def list_departments(self, user_ids: Collection[UUID] | None = None) -> list[str]:
         statement = select(UserModel.department).where(
-            UserModel.department.is_not(None), func.trim(UserModel.department) != ""
+            UserModel.department.is_not(None), func.trim(UserModel.department) != "", APPROVED
         )
         if user_ids is not None:
             statement = statement.where(UserModel.id.in_(list(user_ids)))
@@ -175,6 +189,7 @@ class SqlAlchemyUserRepository:
             .join(UserRoleModel, UserRoleModel.user_id == UserModel.id)
             .where(
                 UserModel.is_active.is_(True),
+                APPROVED,
                 UserRoleModel.role_name.in_([role.value for role in COMPANY_ROLES]),
             )
             .distinct()
@@ -183,7 +198,7 @@ class SqlAlchemyUserRepository:
 
     async def list_direct_report_ids(self, manager_id: UUID) -> list[UUID]:
         result = await self._session.execute(
-            select(UserModel.id).where(UserModel.manager_id == manager_id)
+            select(UserModel.id).where(UserModel.manager_id == manager_id, APPROVED)
         )
         return list(result.scalars())
 
@@ -218,6 +233,7 @@ class SqlAlchemyUserRepository:
             .join(UserRoleModel, UserRoleModel.user_id == UserModel.id)
             .where(
                 UserModel.is_active.is_(True),
+                APPROVED,
                 UserRoleModel.role_name.in_([role.value for role in LEADER_ROLES]),
             )
             .order_by(func.lower(UserModel.full_name), UserModel.id)
@@ -237,6 +253,7 @@ class SqlAlchemyUserRepository:
             job_title=user.job_title,
             department=user.department,
             manager_id=user.manager_id,
+            registration_status=user.registration_status.value,
             roles=[UserRoleModel(user_id=user.id, role_name=role.value) for role in user.roles],
         )
         self._session.add(model)
@@ -259,6 +276,7 @@ class SqlAlchemyUserRepository:
         model.job_title = user.job_title
         model.department = user.department
         model.manager_id = user.manager_id
+        model.registration_status = user.registration_status.value
 
         wanted = {role.value for role in user.roles}
         current = {role.role_name for role in model.roles}

@@ -123,6 +123,7 @@ async def test_register_records_the_user_as_actor_and_subject() -> None:
         FakeUnitOfWork(),
         audit,
         open_limiter(),
+        enabled=True,
     )
 
     result = await handler.handle(
@@ -137,7 +138,11 @@ async def test_register_records_the_user_as_actor_and_subject() -> None:
     event = only_event(audit, AuditAction.AUTH_REGISTERED)
     assert event.entity_id == str(result.id)
     assert event.actor_id == event.subject_user_id == result.id
-    assert event.details == {"email": "jane@punchclock.dev", "roles": ["Employee"]}
+    assert event.details == {
+        "email": "jane@punchclock.dev",
+        "roles": ["Employee"],
+        "registrationStatus": "Pending",
+    }
     assert not any(PASSWORD in text for text in walk(event.details))
 
 
@@ -150,6 +155,7 @@ async def test_register_with_taken_email_records_nothing() -> None:
         FakeUnitOfWork(),
         audit,
         open_limiter(),
+        enabled=True,
     )
 
     with pytest.raises(EmailAlreadyRegisteredError):

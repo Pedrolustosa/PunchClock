@@ -9,6 +9,7 @@
   >
     <h2 [id]="titleId" class="text-lg font-semibold text-slate-900">{{ title() }}</h2>
     <p [id]="messageId" class="mt-2 text-sm text-slate-600">{{ message() }}</p>
+    <ng-content />
     <div class="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
       <button type="button" class="btn-secondary" [disabled]="busy()" (click)="cancel()">{{ cancelLabel() }}</button>
       <button

@@ -3,6 +3,7 @@ from typing import Protocol
 from uuid import UUID
 
 from punch_clock.modules.users.domain.employee_status import EmployeeStatus
+from punch_clock.modules.users.domain.registration_status import RegistrationStatus
 from punch_clock.modules.users.domain.user import User
 
 
@@ -27,6 +28,7 @@ class UserRepository(Protocol):
         page_size: int,
         manager_id: UUID | None = None,
         user_ids: Collection[UUID] | None = None,
+        registration_status: RegistrationStatus = RegistrationStatus.APPROVED,
     ) -> tuple[list[User], int]: ...
 
     async def list_for_report(

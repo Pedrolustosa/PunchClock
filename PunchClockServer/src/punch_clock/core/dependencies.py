@@ -70,6 +70,9 @@ from punch_clock.modules.audit.application.services.audit_logger_service import 
 from punch_clock.modules.audit.infrastructure.audit_log_repository import (
     SqlAlchemyAuditLogRepository,
 )
+from punch_clock.modules.auth.application.handlers.get_registration_status_handler import (
+    GetRegistrationStatusHandler,
+)
 from punch_clock.modules.auth.application.handlers.login_handler import LoginHandler
 from punch_clock.modules.auth.application.handlers.logout_handler import LogoutHandler
 from punch_clock.modules.auth.application.handlers.refresh_token_handler import (
@@ -332,6 +335,9 @@ from punch_clock.modules.timesheets.application.ports.closed_month_reader import
     ClosedMonthReader,
 )
 from punch_clock.modules.timesheets.application.timesheet_service import TimesheetService
+from punch_clock.modules.users.application.handlers.approve_employee_handler import (
+    ApproveEmployeeHandler,
+)
 from punch_clock.modules.users.application.handlers.assign_role_handler import AssignRoleHandler
 from punch_clock.modules.users.application.handlers.create_employee_handler import (
     CreateEmployeeHandler,
@@ -343,6 +349,9 @@ from punch_clock.modules.users.application.handlers.list_employees_handler impor
 )
 from punch_clock.modules.users.application.handlers.list_managers_handler import (
     ListManagersHandler,
+)
+from punch_clock.modules.users.application.handlers.reject_employee_handler import (
+    RejectEmployeeHandler,
 )
 from punch_clock.modules.users.application.handlers.remove_role_handler import RemoveRoleHandler
 from punch_clock.modules.users.application.handlers.set_employee_active_handler import (
@@ -516,8 +525,22 @@ def get_register_handler(
     unit_of_work: UnitOfWorkDep,
     audit: AuditLoggerDep,
     limiter: RegistrationLimiterDep,
+    settings: SettingsDep,
 ) -> RegisterHandler:
-    return RegisterHandler(users, roles, hasher, unit_of_work, audit, limiter)
+    return RegisterHandler(
+        users,
+        roles,
+        hasher,
+        unit_of_work,
+        audit,
+        limiter,
+        enabled=settings.allow_self_registration,
+        allowed_domains=settings.self_registration_allowed_domains,
+    )
+
+
+def get_registration_status_handler(settings: SettingsDep) -> GetRegistrationStatusHandler:
+    return GetRegistrationStatusHandler(settings.allow_self_registration)
 
 
 def get_login_handler(
@@ -625,6 +648,22 @@ def get_set_employee_active_handler(
     audit: AuditLoggerDep,
 ) -> SetEmployeeActiveHandler:
     return SetEmployeeActiveHandler(users, sessions, unit_of_work, audit)
+
+
+def get_approve_employee_handler(
+    users: UserRepositoryDep,
+    unit_of_work: UnitOfWorkDep,
+    audit: AuditLoggerDep,
+) -> ApproveEmployeeHandler:
+    return ApproveEmployeeHandler(users, unit_of_work, audit)
+
+
+def get_reject_employee_handler(
+    users: UserRepositoryDep,
+    unit_of_work: UnitOfWorkDep,
+    audit: AuditLoggerDep,
+) -> RejectEmployeeHandler:
+    return RejectEmployeeHandler(users, unit_of_work, audit)
 
 
 def get_work_site_repository(session: SessionDep) -> WorkSiteRepository:
@@ -784,6 +823,9 @@ def get_upsert_schedule_handler(
 
 
 RegisterHandlerDep = Annotated[RegisterHandler, Depends(get_register_handler)]
+GetRegistrationStatusHandlerDep = Annotated[
+    GetRegistrationStatusHandler, Depends(get_registration_status_handler)
+]
 LoginHandlerDep = Annotated[LoginHandler, Depends(get_login_handler)]
 RefreshTokenHandlerDep = Annotated[RefreshTokenHandler, Depends(get_refresh_token_handler)]
 LogoutHandlerDep = Annotated[LogoutHandler, Depends(get_logout_handler)]
@@ -800,6 +842,8 @@ UpdateEmployeeHandlerDep = Annotated[UpdateEmployeeHandler, Depends(get_update_e
 SetEmployeeActiveHandlerDep = Annotated[
     SetEmployeeActiveHandler, Depends(get_set_employee_active_handler)
 ]
+ApproveEmployeeHandlerDep = Annotated[ApproveEmployeeHandler, Depends(get_approve_employee_handler)]
+RejectEmployeeHandlerDep = Annotated[RejectEmployeeHandler, Depends(get_reject_employee_handler)]
 RegisterPunchHandlerDep = Annotated[RegisterPunchHandler, Depends(get_register_punch_handler)]
 GetTodayPunchesHandlerDep = Annotated[
     GetTodayPunchesHandler, Depends(get_get_today_punches_handler)

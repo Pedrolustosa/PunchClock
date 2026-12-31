@@ -18,97 +18,101 @@
     <div class="card">
       <h2 class="mb-6 text-lg font-semibold text-slate-900">{{ 'auth.register.title' | translate }}</h2>
 
-      @if (errorMessage(); as message) {
-        <div class="alert alert-error mb-5" role="alert">{{ message }}</div>
+      @if (submitted()) {
+        <div class="alert alert-success" role="status">{{ 'auth.register.pending' | translate }}</div>
+      } @else {
+        @if (errorMessage(); as message) {
+          <div class="alert alert-error mb-5" role="alert">{{ message }}</div>
+        }
+
+        <form [formGroup]="form" (ngSubmit)="submit()" novalidate class="space-y-5">
+          <div>
+            <label class="field-label" for="fullName">{{ 'auth.register.fullName' | translate }}</label>
+            <input
+              id="fullName"
+              type="text"
+              class="field-input"
+              formControlName="fullName"
+              autocomplete="name"
+              [placeholder]="'auth.register.fullNamePlaceholder' | translate"
+            />
+            @if (errorOf('fullName'); as error) {
+              <p class="field-error">{{ error.key | translate: error.params }}</p>
+            }
+          </div>
+
+          <div>
+            <label class="field-label" for="email">{{ 'auth.register.email' | translate }}</label>
+            <input
+              id="email"
+              type="email"
+              class="field-input"
+              formControlName="email"
+              autocomplete="email"
+              [placeholder]="'auth.register.emailPlaceholder' | translate"
+            />
+            @if (errorOf('email'); as error) {
+              <p class="field-error">{{ error.key | translate: error.params }}</p>
+            }
+          </div>
+
+          <div>
+            <label class="field-label" for="phoneNumber">
+              {{ 'auth.register.phone' | translate }}
+              <span class="font-normal text-slate-400">({{ 'auth.register.optional' | translate }})</span>
+            </label>
+            <input
+              id="phoneNumber"
+              type="tel"
+              class="field-input"
+              formControlName="phoneNumber"
+              autocomplete="tel"
+              [placeholder]="'auth.register.phonePlaceholder' | translate"
+            />
+            @if (errorOf('phoneNumber'); as error) {
+              <p class="field-error">{{ error.key | translate: error.params }}</p>
+            }
+          </div>
+
+          <div>
+            <label class="field-label" for="password">{{ 'auth.register.password' | translate }}</label>
+            <input
+              id="password"
+              type="password"
+              class="field-input"
+              formControlName="password"
+              autocomplete="new-password"
+              [placeholder]="'auth.register.passwordPlaceholder' | translate"
+            />
+            @if (errorOf('password'); as error) {
+              <p class="field-error">{{ error.key | translate: error.params }}</p>
+            } @else {
+              <p class="mt-1.5 text-xs text-slate-500">{{ 'auth.register.passwordHint' | translate }}</p>
+            }
+          </div>
+
+          <div>
+            <label class="field-label" for="confirmPassword">
+              {{ 'auth.register.confirmPassword' | translate }}
+            </label>
+            <input
+              id="confirmPassword"
+              type="password"
+              class="field-input"
+              formControlName="confirmPassword"
+              autocomplete="new-password"
+              [placeholder]="'auth.register.confirmPasswordPlaceholder' | translate"
+            />
+            @if (errorOf('confirmPassword'); as error) {
+              <p class="field-error">{{ error.key | translate: error.params }}</p>
+            }
+          </div>
+
+          <button type="submit" class="btn-primary" [disabled]="submitting()">
+            {{ (submitting() ? 'auth.register.submitting' : 'auth.register.submit') | translate }}
+          </button>
+        </form>
       }
-
-      <form [formGroup]="form" (ngSubmit)="submit()" novalidate class="space-y-5">
-        <div>
-          <label class="field-label" for="fullName">{{ 'auth.register.fullName' | translate }}</label>
-          <input
-            id="fullName"
-            type="text"
-            class="field-input"
-            formControlName="fullName"
-            autocomplete="name"
-            [placeholder]="'auth.register.fullNamePlaceholder' | translate"
-          />
-          @if (errorOf('fullName'); as error) {
-            <p class="field-error">{{ error.key | translate: error.params }}</p>
-          }
-        </div>
-
-        <div>
-          <label class="field-label" for="email">{{ 'auth.register.email' | translate }}</label>
-          <input
-            id="email"
-            type="email"
-            class="field-input"
-            formControlName="email"
-            autocomplete="email"
-            [placeholder]="'auth.register.emailPlaceholder' | translate"
-          />
-          @if (errorOf('email'); as error) {
-            <p class="field-error">{{ error.key | translate: error.params }}</p>
-          }
-        </div>
-
-        <div>
-          <label class="field-label" for="phoneNumber">
-            {{ 'auth.register.phone' | translate }}
-            <span class="font-normal text-slate-400">({{ 'auth.register.optional' | translate }})</span>
-          </label>
-          <input
-            id="phoneNumber"
-            type="tel"
-            class="field-input"
-            formControlName="phoneNumber"
-            autocomplete="tel"
-            [placeholder]="'auth.register.phonePlaceholder' | translate"
-          />
-          @if (errorOf('phoneNumber'); as error) {
-            <p class="field-error">{{ error.key | translate: error.params }}</p>
-          }
-        </div>
-
-        <div>
-          <label class="field-label" for="password">{{ 'auth.register.password' | translate }}</label>
-          <input
-            id="password"
-            type="password"
-            class="field-input"
-            formControlName="password"
-            autocomplete="new-password"
-            [placeholder]="'auth.register.passwordPlaceholder' | translate"
-          />
-          @if (errorOf('password'); as error) {
-            <p class="field-error">{{ error.key | translate: error.params }}</p>
-          } @else {
-            <p class="mt-1.5 text-xs text-slate-500">{{ 'auth.register.passwordHint' | translate }}</p>
-          }
-        </div>
-
-        <div>
-          <label class="field-label" for="confirmPassword">
-            {{ 'auth.register.confirmPassword' | translate }}
-          </label>
-          <input
-            id="confirmPassword"
-            type="password"
-            class="field-input"
-            formControlName="confirmPassword"
-            autocomplete="new-password"
-            [placeholder]="'auth.register.confirmPasswordPlaceholder' | translate"
-          />
-          @if (errorOf('confirmPassword'); as error) {
-            <p class="field-error">{{ error.key | translate: error.params }}</p>
-          }
-        </div>
-
-        <button type="submit" class="btn-primary" [disabled]="submitting()">
-          {{ (submitting() ? 'auth.register.submitting' : 'auth.register.submit') | translate }}
-        </button>
-      </form>
     </div>
 
     <p class="mt-6 text-center text-sm text-slate-600">

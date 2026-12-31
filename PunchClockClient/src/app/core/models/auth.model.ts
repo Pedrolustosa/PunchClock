@@ -17,6 +17,15 @@ export interface RegisterRequest {
   password: string;
 }
 
+export interface RegistrationResult extends User {
+  registrationStatus: 'Approved' | 'Pending' | 'Rejected';
+  message: string;
+}
+
+export interface RegistrationStatusResponse {
+  enabled: boolean;
+}
+
 export interface UpdateProfileRequest {
   fullName: string;
   phoneNumber: string | null;

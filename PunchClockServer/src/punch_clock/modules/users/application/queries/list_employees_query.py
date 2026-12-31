@@ -2,6 +2,7 @@ from dataclasses import dataclass, field
 from uuid import UUID
 
 from punch_clock.modules.users.domain.employee_status import EmployeeStatus
+from punch_clock.modules.users.domain.registration_status import RegistrationStatus
 from punch_clock.shared.team_access import Actor
 
 
@@ -12,4 +13,5 @@ class ListEmployeesQuery:
     page: int
     page_size: int
     manager_id: UUID | None = None
+    registration_status: RegistrationStatus = RegistrationStatus.APPROVED
     actor: Actor = field(kw_only=True)

@@ -1,4 +1,8 @@
-from punch_clock.shared.exceptions import TooManyRequestsError, UnauthorizedError
+from punch_clock.shared.exceptions import (
+    ForbiddenError,
+    TooManyRequestsError,
+    UnauthorizedError,
+)
 
 
 class InvalidCredentialsError(UnauthorizedError):
@@ -29,3 +33,23 @@ class TooManyLoginAttemptsError(TooManyRequestsError):
 class TooManyRegistrationsError(TooManyRequestsError):
     def __init__(self, retry_after_seconds: int) -> None:
         super().__init__("Too many sign-up attempts. Try again later.", retry_after_seconds)
+
+
+class SelfRegistrationDisabledError(ForbiddenError):
+    def __init__(self) -> None:
+        super().__init__("O cadastro público está desativado.")
+
+
+class EmailDomainNotAllowedError(ForbiddenError):
+    def __init__(self) -> None:
+        super().__init__("O domínio deste e-mail não é aceito para cadastro.", "email")
+
+
+class RegistrationPendingError(ForbiddenError):
+    def __init__(self) -> None:
+        super().__init__("Cadastro aguardando aprovação do RH.")
+
+
+class RegistrationRejectedError(ForbiddenError):
+    def __init__(self) -> None:
+        super().__init__("Cadastro não aprovado.")

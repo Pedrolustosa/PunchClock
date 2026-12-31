@@ -48,8 +48,7 @@
       "submitting": "Signing in...",
       "noAccount": "Don't have an account?",
       "createAccount": "Create account",
-      "invalidCredentials": "Invalid email or password.",
-      "registered": "Account created successfully. Sign in to continue."
+      "invalidCredentials": "Invalid email or password."
     },
     "register": {
       "title": "Create account",
@@ -69,7 +68,9 @@
       "submit": "Create account",
       "submitting": "Creating account...",
       "haveAccount": "Already have an account?",
-      "signIn": "Sign in"
+      "signIn": "Sign in",
+      "pending": "Registration sent. Wait for HR approval to sign in.",
+      "disabled": "Public registration is disabled."
     }
   },
   "common": {
@@ -671,6 +672,8 @@
       "Employee.Updated": "Employee updated",
       "Employee.Activated": "Employee activated",
       "Employee.Deactivated": "Employee deactivated",
+      "Employee.RegistrationApproved": "Registration approved",
+      "Employee.RegistrationRejected": "Registration rejected",
       "Role.Assigned": "Role assigned",
       "Role.Removed": "Role removed",
       "Schedule.Updated": "Schedule updated",
@@ -744,7 +747,8 @@
       "previousMode": "Previous mode",
       "version": "Notice version",
       "olderThanDays": "Older than (days)",
-      "count": "Records"
+      "count": "Records",
+      "registrationStatus": "Registration status"
     }
   },
   "employees": {
@@ -830,6 +834,19 @@
     "picker": {
       "me": "Me",
       "inactive": "(inactive)"
+    },
+    "registration": {
+      "tab": "Pending registrations",
+      "approve": "Approve",
+      "reject": "Reject",
+      "rejectReason": "Reason (optional)",
+      "rejectConfirm": "Reject this registration?",
+      "empty": "No pending registrations.",
+      "status": {
+        "Approved": "Approved",
+        "Pending": "Pending",
+        "Rejected": "Rejected"
+      }
     }
   },
   "schedule": {

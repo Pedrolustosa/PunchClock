@@ -2,10 +2,10 @@ import { COMPANY_ROLES, hasAnyRole } from '../../../core/models/user.model';
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, ParamMap, Router, RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { Subscription, debounceTime, distinctUntilChanged } from 'rxjs';
+import { Observable, Subscription, debounceTime, distinctUntilChanged } from 'rxjs';
 import {
   EMPLOYEE_STATUS_FILTERS,
   Employee,
@@ -13,6 +13,7 @@ import {
   EmployeeStatusFilter,
   ManagerOption,
   PagedEmployees,
+  RegistrationStatus,
 } from '../../../core/models/employee.model';
 import { AuthService } from '../../../core/services/auth.service';
 import { resolveHttpErrorMessage } from '../../../core/utils/http-error';
@@ -20,6 +21,8 @@ import { ConfirmDialogComponent } from '../../../shared/confirm-dialog/confirm-d
 import { EmployeeService } from '../employee.service';
 
 const PAGE_SIZE = 10;
+const MAX_REJECT_REASON = 200;
+const PENDING: RegistrationStatus = 'Pending';
 
 type Notice = 'created' | 'activated' | 'deactivated';
 
@@ -33,6 +36,10 @@ function parseStatus(value: string | null): EmployeeStatusFilter {
   return EMPLOYEE_STATUS_FILTERS.includes(value as EmployeeStatusFilter)
     ? (value as EmployeeStatusFilter)
     : 'all';
+}
+
+function parseRegistration(value: string | null, allowed: boolean): RegistrationStatus | null {
+  return allowed && value === PENDING ? PENDING : null;
 }
 
 function parsePage(value: string | null): number {
@@ -70,6 +77,11 @@ export class EmployeeListComponent {
   });
   protected readonly managerControl = new FormControl('', { nonNullable: true });
   protected readonly managers = signal<ManagerOption[]>([]);
+  protected readonly rejectReason = new FormControl('', {
+    nonNullable: true,
+    validators: [Validators.maxLength(MAX_REJECT_REASON)],
+  });
+  protected readonly maxRejectReason = MAX_REJECT_REASON;
 
   protected readonly params = signal<EmployeeListParams>({
     search: '',
@@ -77,6 +89,7 @@ export class EmployeeListComponent {
     page: 1,
     pageSize: PAGE_SIZE,
     managerId: null,
+    registrationStatus: null,
   });
   protected readonly result = signal<PagedEmployees | null>(null);
   protected readonly loading = signal(true);
@@ -85,6 +98,8 @@ export class EmployeeListComponent {
   protected readonly notice = signal<string | null>(null);
   protected readonly pendingDeactivation = signal<Employee | null>(null);
   protected readonly updatingId = signal<string | null>(null);
+  protected readonly pendingRejection = signal<Employee | null>(null);
+  protected readonly pendingCount = signal(0);
 
   protected readonly currentUserId = computed(() => this.authService.currentUser()?.id ?? null);
   protected readonly isAdmin = computed(
@@ -94,6 +109,7 @@ export class EmployeeListComponent {
     hasAnyRole(this.authService.currentUser(), COMPANY_ROLES),
   );
   protected readonly isTeamView = computed(() => !this.hasCompanyScope());
+  protected readonly isPendingView = computed(() => this.params().registrationStatus === PENDING);
   protected readonly totalPages = computed(() => Math.max(this.result()?.totalPages ?? 0, 1));
   protected readonly listQueryParams = computed(() => this.toQueryParams(this.params()));
 
@@ -130,6 +146,7 @@ export class EmployeeListComponent {
     });
 
     if (this.hasCompanyScope()) {
+      this.loadPendingCount();
       this.employeeService
         .managers()
         .pipe(takeUntilDestroyed())
@@ -152,6 +169,44 @@ export class EmployeeListComponent {
         this.loadError.set(resolveHttpErrorMessage(error, this.translate));
       },
     });
+  }
+
+  protected showView(pending: boolean): void {
+    if (pending !== this.isPendingView()) {
+      this.navigate({
+        registrationStatus: pending ? PENDING : null,
+        status: 'all',
+        managerId: null,
+        page: 1,
+      });
+    }
+  }
+
+  protected isApproved(employee: Employee): boolean {
+    return !employee.registrationStatus || employee.registrationStatus === 'Approved';
+  }
+
+  protected approve(employee: Employee): void {
+    this.decide(employee, this.employeeService.approve(employee.id));
+  }
+
+  protected askRejection(employee: Employee): void {
+    this.actionError.set(null);
+    this.rejectReason.reset('');
+    this.pendingRejection.set(employee);
+  }
+
+  protected cancelRejection(): void {
+    this.pendingRejection.set(null);
+  }
+
+  protected confirmRejection(): void {
+    const employee = this.pendingRejection();
+    if (!employee || this.rejectReason.invalid) {
+      return;
+    }
+    const reason = this.rejectReason.value.trim() || null;
+    this.decide(employee, this.employeeService.reject(employee.id, reason));
   }
 
   protected goToPage(page: number): void {
@@ -186,6 +241,35 @@ export class EmployeeListComponent {
     }) as string;
   }
 
+  private decide(employee: Employee, request: Observable<Employee>): void {
+    this.updatingId.set(employee.id);
+    this.actionError.set(null);
+    this.notice.set(null);
+
+    request.subscribe({
+      next: () => {
+        this.updatingId.set(null);
+        this.pendingRejection.set(null);
+        this.loadEmployees();
+        this.loadPendingCount();
+      },
+      error: (error: unknown) => {
+        this.updatingId.set(null);
+        this.pendingRejection.set(null);
+        this.actionError.set(resolveHttpErrorMessage(error, this.translate));
+      },
+    });
+  }
+
+  private loadPendingCount(): void {
+    this.employeeService
+      .list({ search: '', status: 'all', page: 1, pageSize: 1, registrationStatus: PENDING })
+      .subscribe({
+        next: (result) => this.pendingCount.set(result.totalItems),
+        error: () => this.pendingCount.set(0),
+      });
+  }
+
   private changeActive(employee: Employee, isActive: boolean): void {
     this.updatingId.set(employee.id);
     this.actionError.set(null);
@@ -213,6 +297,10 @@ export class EmployeeListComponent {
       page: parsePage(query.get('page')),
       pageSize: PAGE_SIZE,
       managerId: this.hasCompanyScope() ? query.get('managerId') || null : null,
+      registrationStatus: parseRegistration(
+        query.get('registrationStatus'),
+        this.hasCompanyScope(),
+      ),
     };
     this.params.set(params);
     if (this.searchControl.value.trim() !== params.search) {
@@ -237,6 +325,7 @@ export class EmployeeListComponent {
       status: params.status === 'all' ? null : params.status,
       page: params.page === 1 ? null : params.page,
       managerId: params.managerId || null,
+      registrationStatus: params.registrationStatus || null,
     };
   }
 }

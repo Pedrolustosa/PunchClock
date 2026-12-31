@@ -29,6 +29,9 @@ export class EmployeeService {
     if (params.managerId) {
       query = query.set('managerId', params.managerId);
     }
+    if (params.registrationStatus) {
+      query = query.set('registrationStatus', params.registrationStatus);
+    }
     return this.http.get<PagedEmployees>(this.url, { params: query });
   }
 
@@ -52,6 +55,14 @@ export class EmployeeService {
 
   setActive(id: string, isActive: boolean): Observable<Employee> {
     return this.http.put<Employee>(`${this.url}/${id}/active`, { isActive });
+  }
+
+  approve(id: string): Observable<Employee> {
+    return this.http.post<Employee>(`${this.url}/${id}/approve`, null);
+  }
+
+  reject(id: string, reason: string | null): Observable<Employee> {
+    return this.http.post<Employee>(`${this.url}/${id}/reject`, { reason });
   }
 
   listRoles(): Observable<Role[]> {

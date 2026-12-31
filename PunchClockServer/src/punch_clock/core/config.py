@@ -1,3 +1,4 @@
+import re
 from functools import lru_cache
 from pathlib import Path
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -10,6 +11,8 @@ from punch_clock.shared.validators import validate_password_strength
 SERVER_ROOT = Path(__file__).resolve().parents[3]
 
 AI_PROVIDERS = ("none", "anthropic")
+
+DOMAIN_PATTERN = re.compile(r"^(?!-)[a-z0-9-]{1,63}(?<!-)(\.(?!-)[a-z0-9-]{1,63}(?<!-))+$")
 
 PUBLISHED_JWT_SECRET_KEY = "dev-only-secret-key-change-me-in-production-0123456789"
 
@@ -51,6 +54,8 @@ class Settings(BaseSettings):
     login_attempt_window_minutes: int = Field(default=15, ge=1)
     registration_max_attempts_per_address: int = Field(default=10, ge=1)
     registration_window_minutes: int = Field(default=60, ge=1)
+    allow_self_registration: bool = False
+    self_registration_allowed_domains: list[str] = Field(default_factory=list)
     ai_provider: str = "none"
     ai_api_key: SecretStr | None = None
     ai_model: str = Field(default="claude-sonnet-5-5", min_length=1)
@@ -86,6 +91,20 @@ class Settings(BaseSettings):
         except (ZoneInfoNotFoundError, ValueError) as error:
             raise ValueError(f"Unknown time zone '{value}'.") from error
         return value
+
+    @field_validator("self_registration_allowed_domains")
+    @classmethod
+    def check_allowed_domains(cls, value: list[str]) -> list[str]:
+        domains: list[str] = []
+        for raw in value:
+            domain = raw.strip().lower()
+            if "@" in domain or any(char.isspace() for char in domain):
+                raise ValueError(f"Invalid domain '{raw}'. Use the bare domain, like empresa.com.")
+            if not DOMAIN_PATTERN.match(domain):
+                raise ValueError(f"Invalid domain '{raw}'. Use the bare domain, like empresa.com.")
+            if domain not in domains:
+                domains.append(domain)
+        return domains
 
     @field_validator("ai_provider")
     @classmethod

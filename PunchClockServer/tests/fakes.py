@@ -52,6 +52,7 @@ from punch_clock.modules.timesheets.application.ports.closed_month_reader import
     ScheduleSnapshot,
 )
 from punch_clock.modules.users.domain.employee_status import EmployeeStatus
+from punch_clock.modules.users.domain.registration_status import RegistrationStatus
 from punch_clock.modules.users.domain.user import User
 from punch_clock.modules.users.domain.user_role import COMPANY_ROLES, UserRole
 from punch_clock.shared.audit import AuditEvent
@@ -96,7 +97,10 @@ class InMemoryUserRepository:
         )
 
     async def list_all(self) -> list[User]:
-        return sorted(self.users.values(), key=lambda user: user.full_name)
+        return sorted(
+            (user for user in self.users.values() if user.is_approved),
+            key=lambda user: user.full_name,
+        )
 
     async def list_active(self) -> list[User]:
         return [user for user in await self.list_all() if user.is_active]
@@ -109,12 +113,14 @@ class InMemoryUserRepository:
         page_size: int,
         manager_id: UUID | None = None,
         user_ids: Collection[UUID] | None = None,
+        registration_status: RegistrationStatus = RegistrationStatus.APPROVED,
     ) -> tuple[list[User], int]:
         term = (search or "").casefold()
         matching = [
             user
             for user in self.users.values()
-            if (user_ids is None or user.id in user_ids)
+            if user.registration_status == registration_status
+            and (user_ids is None or user.id in user_ids)
             and (manager_id is None or user.manager_id == manager_id)
             and (
                 not term
@@ -150,7 +156,8 @@ class InMemoryUserRepository:
         names = {
             user.department
             for user in self.users.values()
-            if user.department
+            if user.is_approved
+            and user.department
             and user.department.strip()
             and (user_ids is None or user.id in user_ids)
         }
@@ -163,11 +170,17 @@ class InMemoryUserRepository:
         return [
             user.id
             for user in self.users.values()
-            if user.is_active and any(role in COMPANY_ROLES for role in user.roles)
+            if user.is_active
+            and user.is_approved
+            and any(role in COMPANY_ROLES for role in user.roles)
         ]
 
     async def list_direct_report_ids(self, manager_id: UUID) -> list[UUID]:
-        return [user.id for user in self.users.values() if user.manager_id == manager_id]
+        return [
+            user.id
+            for user in self.users.values()
+            if user.manager_id == manager_id and user.is_approved
+        ]
 
     async def count_active_reports(self, manager_id: UUID) -> int:
         return sum(
@@ -188,7 +201,11 @@ class InMemoryUserRepository:
 
     async def list_managers(self) -> list[User]:
         return sorted(
-            (user for user in self.users.values() if user.is_active and user.is_manager),
+            (
+                user
+                for user in self.users.values()
+                if user.is_active and user.is_approved and user.is_manager
+            ),
             key=lambda user: (user.full_name.casefold(), str(user.id)),
         )
 
@@ -1301,6 +1318,7 @@ def make_user(
     is_active: bool = True,
     registration_number: str | None = None,
     manager_id: UUID | None = None,
+    registration_status: RegistrationStatus = RegistrationStatus.APPROVED,
 ) -> User:
     return User(
         id=uuid4(),
@@ -1313,6 +1331,7 @@ def make_user(
         is_active=is_active,
         registration_number=registration_number,
         manager_id=manager_id,
+        registration_status=registration_status,
     )
 
 

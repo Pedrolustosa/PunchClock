@@ -48,8 +48,7 @@
       "submitting": "Entrando...",
       "noAccount": "Ainda não tem conta?",
       "createAccount": "Criar conta",
-      "invalidCredentials": "E-mail ou senha inválidos.",
-      "registered": "Conta criada com sucesso. Entre para continuar."
+      "invalidCredentials": "E-mail ou senha inválidos."
     },
     "register": {
       "title": "Criar conta",
@@ -69,7 +68,9 @@
       "submit": "Criar conta",
       "submitting": "Criando conta...",
       "haveAccount": "Já tem uma conta?",
-      "signIn": "Entrar"
+      "signIn": "Entrar",
+      "pending": "Cadastro enviado. Aguarde a aprovação do RH para entrar.",
+      "disabled": "O cadastro público está desativado."
     }
   },
   "common": {
@@ -671,6 +672,8 @@
       "Employee.Updated": "Funcionário atualizado",
       "Employee.Activated": "Funcionário ativado",
       "Employee.Deactivated": "Funcionário desativado",
+      "Employee.RegistrationApproved": "Cadastro aprovado",
+      "Employee.RegistrationRejected": "Cadastro rejeitado",
       "Role.Assigned": "Perfil atribuído",
       "Role.Removed": "Perfil removido",
       "Schedule.Updated": "Jornada alterada",
@@ -744,7 +747,8 @@
       "previousMode": "Modo anterior",
       "version": "Versão do aviso",
       "olderThanDays": "Anteriores a (dias)",
-      "count": "Registros"
+      "count": "Registros",
+      "registrationStatus": "Situação do cadastro"
     }
   },
   "employees": {
@@ -830,6 +834,19 @@
     "picker": {
       "me": "Eu",
       "inactive": "(inativo)"
+    },
+    "registration": {
+      "tab": "Cadastros pendentes",
+      "approve": "Aprovar",
+      "reject": "Rejeitar",
+      "rejectReason": "Motivo (opcional)",
+      "rejectConfirm": "Rejeitar este cadastro?",
+      "empty": "Nenhum cadastro pendente.",
+      "status": {
+        "Approved": "Aprovado",
+        "Pending": "Pendente",
+        "Rejected": "Rejeitado"
+      }
     }
   },
   "schedule": {

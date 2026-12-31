@@ -14,7 +14,13 @@ import {
   tap,
 } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { AuthResponse, LoginRequest, RegisterRequest } from '../models/auth.model';
+import {
+  AuthResponse,
+  LoginRequest,
+  RegisterRequest,
+  RegistrationResult,
+  RegistrationStatusResponse,
+} from '../models/auth.model';
 import { User } from '../models/user.model';
 import { NotificationService } from './notification.service';
 import { TokenStorageService } from './token-storage.service';
@@ -58,8 +64,15 @@ export class AuthService {
       .pipe(tap((response) => this.startSession(response)));
   }
 
-  register(payload: RegisterRequest): Observable<User> {
-    return this.http.post<User>(`${this.baseUrl}/register`, payload);
+  register(payload: RegisterRequest): Observable<RegistrationResult> {
+    return this.http.post<RegistrationResult>(`${this.baseUrl}/register`, payload);
+  }
+
+  registrationEnabled(): Observable<boolean> {
+    return this.http.get<RegistrationStatusResponse>(`${this.baseUrl}/registration-status`).pipe(
+      map((response) => response.enabled === true),
+      catchError(() => of(false)),
+    );
   }
 
   refreshTokens(): Observable<AuthResponse> {
