@@ -1,6 +1,7 @@
+from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Cookie, Depends
 
 from punch_clock.core.dependencies import (
     AssignRoleHandlerDep,
@@ -9,6 +10,7 @@ from punch_clock.core.dependencies import (
     UpdateProfileHandlerDep,
 )
 from punch_clock.core.security import CurrentUserDep, require_roles
+from punch_clock.modules.auth.application.refresh_cookie import REFRESH_COOKIE
 from punch_clock.modules.users.application.commands.assign_role_command import AssignRoleCommand
 from punch_clock.modules.users.application.commands.remove_role_command import RemoveRoleCommand
 from punch_clock.modules.users.application.commands.update_profile_command import (
@@ -24,6 +26,8 @@ from punch_clock.modules.users.domain.user_role import UserRole
 
 router = APIRouter(prefix="/api/users", tags=["Users"])
 
+RefreshCookie = Annotated[str | None, Cookie(alias=REFRESH_COOKIE)]
+
 
 @router.get("/me")
 async def get_me(current_user: CurrentUserDep, handler: GetProfileHandlerDep) -> UserDto:
@@ -35,6 +39,7 @@ async def update_me(
     request: UpdateProfileRequest,
     current_user: CurrentUserDep,
     handler: UpdateProfileHandlerDep,
+    refresh_cookie: RefreshCookie = None,
 ) -> UserDto:
     return await handler.handle(
         UpdateProfileCommand(
@@ -43,6 +48,7 @@ async def update_me(
             phone_number=request.phone_number,
             current_password=request.current_password,
             new_password=request.new_password,
+            refresh_token=refresh_cookie,
         )
     )
 

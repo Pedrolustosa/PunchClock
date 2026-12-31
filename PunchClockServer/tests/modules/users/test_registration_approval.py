@@ -87,7 +87,8 @@ def reject_handler(
     repository = InMemoryUserRepository(list(users))
     unit_of_work = FakeUnitOfWork()
     audit = FakeAuditLogger()
-    return RejectEmployeeHandler(repository, unit_of_work, audit), repository, unit_of_work, audit
+    handler = RejectEmployeeHandler(repository, FakeSessionRevoker(), unit_of_work, audit)
+    return handler, repository, unit_of_work, audit
 
 
 async def test_approval_activates_the_account_in_one_commit() -> None:

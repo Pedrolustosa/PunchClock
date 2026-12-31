@@ -4,8 +4,9 @@ from typing import Annotated
 from fastapi import Depends
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
-from punch_clock.core.dependencies import TokenServiceDep
+from punch_clock.core.dependencies import AuthenticateHandlerDep
 from punch_clock.modules.auth.application.dtos.authenticated_user import AuthenticatedUser
+from punch_clock.modules.auth.application.queries.authenticate_query import AuthenticateQuery
 from punch_clock.modules.auth.domain.exceptions import AuthenticationRequiredError
 from punch_clock.modules.users.domain.user_role import UserRole
 from punch_clock.shared.exceptions import ForbiddenError
@@ -16,11 +17,11 @@ bearer_scheme = HTTPBearer(auto_error=False)
 
 async def get_current_user(
     credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer_scheme)],
-    token_service: TokenServiceDep,
+    handler: AuthenticateHandlerDep,
 ) -> AuthenticatedUser:
     if credentials is None:
         raise AuthenticationRequiredError()
-    return token_service.decode_access_token(credentials.credentials)
+    return await handler.handle(AuthenticateQuery(access_token=credentials.credentials))
 
 
 CurrentUserDep = Annotated[AuthenticatedUser, Depends(get_current_user)]

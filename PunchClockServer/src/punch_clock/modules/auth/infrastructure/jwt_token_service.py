@@ -6,7 +6,7 @@ from uuid import UUID, uuid4
 import jwt
 
 from punch_clock.core.config import Settings
-from punch_clock.modules.auth.application.dtos.authenticated_user import AuthenticatedUser
+from punch_clock.modules.auth.application.dtos.access_token_claims import AccessTokenClaims
 from punch_clock.modules.auth.application.dtos.issued_refresh_token import IssuedRefreshToken
 from punch_clock.modules.auth.domain.exceptions import InvalidAccessTokenError
 from punch_clock.modules.users.domain.user import User
@@ -31,10 +31,11 @@ class JwtTokenService:
             "iss": self._settings.jwt_issuer,
             "aud": self._settings.jwt_audience,
             "role": [role.value for role in user.roles],
+            "sv": user.session_version,
         }
         return jwt.encode(payload, self._signing_key, algorithm=ALGORITHM)
 
-    def decode_access_token(self, token: str) -> AuthenticatedUser:
+    def decode_access_token(self, token: str) -> AccessTokenClaims:
         try:
             payload = jwt.decode(
                 token,
@@ -48,15 +49,10 @@ class JwtTokenService:
         except (jwt.PyJWTError, ValueError) as error:
             raise InvalidAccessTokenError() from error
 
-        roles = payload.get("role", [])
-        if isinstance(roles, str):
-            roles = [roles]
-        return AuthenticatedUser(
-            user_id=user_id,
-            email=payload.get("email", ""),
-            full_name=payload.get("name", ""),
-            roles=tuple(roles),
-        )
+        session_version = payload.get("sv", 0)
+        if type(session_version) is not int:
+            raise InvalidAccessTokenError()
+        return AccessTokenClaims(user_id=user_id, session_version=session_version)
 
     def issue_refresh_token(self) -> IssuedRefreshToken:
         token = secrets.token_urlsafe(48)

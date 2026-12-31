@@ -70,6 +70,9 @@ from punch_clock.modules.audit.application.services.audit_logger_service import 
 from punch_clock.modules.audit.infrastructure.audit_log_repository import (
     SqlAlchemyAuditLogRepository,
 )
+from punch_clock.modules.auth.application.handlers.authenticate_handler import (
+    AuthenticateHandler,
+)
 from punch_clock.modules.auth.application.handlers.get_registration_status_handler import (
     GetRegistrationStatusHandler,
 )
@@ -478,9 +481,10 @@ NotificationPublisherDep = Annotated[NotificationPublisher, Depends(get_notifica
 
 def get_session_revoker(
     refresh_tokens: RefreshTokenRepositoryDep,
+    tokens: TokenServiceDep,
     clock: ClockDep,
 ) -> SessionRevoker:
-    return RefreshTokenSessionRevoker(refresh_tokens, clock)
+    return RefreshTokenSessionRevoker(refresh_tokens, tokens, clock)
 
 
 SessionRevokerDep = Annotated[SessionRevoker, Depends(get_session_revoker)]
@@ -569,6 +573,15 @@ def get_refresh_token_handler(
     return RefreshTokenHandler(users, tokens, refresh_tokens, unit_of_work)
 
 
+def get_authenticate_handler(
+    users: UserRepositoryDep, tokens: TokenServiceDep
+) -> AuthenticateHandler:
+    return AuthenticateHandler(users, tokens)
+
+
+AuthenticateHandlerDep = Annotated[AuthenticateHandler, Depends(get_authenticate_handler)]
+
+
 def get_logout_handler(
     tokens: TokenServiceDep,
     refresh_tokens: RefreshTokenRepositoryDep,
@@ -584,9 +597,10 @@ def get_get_profile_handler(users: UserRepositoryDep) -> GetProfileHandler:
 def get_update_profile_handler(
     users: UserRepositoryDep,
     hasher: PasswordHasherDep,
+    sessions: SessionRevokerDep,
     unit_of_work: UnitOfWorkDep,
 ) -> UpdateProfileHandler:
-    return UpdateProfileHandler(users, hasher, unit_of_work)
+    return UpdateProfileHandler(users, hasher, sessions, unit_of_work)
 
 
 def get_assign_role_handler(
@@ -663,10 +677,11 @@ def get_approve_employee_handler(
 
 def get_reject_employee_handler(
     users: UserRepositoryDep,
+    sessions: SessionRevokerDep,
     unit_of_work: UnitOfWorkDep,
     audit: AuditLoggerDep,
 ) -> RejectEmployeeHandler:
-    return RejectEmployeeHandler(users, unit_of_work, audit)
+    return RejectEmployeeHandler(users, sessions, unit_of_work, audit)
 
 
 def get_work_site_repository(session: SessionDep) -> WorkSiteRepository:

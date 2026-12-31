@@ -6,6 +6,7 @@ from punch_clock.modules.users.application.commands.update_profile_command impor
 )
 from punch_clock.modules.users.application.dtos.user_dto import UserDto
 from punch_clock.modules.users.application.mappers import to_user_dto
+from punch_clock.modules.users.application.ports.session_revoker import SessionRevoker
 from punch_clock.modules.users.application.ports.user_repository import UserRepository
 from punch_clock.modules.users.domain.exceptions import (
     CurrentPasswordRequiredError,
@@ -21,10 +22,12 @@ class UpdateProfileHandler:
         self,
         users: UserRepository,
         hasher: PasswordHasher,
+        sessions: SessionRevoker,
         unit_of_work: UnitOfWork,
     ) -> None:
         self._users = users
         self._hasher = hasher
+        self._sessions = sessions
         self._unit_of_work = unit_of_work
 
     async def handle(self, command: UpdateProfileCommand) -> UserDto:
@@ -47,5 +50,7 @@ class UpdateProfileHandler:
             password_hash=password_hash,
         )
         await self._users.update(updated)
+        if command.new_password:
+            await self._sessions.revoke_others(user.id, command.refresh_token)
         await self._unit_of_work.commit()
         return to_user_dto(updated)

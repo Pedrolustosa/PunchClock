@@ -11,7 +11,13 @@ from punch_clock.modules.users.domain.exceptions import (
     InvalidCurrentPasswordError,
 )
 from punch_clock.modules.users.domain.user import User
-from tests.fakes import FakePasswordHasher, FakeUnitOfWork, InMemoryUserRepository, make_user
+from tests.fakes import (
+    FakePasswordHasher,
+    FakeSessionRevoker,
+    FakeUnitOfWork,
+    InMemoryUserRepository,
+    make_user,
+)
 
 
 def build_handler(
@@ -19,7 +25,9 @@ def build_handler(
     unit_of_work: FakeUnitOfWork,
 ) -> tuple[UpdateProfileHandler, InMemoryUserRepository]:
     users = InMemoryUserRepository([user])
-    return UpdateProfileHandler(users, FakePasswordHasher(), unit_of_work), users
+    return UpdateProfileHandler(
+        users, FakePasswordHasher(), FakeSessionRevoker(), unit_of_work
+    ), users
 
 
 def command(

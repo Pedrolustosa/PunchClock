@@ -22,6 +22,7 @@ from punch_clock.modules.users.infrastructure.refresh_token_session_revoker impo
 from tests.fakes import (
     FakeAuditLogger,
     FakeSessionRevoker,
+    FakeTokenService,
     FakeUnitOfWork,
     FixedClock,
     InMemoryRefreshTokenRepository,
@@ -147,7 +148,9 @@ async def test_session_revoker_revokes_only_active_tokens_of_the_user() -> None:
         await refresh_tokens.add(token)
     now = datetime(2026, 12, 23, 12, 0, tzinfo=UTC)
 
-    await RefreshTokenSessionRevoker(refresh_tokens, FixedClock(now)).revoke_all(employee.id)
+    await RefreshTokenSessionRevoker(
+        refresh_tokens, FakeTokenService(), FixedClock(now)
+    ).revoke_all(employee.id)
 
     assert refresh_tokens.tokens[active.id].revoked_at == now
     assert refresh_tokens.tokens[already_revoked.id].revoked_at != now

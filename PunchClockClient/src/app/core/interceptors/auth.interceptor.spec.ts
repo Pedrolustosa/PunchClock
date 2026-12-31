@@ -86,6 +86,47 @@ describe('authInterceptor', () => {
     expect(auth.forceLogout).toHaveBeenCalledTimes(1);
   });
 
+  it('logs out once and sends nothing else when the refresh fails for concurrent requests', async () => {
+    auth.forceLogout.mockImplementation(() => auth.hasSession.mockReturnValue(false));
+    const first = firstValueFrom(http.get(`${API}/punches/today`));
+    const second = firstValueFrom(http.get(`${API}/schedules/me`));
+
+    controller.expectOne(`${API}/punches/today`).flush(null, { status: 401, statusText: 'Unauthorized' });
+    controller.expectOne(`${API}/schedules/me`).flush(null, { status: 401, statusText: 'Unauthorized' });
+    refresh.error(new Error('refresh failed'));
+
+    await expect(first).rejects.toThrow('refresh failed');
+    await expect(second).rejects.toThrow('refresh failed');
+    expect(auth.forceLogout).toHaveBeenCalledTimes(1);
+    controller.expectNone(() => true);
+  });
+
+  it('logs out without refreshing again when the retried request is still unauthorized', async () => {
+    const response = firstValueFrom(http.get(`${API}/users/me`));
+
+    controller.expectOne(`${API}/users/me`).flush(null, { status: 401, statusText: 'Unauthorized' });
+    refresh.next(makeSession('fresh'));
+    refresh.complete();
+    controller.expectOne(`${API}/users/me`).flush(null, { status: 401, statusText: 'Unauthorized' });
+
+    await expect(response).rejects.toMatchObject({ status: 401 });
+    expect(auth.refreshTokens).toHaveBeenCalledTimes(1);
+    expect(auth.forceLogout).toHaveBeenCalledTimes(1);
+    controller.expectNone(() => true);
+  });
+
+  it('keeps the session when the retried request fails for another reason', async () => {
+    const response = firstValueFrom(http.get(`${API}/users/me`));
+
+    controller.expectOne(`${API}/users/me`).flush(null, { status: 401, statusText: 'Unauthorized' });
+    refresh.next(makeSession('fresh'));
+    refresh.complete();
+    controller.expectOne(`${API}/users/me`).flush(null, { status: 403, statusText: 'Forbidden' });
+
+    await expect(response).rejects.toMatchObject({ status: 403 });
+    expect(auth.forceLogout).not.toHaveBeenCalled();
+  });
+
   it('does not refresh without a session', async () => {
     auth.hasSession.mockReturnValue(false);
     const response = firstValueFrom(http.get(`${API}/punches/today`));

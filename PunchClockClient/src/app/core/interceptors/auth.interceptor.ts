@@ -16,6 +16,16 @@ function isSessionEndpoint(url: string): boolean {
   return SESSION_ENDPOINTS.some((endpoint) => url.startsWith(`${API_PREFIX}${endpoint}`));
 }
 
+function isUnauthorized(error: unknown): boolean {
+  return error instanceof HttpErrorResponse && error.status === 401;
+}
+
+function endSession(authService: AuthService): void {
+  if (authService.hasSession()) {
+    authService.forceLogout();
+  }
+}
+
 function withToken(request: HttpRequest<unknown>, token: string | null): HttpRequest<unknown> {
   return token ? request.clone({ setHeaders: { Authorization: `Bearer ${token}` } }) : request;
 }
@@ -30,16 +40,24 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
 
   return next(withToken(request, storage.getAccessToken())).pipe(
     catchError((error: unknown) => {
-      const isUnauthorized = error instanceof HttpErrorResponse && error.status === 401;
-      if (!isUnauthorized || !authService.hasSession()) {
+      if (!isUnauthorized(error) || !authService.hasSession()) {
         return throwError(() => error);
       }
       return authService.refreshTokens().pipe(
         catchError((refreshError: unknown) => {
-          authService.forceLogout();
+          endSession(authService);
           return throwError(() => refreshError);
         }),
-        switchMap((response) => next(withToken(request, response.accessToken))),
+        switchMap((response) =>
+          next(withToken(request, response.accessToken)).pipe(
+            catchError((retryError: unknown) => {
+              if (isUnauthorized(retryError)) {
+                endSession(authService);
+              }
+              return throwError(() => retryError);
+            }),
+          ),
+        ),
       );
     }),
   );

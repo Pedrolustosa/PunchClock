@@ -51,6 +51,7 @@ class SetEmployeeActiveHandler:
             await ensure_has_no_active_reports(self._users, user)
             updated = user.deactivate()
             await self._users.update(updated)
+            await self._users.bump_session_version(user.id)
             await self._sessions.revoke_all(user.id)
 
         await self._audit.record(

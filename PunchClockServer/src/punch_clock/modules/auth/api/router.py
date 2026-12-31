@@ -20,6 +20,7 @@ from punch_clock.modules.auth.application.commands.register_command import Regis
 from punch_clock.modules.auth.application.queries.get_registration_status_query import (
     GetRegistrationStatusQuery,
 )
+from punch_clock.modules.auth.application.refresh_cookie import REFRESH_COOKIE
 from punch_clock.modules.auth.application.requests.login_request import LoginRequest
 from punch_clock.modules.auth.application.requests.register_request import RegisterRequest
 from punch_clock.modules.auth.application.responses.auth_response import AuthResponse
@@ -32,7 +33,6 @@ from punch_clock.modules.auth.application.responses.registration_status_response
 from punch_clock.modules.auth.application.responses.session_response import SessionResponse
 from punch_clock.modules.auth.domain.exceptions import InvalidRefreshTokenError
 
-REFRESH_COOKIE = "punchclock_refresh"
 REFRESH_COOKIE_PATH = "/api/auth"
 SECONDS_PER_DAY = 86_400
 

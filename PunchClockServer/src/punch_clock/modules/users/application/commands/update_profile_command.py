@@ -9,3 +9,4 @@ class UpdateProfileCommand:
     phone_number: str | None
     current_password: str | None
     new_password: str | None
+    refresh_token: str | None = None

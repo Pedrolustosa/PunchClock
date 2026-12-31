@@ -1,9 +1,10 @@
 from collections.abc import Collection
 from uuid import UUID
 
-from sqlalchemy import Select, func, or_, select
+from sqlalchemy import Select, func, or_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import joinedload
 
 from punch_clock.modules.users.domain.employee_status import EmployeeStatus
 from punch_clock.modules.users.domain.exceptions import (
@@ -35,6 +36,7 @@ def to_entity(model: UserModel) -> User:
         department=model.department,
         manager_id=model.manager_id,
         registration_status=RegistrationStatus(model.registration_status),
+        session_version=model.session_version,
     )
 
 
@@ -91,6 +93,20 @@ class SqlAlchemyUserRepository:
     async def get_by_id(self, user_id: UUID) -> User | None:
         model = await self._session.get(UserModel, user_id)
         return to_entity(model) if model else None
+
+    async def get_for_session(self, user_id: UUID) -> User | None:
+        result = await self._session.execute(
+            select(UserModel).options(joinedload(UserModel.roles)).where(UserModel.id == user_id)
+        )
+        model = result.unique().scalar_one_or_none()
+        return to_entity(model) if model else None
+
+    async def bump_session_version(self, user_id: UUID) -> None:
+        await self._session.execute(
+            update(UserModel)
+            .where(UserModel.id == user_id)
+            .values(session_version=UserModel.session_version + 1)
+        )
 
     async def list_by_ids(self, user_ids: Collection[UUID]) -> list[User]:
         if not user_ids:
@@ -254,6 +270,7 @@ class SqlAlchemyUserRepository:
             department=user.department,
             manager_id=user.manager_id,
             registration_status=user.registration_status.value,
+            session_version=user.session_version,
             roles=[UserRoleModel(user_id=user.id, role_name=role.value) for role in user.roles],
         )
         self._session.add(model)
