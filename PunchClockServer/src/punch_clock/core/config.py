@@ -55,6 +55,8 @@ class Settings(BaseSettings):
     registration_max_attempts_per_address: int = Field(default=10, ge=1)
     registration_window_minutes: int = Field(default=60, ge=1)
     allow_self_registration: bool = False
+    expose_docs: bool = False
+    enable_hsts: bool = False
     self_registration_allowed_domains: list[str] = Field(default_factory=list)
     ai_provider: str = "none"
     ai_api_key: SecretStr | None = None
