@@ -19,6 +19,18 @@ export const WEEKDAYS: readonly Weekday[] = [
   'Sunday',
 ];
 
+export interface ScheduleVersion {
+  userId: string;
+  effectiveFrom: string;
+  startTime: string;
+  endTime: string;
+  lunchMinutes: number;
+  toleranceMinutes: number;
+  workDays: Weekday[];
+  dailyMinutes: number;
+  updatedAt: string | null;
+}
+
 export interface Schedule {
   userId: string;
   startTime: string;
@@ -29,6 +41,16 @@ export interface Schedule {
   dailyMinutes: number;
   isDefault: boolean;
   updatedAt: string | null;
+  effectiveFrom: string | null;
+  upcoming: ScheduleVersion | null;
+}
+
+export interface UpsertScheduleResponse extends Schedule {
+  affectedPastMonths: string[];
+}
+
+export interface ScheduleHistoryResponse {
+  items: ScheduleVersion[];
 }
 
 export interface EmployeeSchedule {
@@ -46,4 +68,5 @@ export interface UpsertScheduleRequest {
   lunchMinutes: number;
   toleranceMinutes: number;
   workDays: Weekday[];
+  effectiveFrom?: string;
 }

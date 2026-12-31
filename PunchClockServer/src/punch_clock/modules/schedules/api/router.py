@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends
 from punch_clock.core.dependencies import (
     GetEmployeeScheduleHandlerDep,
     GetMyScheduleHandlerDep,
+    GetScheduleHistoryHandlerDep,
     ListSchedulesHandlerDep,
     UpsertScheduleHandlerDep,
 )
@@ -22,6 +23,9 @@ from punch_clock.modules.schedules.application.queries.get_employee_schedule_que
 from punch_clock.modules.schedules.application.queries.get_my_schedule_query import (
     GetMyScheduleQuery,
 )
+from punch_clock.modules.schedules.application.queries.get_schedule_history_query import (
+    GetScheduleHistoryQuery,
+)
 from punch_clock.modules.schedules.application.queries.list_schedules_query import (
     ListSchedulesQuery,
 )
@@ -30,6 +34,12 @@ from punch_clock.modules.schedules.application.requests.upsert_schedule_request 
 )
 from punch_clock.modules.schedules.application.responses.employee_schedules_response import (
     EmployeeSchedulesResponse,
+)
+from punch_clock.modules.schedules.application.responses.schedule_history_response import (
+    ScheduleHistoryResponse,
+)
+from punch_clock.modules.schedules.application.responses.upsert_schedule_response import (
+    UpsertScheduleResponse,
 )
 from punch_clock.modules.users.domain.user_role import COMPANY_ROLES
 
@@ -57,13 +67,21 @@ async def get_employee_schedule(
     return await handler.handle(GetEmployeeScheduleQuery(user_id=user_id))
 
 
+@router.get("/{user_id}/history", dependencies=[Depends(require_roles(*COMPANY_ROLES))])
+async def get_schedule_history(
+    user_id: UUID,
+    handler: GetScheduleHistoryHandlerDep,
+) -> ScheduleHistoryResponse:
+    return await handler.handle(GetScheduleHistoryQuery(user_id=user_id))
+
+
 @router.put("/{user_id}", dependencies=[Depends(require_roles(*COMPANY_ROLES))])
 async def upsert_schedule(
     user_id: UUID,
     request: UpsertScheduleRequest,
     current_user: CurrentUserDep,
     handler: UpsertScheduleHandlerDep,
-) -> ScheduleDto:
+) -> UpsertScheduleResponse:
     return await handler.handle(
         UpsertScheduleCommand(
             user_id=user_id,
@@ -73,5 +91,6 @@ async def upsert_schedule(
             tolerance_minutes=request.tolerance_minutes,
             work_days=tuple(request.work_days),
             actor_id=current_user.user_id,
+            effective_from=request.effective_from,
         )
     )

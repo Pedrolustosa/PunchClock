@@ -7,6 +7,9 @@ from punch_clock.modules.schedules.domain.weekday import Weekday
 
 MAX_LUNCH_MINUTES = 240
 MAX_TOLERANCE_MINUTES = 60
+EPOCH = date(2000, 1, 1)
+MIN_EFFECTIVE_FROM = date(2000, 1, 2)
+MAX_DAYS_AHEAD = 366
 
 
 def minutes_of_day(value: time) -> int:
@@ -22,6 +25,7 @@ class WorkSchedule:
     tolerance_minutes: int
     work_days: frozenset[Weekday]
     updated_at: datetime | None = None
+    effective_from: date = EPOCH
 
     def __post_init__(self) -> None:
         if self.end_time <= self.start_time:

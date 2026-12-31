@@ -6,7 +6,10 @@ import {
   EmployeeSchedule,
   EmployeeSchedulesResponse,
   Schedule,
+  ScheduleHistoryResponse,
+  ScheduleVersion,
   UpsertScheduleRequest,
+  UpsertScheduleResponse,
 } from '../../core/models/schedule.model';
 
 @Injectable({ providedIn: 'root' })
@@ -28,7 +31,13 @@ export class ScheduleService {
     return this.http.get<EmployeeSchedule>(`${this.url}/${userId}`);
   }
 
-  save(userId: string, payload: UpsertScheduleRequest): Observable<Schedule> {
-    return this.http.put<Schedule>(`${this.url}/${userId}`, payload);
+  loadHistory(userId: string): Observable<ScheduleVersion[]> {
+    return this.http
+      .get<ScheduleHistoryResponse>(`${this.url}/${userId}/history`)
+      .pipe(map((response) => response.items));
+  }
+
+  save(userId: string, payload: UpsertScheduleRequest): Observable<UpsertScheduleResponse> {
+    return this.http.put<UpsertScheduleResponse>(`${this.url}/${userId}`, payload);
   }
 }

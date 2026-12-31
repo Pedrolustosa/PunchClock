@@ -10,6 +10,7 @@ from punch_clock.modules.inconsistencies.infrastructure.sql_finding_input_reader
 )
 from punch_clock.modules.punches.domain.punch import Punch
 from punch_clock.modules.punches.domain.punch_type import PunchType
+from punch_clock.modules.schedules.application.schedule_book import ScheduleBook
 from tests.fakes import (
     InMemoryAbsenceRepository,
     InMemoryHolidayRepository,
@@ -48,7 +49,7 @@ class TestBuildDays:
         late = punch(day, PunchType.EXIT, datetime(2026, 12, 15, 1, 30, tzinfo=UTC))
         entry = punch(day, PunchType.ENTRY, at(day, 14))
 
-        [built] = build_days([late, entry], {}, [], set(), RECIFE)
+        [built] = build_days([late, entry], ScheduleBook.of([]), [], set(), RECIFE)
 
         assert [item.type for item in built.punches] == ["Entry", "Exit"]
         assert built.punches[1].at.hour == 22
@@ -59,8 +60,8 @@ class TestBuildDays:
     def test_uses_schedule_lunch_or_default(self) -> None:
         schedule = make_schedule(ANA, lunch=30)
 
-        [with_schedule] = build_days(full(MONDAY), {ANA: schedule}, [], set(), RECIFE)
-        [default] = build_days(full(MONDAY), {}, [], set(), RECIFE)
+        [with_schedule] = build_days(full(MONDAY), ScheduleBook.of([schedule]), [], set(), RECIFE)
+        [default] = build_days(full(MONDAY), ScheduleBook.of([]), [], set(), RECIFE)
 
         assert with_schedule.expected_lunch_minutes == 30
         assert default.expected_lunch_minutes == 60
@@ -68,7 +69,7 @@ class TestBuildDays:
     def test_holiday_and_weekend_are_not_work_days(self) -> None:
         saturday = date(2026, 12, 19)
 
-        days = build_days(full(MONDAY) + full(saturday), {}, [], {MONDAY}, RECIFE)
+        days = build_days(full(MONDAY) + full(saturday), ScheduleBook.of([]), [], {MONDAY}, RECIFE)
 
         assert [(day.is_work_day, day.expected_lunch_minutes) for day in days] == [
             (False, None),
@@ -80,7 +81,13 @@ class TestBuildDays:
         compensation = make_absence(ANA, MONDAY + timedelta(days=1), kind=AbsenceKind.COMPENSATION)
         tuesday = MONDAY + timedelta(days=1)
 
-        days = build_days(full(MONDAY) + full(tuesday), {}, [vacation, compensation], set(), RECIFE)
+        days = build_days(
+            full(MONDAY) + full(tuesday),
+            ScheduleBook.of([]),
+            [vacation, compensation],
+            set(),
+            RECIFE,
+        )
 
         assert [day.absence_kind for day in days] == ["Vacation", "Compensation"]
         assert all(day.expected_lunch_minutes is None for day in days)
@@ -92,7 +99,7 @@ class TestBuildDays:
     def test_holiday_with_vacation_is_not_flagged(self) -> None:
         vacation = make_absence(ANA, MONDAY)
 
-        days = build_days(full(MONDAY), {}, [vacation], {MONDAY}, RECIFE)
+        days = build_days(full(MONDAY), ScheduleBook.of([]), [vacation], {MONDAY}, RECIFE)
 
         assert detect_findings(days, []) == []
 

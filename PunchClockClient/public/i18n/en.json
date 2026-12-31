@@ -902,6 +902,20 @@
       "back": "Back to schedules"
     }
   },
+  "schedules": {
+    "effectiveFrom": "Effective from",
+    "effectiveSince": "In effect since {{date}}",
+    "upcoming": "Change scheduled from {{date}}",
+    "history": {
+      "title": "Schedule history",
+      "empty": "No changes recorded."
+    },
+    "retroactive": {
+      "title": "Change schedule on a past date",
+      "message": "This date is before today. Open months from it will be recalculated. Do you want to continue?"
+    },
+    "affectedMonths": "Recalculated months: {{months}}"
+  },
   "profile": {
     "title": "Profile",
     "subtitle": "Manage your personal information and password",
@@ -944,7 +958,8 @@
     "max": "The maximum value is {{max}}.",
     "endAfterStart": "The end time must be after the start time.",
     "lunchTooLong": "Lunch must be shorter than the time between start and end.",
-    "minDays": "Select at least one day."
+    "minDays": "Select at least one day.",
+    "dateRange": "Choose a date between {{min}} and {{max}}."
   },
   "errors": {
     "http": {
@@ -982,7 +997,8 @@
       "MonthClosed": "{{month}} was closed.",
       "IncompleteDay": "{{date}} is incomplete (no exit punch). Request an adjustment."
     },
-    "noteLabel": "Note: {{note}}"
+    "noteLabel": "Note: {{note}}",
+    "effectiveFrom": "From {{effectiveFrom}}."
   },
   "inconsistencies": {
     "title": "Time-clock inconsistencies",

@@ -425,8 +425,12 @@ async def test_schedule_update_records_before_and_after() -> None:
         ADMIN.id,
         target.id,
     )
-    assert first.details == {"before": None, "after": after}
-    assert second.details == {"before": after, "after": {**after, "startTime": time(9, 0)}}
+    assert first.details == {"effectiveFrom": "2026-12-24", "before": None, "after": after}
+    assert second.details == {
+        "effectiveFrom": "2026-12-24",
+        "before": after,
+        "after": {**after, "startTime": time(9, 0)},
+    }
 
 
 async def test_schedule_update_with_existing_schedule_uses_it_as_before() -> None:

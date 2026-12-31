@@ -29,6 +29,7 @@ from punch_clock.modules.schedules.domain.work_schedule import WorkSchedule
 from punch_clock.modules.timesheets.application.ports.closed_month_reader import (
     ClosureInfo,
     ScheduleSnapshot,
+    ScheduleSnapshotChange,
 )
 from punch_clock.modules.timesheets.application.timesheet_service import TimesheetService
 from punch_clock.modules.users.domain.user import User
@@ -120,6 +121,17 @@ class InMemoryClosedMonthReader:
                         lunch_minutes=snapshot.lunch_minutes,
                         tolerance_minutes=snapshot.tolerance_minutes,
                         work_days=snapshot.work_days,
+                        changes=tuple(
+                            ScheduleSnapshotChange(
+                                effective_from=change.effective_from,
+                                start_time=change.start_time,
+                                end_time=change.end_time,
+                                lunch_minutes=change.lunch_minutes,
+                                tolerance_minutes=change.tolerance_minutes,
+                                work_days=change.work_days,
+                            )
+                            for change in snapshot.schedule_changes
+                        ),
                     )
         return snapshots
 

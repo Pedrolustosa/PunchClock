@@ -23,3 +23,13 @@ export const atLeastOneChecked: ValidatorFn = (
   const values = Object.values(group.value as Record<string, boolean>);
   return values.some(Boolean) ? null : { minDays: true };
 };
+
+export function dateWithin(min: string, max: string): ValidatorFn {
+  return (control: AbstractControl): ValidationErrors | null => {
+    const value = control.value as string | null;
+    if (!value) {
+      return null;
+    }
+    return value < min || value > max ? { dateRange: { min, max } } : null;
+  };
+}

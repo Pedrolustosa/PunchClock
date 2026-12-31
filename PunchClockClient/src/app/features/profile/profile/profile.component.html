@@ -85,6 +85,7 @@
           </div>
         } @else if (schedule(); as mySchedule) {
           <app-schedule-summary [schedule]="mySchedule" />
+          <app-schedule-effective [schedule]="mySchedule" />
           @if (mySchedule.isDefault) {
             <p class="text-xs text-slate-500">{{ 'profile.schedule.defaultHint' | translate }}</p>
           }

@@ -5,7 +5,10 @@ from punch_clock.modules.closures.application.ports.month_summary_provider impor
     MonthSummaryProvider,
 )
 from punch_clock.modules.closures.domain.month_key import month_bounds
-from punch_clock.modules.closures.domain.month_snapshot import MonthSnapshot
+from punch_clock.modules.closures.domain.month_snapshot import (
+    MonthSnapshot,
+    SnapshotScheduleChange,
+)
 from punch_clock.modules.punches.application.ports.punch_repository import PunchRepository
 from punch_clock.modules.timesheets.application.month_period import MonthPeriod
 from punch_clock.modules.timesheets.application.month_summary import MonthSummary
@@ -44,6 +47,17 @@ def to_snapshot(closure_id: UUID, user_id: UUID, summary: MonthSummary) -> Month
         lunch_minutes=schedule.lunch_minutes,
         tolerance_minutes=schedule.tolerance_minutes,
         work_days=frozenset(schedule.work_days),
+        schedule_changes=tuple(
+            SnapshotScheduleChange(
+                effective_from=change.effective_from,
+                start_time=change.start_time,
+                end_time=change.end_time,
+                lunch_minutes=change.lunch_minutes,
+                tolerance_minutes=change.tolerance_minutes,
+                work_days=frozenset(change.work_days),
+            )
+            for change in summary.schedule_changes
+        ),
     )
 
 

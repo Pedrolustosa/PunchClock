@@ -1,5 +1,5 @@
 from collections import defaultdict
-from collections.abc import Collection, Mapping, Sequence
+from collections.abc import Callable, Collection, Mapping, Sequence
 from datetime import UTC, date, datetime, timedelta
 from uuid import UUID
 from zoneinfo import ZoneInfo
@@ -20,10 +20,8 @@ from punch_clock.modules.punches.application.ports.punch_repository import Punch
 from punch_clock.modules.schedules.application.ports.schedule_repository import (
     ScheduleRepository,
 )
-from punch_clock.modules.schedules.application.work_schedule import (
-    WorkSchedule,
-    default_schedule,
-)
+from punch_clock.modules.schedules.application.schedule_provider import ScheduleProvider
+from punch_clock.modules.schedules.application.work_schedule import Weekday, WorkSchedule
 from punch_clock.modules.timesheets.application.assembled_timesheet import AssembledTimesheet
 from punch_clock.modules.timesheets.application.dtos.timesheet_closure_dto import (
     TimesheetClosureDto,
@@ -53,6 +51,7 @@ from punch_clock.modules.timesheets.domain.exceptions import FutureMonthError
 from punch_clock.modules.timesheets.domain.holiday_mark import HolidayMark
 from punch_clock.modules.timesheets.domain.month_period import MonthPeriod
 from punch_clock.modules.timesheets.domain.timesheet import Timesheet
+from punch_clock.modules.timesheets.domain.workday_rules import WorkdayRules
 from punch_clock.modules.users.application.ports.user_repository import UserRepository
 from punch_clock.modules.users.domain.exceptions import UserNotFoundError
 from punch_clock.modules.users.domain.user import User
@@ -90,6 +89,9 @@ def to_holidays_by_date(holidays: Sequence[HolidayRecord]) -> dict[date, Holiday
     }
 
 
+type Segments = list[tuple[date, WorkSchedule]]
+
+
 def to_work_schedule(user_id: UUID, snapshot: ScheduleSnapshot) -> WorkSchedule:
     return WorkSchedule(
         user_id=user_id,
@@ -99,6 +101,45 @@ def to_work_schedule(user_id: UUID, snapshot: ScheduleSnapshot) -> WorkSchedule:
         tolerance_minutes=snapshot.tolerance_minutes,
         work_days=snapshot.work_days,
     )
+
+
+def snapshot_segments(user_id: UUID, snapshot: ScheduleSnapshot, period: MonthPeriod) -> Segments:
+    segments: Segments = [(period.first_day, to_work_schedule(user_id, snapshot))]
+    for change in sorted(snapshot.changes, key=lambda item: item.effective_from):
+        segments.append(
+            (
+                change.effective_from,
+                WorkSchedule(
+                    user_id=user_id,
+                    start_time=change.start_time,
+                    end_time=change.end_time,
+                    lunch_minutes=change.lunch_minutes,
+                    tolerance_minutes=change.tolerance_minutes,
+                    work_days=change.work_days,
+                    effective_from=change.effective_from,
+                ),
+            )
+        )
+    return segments
+
+
+def schedule_at(segments: Segments, day: date) -> WorkSchedule:
+    started = [schedule for start, schedule in segments if start <= day]
+    return started[-1] if started else segments[0][1]
+
+
+def rules_lookup(
+    segments: Segments,
+) -> Callable[[date], Mapping[Weekday, WorkdayRules]] | None:
+    if len(segments) == 1:
+        return None
+    rules = [(start, to_workday_rules(schedule)) for start, schedule in segments]
+
+    def for_day(day: date) -> Mapping[Weekday, WorkdayRules]:
+        started = [item for start, item in rules if start <= day]
+        return started[-1] if started else rules[0][1]
+
+    return for_day
 
 
 class TimesheetService:
@@ -136,7 +177,7 @@ class TimesheetService:
             raise FutureMonthError()
 
         user = await self._load_user(user_id)
-        timesheet, schedule = await self._calculate(user, period, today, now)
+        timesheet, segments = await self._calculate(user, period, today, now)
         response = to_timesheet_response(
             user.id,
             user.full_name,
@@ -145,7 +186,9 @@ class TimesheetService:
             await self._closure_of(period),
             await self._locations_of(timesheet),
         )
-        return TimesheetView(timesheet=response, schedule=schedule)
+        return TimesheetView(
+            timesheet=response, schedule=schedule_at(segments, min(today, period.last_day))
+        )
 
     async def month_totals(self, user_id: UUID, period: MonthPeriod) -> TimesheetTotalsDto:
         return (await self.month_summary(user_id, period)).totals
@@ -154,8 +197,12 @@ class TimesheetService:
         now = self._clock.now().astimezone(UTC)
         today = now.astimezone(self._time_zone).date()
         user = await self._load_user(user_id)
-        timesheet, schedule = await self._calculate(user, period, today, now)
-        return MonthSummary(totals=to_timesheet_totals_dto(timesheet), schedule=schedule)
+        timesheet, segments = await self._calculate(user, period, today, now)
+        return MonthSummary(
+            totals=to_timesheet_totals_dto(timesheet),
+            schedule=segments[0][1],
+            schedule_changes=tuple(schedule for _, schedule in segments[1:]),
+        )
 
     async def month_totals_for(
         self,
@@ -217,7 +264,7 @@ class TimesheetService:
 
     async def _calculate(
         self, user: User, period: MonthPeriod, today: date, now: datetime
-    ) -> tuple[Timesheet, WorkSchedule]:
+    ) -> tuple[Timesheet, Segments]:
         first_work_dates = {user.id: await self._first_work_date(user.id)}
         calculated = await self._calculate_many([(user.id, period)], first_work_dates, today, now)
         return calculated[(user.id, period)]
@@ -228,7 +275,7 @@ class TimesheetService:
         first_work_dates: Mapping[UUID, date | None],
         today: date,
         now: datetime,
-    ) -> dict[tuple[UUID, MonthPeriod], tuple[Timesheet, WorkSchedule]]:
+    ) -> dict[tuple[UUID, MonthPeriod], tuple[Timesheet, Segments]]:
         keys = list(dict.fromkeys(requests))
         if not keys:
             return {}
@@ -243,10 +290,9 @@ class TimesheetService:
             if self._closed_months is not None
             else {}
         )
-        current_schedules = {
-            schedule.user_id: schedule
-            for schedule in await self._schedules.list_by_user_ids(user_ids)
-        }
+        schedules = await ScheduleProvider(self._schedules).schedules_for_range(
+            user_ids, start, end
+        )
 
         punches_by_user: defaultdict[UUID, defaultdict[date, list[Punch]]] = defaultdict(
             lambda: defaultdict(list)
@@ -263,20 +309,20 @@ class TimesheetService:
             await self._holidays.list_between(start, end) if self._holidays is not None else []
         )
 
-        calculated: dict[tuple[UUID, MonthPeriod], tuple[Timesheet, WorkSchedule]] = {}
+        calculated: dict[tuple[UUID, MonthPeriod], tuple[Timesheet, Segments]] = {}
         for user_id, period in keys:
             snapshot = snapshots.get((user_id, str(period)))
-            schedule = (
-                to_work_schedule(user_id, snapshot)
+            segments = (
+                snapshot_segments(user_id, snapshot, period)
                 if snapshot is not None
-                else current_schedules.get(user_id) or default_schedule(user_id)
+                else schedules.segments(user_id, period.first_day, period.last_day)
             )
             user_punches = punches_by_user[user_id]
             timesheet = build_timesheet(
                 period,
                 today,
                 now,
-                to_workday_rules(schedule),
+                to_workday_rules(segments[0][1]),
                 {
                     day: punches
                     for day, punches in user_punches.items()
@@ -292,8 +338,9 @@ class TimesheetService:
                         if period.first_day <= holiday.date <= period.last_day
                     ]
                 ),
+                rules_for_day=rules_lookup(segments),
             )
-            calculated[(user_id, period)] = (timesheet, schedule)
+            calculated[(user_id, period)] = (timesheet, segments)
         return calculated
 
     async def _first_work_date(self, user_id: UUID) -> date | None:

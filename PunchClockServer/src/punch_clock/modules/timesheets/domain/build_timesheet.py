@@ -1,4 +1,4 @@
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from datetime import date, datetime, timedelta
 from operator import attrgetter
 
@@ -89,6 +89,7 @@ def build_timesheet(
     absences_by_date: Mapping[date, AbsenceMark] | None = None,
     first_punch_date: date | None = None,
     holidays_by_date: Mapping[date, HolidayMark] | None = None,
+    rules_for_day: Callable[[date], Mapping[Weekday, WorkdayRules]] | None = None,
 ) -> Timesheet:
     absences = absences_by_date or {}
     holidays = holidays_by_date or {}
@@ -97,7 +98,7 @@ def build_timesheet(
             day,
             today,
             now,
-            rules_by_weekday[Weekday.from_date(day)],
+            (rules_for_day(day) if rules_for_day else rules_by_weekday)[Weekday.from_date(day)],
             punches_by_date.get(day, ()),
             time_zone,
             absences.get(day),

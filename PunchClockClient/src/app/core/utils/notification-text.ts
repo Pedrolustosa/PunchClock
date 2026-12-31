@@ -10,7 +10,7 @@ const LOCALES: Record<LanguageCode, string> = {
   en: 'en-US',
 };
 
-const DATE_KEYS = new Set(['workDate', 'startDate', 'endDate', 'date']);
+const DATE_KEYS = new Set(['workDate', 'startDate', 'endDate', 'date', 'effectiveFrom']);
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const MONTH_PATTERN = /^\d{4}-\d{2}$/;
 const EMPTY_VALUE = '—';
@@ -96,10 +96,13 @@ export function describeNotification(
 ): NotificationText {
   const locale = LOCALES[language];
   const params = formatParams(notification.params, translate, locale);
-  const message =
+  const base =
     optional(translate, `notifications.kind.${notification.kind}`) !== null
       ? (translate.instant(`notifications.kind.${notification.kind}`, params) as string)
       : notification.kind;
+  const message = params['effectiveFrom']
+    ? `${base} ${translate.instant('notifications.effectiveFrom', params) as string}`
+    : base;
   const rawNote = notification.params?.['note'];
   const note =
     typeof rawNote === 'string' && rawNote.trim()

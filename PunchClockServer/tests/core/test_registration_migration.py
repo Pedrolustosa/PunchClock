@@ -33,7 +33,7 @@ def test_existing_users_become_approved(tmp_path: Path) -> None:
             ("a" * 32, "Ana", "ana@empresa.com", "hash", "2026-01-01 00:00:00", 0),
         )
 
-    alembic(database, "upgrade", "head")
+    alembic(database, "upgrade", "0018")
 
     with sqlite3.connect(database) as connection:
         status = connection.execute("SELECT registration_status FROM users").fetchall()
@@ -41,7 +41,7 @@ def test_existing_users_become_approved(tmp_path: Path) -> None:
     assert status == [("Approved",)]
     assert "ix_users_registration_status" in indexes
 
-    alembic(database, "downgrade", "-1")
+    alembic(database, "downgrade", "0017")
 
     with sqlite3.connect(database) as connection:
         columns = {row[1] for row in connection.execute("PRAGMA table_info(users)")}
