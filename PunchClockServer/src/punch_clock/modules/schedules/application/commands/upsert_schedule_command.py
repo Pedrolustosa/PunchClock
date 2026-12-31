@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-from datetime import time
+from datetime import date, time
 from uuid import UUID
 
 from punch_clock.modules.schedules.domain.weekday import Weekday
@@ -14,3 +14,4 @@ class UpsertScheduleCommand:
     tolerance_minutes: int
     work_days: tuple[Weekday, ...]
     actor_id: UUID | None = None
+    effective_from: date | None = None

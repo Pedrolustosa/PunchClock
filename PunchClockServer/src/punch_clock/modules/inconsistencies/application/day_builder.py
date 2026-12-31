@@ -1,5 +1,5 @@
 from collections import defaultdict
-from collections.abc import Collection, Iterable, Mapping, Sequence
+from collections.abc import Collection, Iterable, Sequence
 from datetime import date
 from uuid import UUID
 from zoneinfo import ZoneInfo
@@ -7,7 +7,7 @@ from zoneinfo import ZoneInfo
 from punch_clock.modules.absences.application.absence_marks import UserAbsenceMark
 from punch_clock.modules.inconsistencies.domain.day_punches import DayPunches, LocalPunch
 from punch_clock.modules.punches.application.day_validation import Punch
-from punch_clock.modules.schedules.application.work_schedule import WorkSchedule, default_schedule
+from punch_clock.modules.schedules.application.schedule_book import ScheduleBook
 
 
 def absence_on(marks: Sequence[UserAbsenceMark], day: date) -> str | None:
@@ -17,7 +17,7 @@ def absence_on(marks: Sequence[UserAbsenceMark], day: date) -> str | None:
 
 def build_days(
     punches: Iterable[Punch],
-    schedules: Mapping[UUID, WorkSchedule],
+    schedules: ScheduleBook,
     absences: Iterable[UserAbsenceMark],
     holidays: Collection[date],
     time_zone: ZoneInfo,
@@ -31,7 +31,7 @@ def build_days(
 
     days: list[DayPunches] = []
     for (user_id, work_date), items in sorted(grouped.items(), key=lambda pair: pair[0][1]):
-        schedule = schedules.get(user_id) or default_schedule(user_id)
+        schedule = schedules.on(user_id, work_date)
         absence_kind = absence_on(marks_by_user[user_id], work_date)
         is_holiday = work_date in holidays
         is_work_day = schedule.is_work_day(work_date) and not is_holiday

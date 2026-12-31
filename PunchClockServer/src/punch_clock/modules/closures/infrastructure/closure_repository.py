@@ -9,6 +9,7 @@ from punch_clock.modules.closures.domain.month_snapshot import MonthSnapshot
 from punch_clock.modules.closures.infrastructure.models import (
     MonthClosureModel,
     MonthSnapshotModel,
+    MonthSnapshotScheduleModel,
 )
 from punch_clock.modules.schedules.application.work_schedule import Weekday
 
@@ -55,6 +56,21 @@ def to_snapshot(model: MonthSnapshotModel) -> MonthSnapshot:
     )
 
 
+def to_schedule_change_models(snapshot: MonthSnapshot) -> list[MonthSnapshotScheduleModel]:
+    return [
+        MonthSnapshotScheduleModel(
+            snapshot_id=snapshot.id,
+            effective_from=change.effective_from,
+            start_time=change.start_time,
+            end_time=change.end_time,
+            lunch_minutes=change.lunch_minutes,
+            tolerance_minutes=change.tolerance_minutes,
+            work_days=to_work_days_text(change.work_days),
+        )
+        for change in snapshot.schedule_changes
+    ]
+
+
 def to_snapshot_model(snapshot: MonthSnapshot) -> MonthSnapshotModel:
     return MonthSnapshotModel(
         id=snapshot.id,
@@ -97,6 +113,10 @@ class SqlAlchemyClosureRepository:
         await self._session.flush()
         self._session.add_all([to_snapshot_model(snapshot) for snapshot in snapshots])
         await self._session.flush()
+        changes = [model for snapshot in snapshots for model in to_schedule_change_models(snapshot)]
+        if changes:
+            self._session.add_all(changes)
+            await self._session.flush()
 
     async def get_by_month(self, month: str) -> MonthClosure | None:
         model = await self._session.scalar(
@@ -117,6 +137,13 @@ class SqlAlchemyClosureRepository:
         return [to_snapshot(model) for model in models]
 
     async def delete(self, closure: MonthClosure) -> None:
+        await self._session.execute(
+            delete(MonthSnapshotScheduleModel).where(
+                MonthSnapshotScheduleModel.snapshot_id.in_(
+                    select(MonthSnapshotModel.id).where(MonthSnapshotModel.closure_id == closure.id)
+                )
+            )
+        )
         await self._session.execute(
             delete(MonthSnapshotModel).where(MonthSnapshotModel.closure_id == closure.id)
         )

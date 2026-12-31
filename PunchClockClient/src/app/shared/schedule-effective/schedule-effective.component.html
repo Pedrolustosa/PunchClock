@@ -1,0 +1,9 @@
+@if (since(); as date) {
+  <p class="text-sm text-slate-600">{{ 'schedules.effectiveSince' | translate: { date } }}</p>
+}
+@if (upcoming(); as next) {
+  <p class="alert border-amber-200 bg-amber-50 text-amber-800" role="status">
+    {{ 'schedules.upcoming' | translate: { date: next.date } }}
+    · {{ 'schedule.summary.timeValue' | translate: { start: next.start, end: next.end } }}
+  </p>
+}

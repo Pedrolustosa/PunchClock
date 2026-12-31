@@ -33,14 +33,30 @@
           {{ 'schedule.form.defaultNotice' | translate }}
         </div>
       }
+      @if (schedule(); as current) {
+        <app-schedule-effective [schedule]="current" />
+      }
       @if (saveSuccess()) {
-        <div class="alert alert-success" role="status">{{ 'schedule.form.saved' | translate }}</div>
+        <div class="alert alert-success" role="status">
+          <p>{{ 'schedule.form.saved' | translate }}</p>
+          @if (affectedMonthsText(); as months) {
+            <p class="mt-1">{{ 'schedules.affectedMonths' | translate: { months } }}</p>
+          }
+        </div>
       }
       @if (saveError(); as message) {
         <div class="alert alert-error" role="alert">{{ message }}</div>
       }
 
       <div class="grid gap-5 sm:grid-cols-2">
+        <div class="sm:col-span-2">
+          <label class="field-label" for="effectiveFrom">{{ 'schedules.effectiveFrom' | translate }}</label>
+          <input id="effectiveFrom" type="date" class="field-input sm:max-w-xs" formControlName="effectiveFrom" [min]="minDate" [max]="maxDate" />
+          @if (effectiveFromError(); as error) {
+            <p class="field-error">{{ error.key | translate: error.params }}</p>
+          }
+        </div>
+
         <div>
           <label class="field-label" for="startTime">{{ 'schedule.form.startTime' | translate }}</label>
           <input id="startTime" type="time" class="field-input" formControlName="startTime" />
@@ -100,5 +116,54 @@
         </button>
       </div>
     </form>
+
+    <section class="card mt-6 space-y-4" aria-labelledby="schedule-history-title">
+      <h2 id="schedule-history-title" class="text-base font-semibold text-slate-900">{{ 'schedules.history.title' | translate }}</h2>
+      @if (historyRows().length === 0) {
+        <p class="text-sm text-slate-500">{{ 'schedules.history.empty' | translate }}</p>
+      } @else {
+        <div class="overflow-x-auto">
+          <table class="history-table">
+            <thead>
+              <tr>
+                <th scope="col">{{ 'schedules.effectiveFrom' | translate }}</th>
+                <th scope="col">{{ 'schedule.summary.time' | translate }}</th>
+                <th scope="col">{{ 'schedule.summary.lunch' | translate }}</th>
+                <th scope="col">{{ 'schedule.summary.tolerance' | translate }}</th>
+                <th scope="col">{{ 'schedule.summary.daily' | translate }}</th>
+                <th scope="col">{{ 'schedule.summary.days' | translate }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of historyRows(); track row.key) {
+                <tr>
+                  <td class="font-medium text-slate-900">{{ row.date }}</td>
+                  <td>{{ 'schedule.summary.timeValue' | translate: { start: row.version.startTime, end: row.version.endTime } }}</td>
+                  <td>{{ 'schedule.summary.minutes' | translate: { minutes: row.version.lunchMinutes } }}</td>
+                  <td>{{ 'schedule.summary.minutes' | translate: { minutes: row.version.toleranceMinutes } }}</td>
+                  <td class="tabular-nums">{{ row.daily }}</td>
+                  <td>
+                    @for (day of row.version.workDays; track day; let last = $last) {
+                      {{ 'schedule.daysShort.' + day | translate }}{{ last ? '' : ', ' }}
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+  }
+
+  @if (pendingPayload()) {
+    <app-confirm-dialog
+      [title]="'schedules.retroactive.title' | translate"
+      [message]="'schedules.retroactive.message' | translate"
+      [confirmLabel]="'common.confirm' | translate"
+      [cancelLabel]="'common.cancel' | translate"
+      (confirmed)="confirmRetroactive()"
+      (cancelled)="cancelRetroactive()"
+    />
   }
 </div>

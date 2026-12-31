@@ -12,6 +12,7 @@ from punch_clock.modules.punches.application.ports.punch_repository import Punch
 from punch_clock.modules.schedules.application.ports.schedule_repository import (
     ScheduleRepository,
 )
+from punch_clock.modules.schedules.application.schedule_provider import ScheduleProvider
 
 
 class SqlFindingInputReader:
@@ -36,10 +37,9 @@ class SqlFindingInputReader:
             return FindingInput()
         start = date_from - timedelta(days=REFERENCE_DAYS)
         punches = await self._punches.list_by_users_and_period(user_ids, start, date_to)
-        schedules = {
-            schedule.user_id: schedule
-            for schedule in await self._schedules.list_by_user_ids(user_ids)
-        }
+        schedules = await ScheduleProvider(self._schedules).schedules_for_range(
+            user_ids, start, date_to
+        )
         absences = await self._absences.list_overlapping_for_users(user_ids, start, date_to)
         holidays = {holiday.date for holiday in await self._holidays.list_between(start, date_to)}
         days = build_days(punches, schedules, absences, holidays, self._time_zone)

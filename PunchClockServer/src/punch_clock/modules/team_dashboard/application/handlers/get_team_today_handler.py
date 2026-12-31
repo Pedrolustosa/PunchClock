@@ -12,7 +12,7 @@ from punch_clock.modules.reports.application.employee_loader import load_report_
 from punch_clock.modules.schedules.application.ports.schedule_repository import (
     ScheduleRepository,
 )
-from punch_clock.modules.schedules.application.work_schedule import default_schedule
+from punch_clock.modules.schedules.application.schedule_provider import ScheduleProvider
 from punch_clock.modules.team_dashboard.application.mappers import (
     to_today_counts_dto,
     to_today_employee_dto,
@@ -70,10 +70,9 @@ class GetTeamTodayHandler:
         punches_by_user: defaultdict[UUID, list[Punch]] = defaultdict(list)
         for punch in await self._punches.list_by_date_for_users(today, user_ids):
             punches_by_user[punch.user_id].append(punch)
-        schedules = {
-            schedule.user_id: schedule
-            for schedule in await self._schedules.list_by_user_ids(user_ids)
-        }
+        schedules = await ScheduleProvider(self._schedules).schedules_for_range(
+            user_ids, today, today
+        )
         absences = {
             absence.user_id: absence
             for absence in await self._absences.list_covering_date(today, user_ids)
@@ -82,7 +81,7 @@ class GetTeamTodayHandler:
 
         rows: list[TodayEmployee] = []
         for user in employees:
-            schedule = schedules.get(user.id) or default_schedule(user.id)
+            schedule = schedules.on(user.id, today)
             punches = sorted(punches_by_user[user.id], key=lambda punch: punch.punched_at)
             summary = summarize_day(punches, now)
             absence = absences.get(user.id)

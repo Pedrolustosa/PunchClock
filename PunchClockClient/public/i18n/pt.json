@@ -902,6 +902,20 @@
       "back": "Voltar para jornadas"
     }
   },
+  "schedules": {
+    "effectiveFrom": "Vigência a partir de",
+    "effectiveSince": "Vigente desde {{date}}",
+    "upcoming": "Alteração programada a partir de {{date}}",
+    "history": {
+      "title": "Histórico de jornadas",
+      "empty": "Nenhuma alteração registrada."
+    },
+    "retroactive": {
+      "title": "Alterar jornada em data passada",
+      "message": "Esta data é anterior a hoje. Os meses abertos a partir dela serão recalculados. Deseja continuar?"
+    },
+    "affectedMonths": "Meses recalculados: {{months}}"
+  },
   "profile": {
     "title": "Perfil",
     "subtitle": "Gerencie seus dados pessoais e sua senha",
@@ -944,7 +958,8 @@
     "max": "O valor máximo é {{max}}.",
     "endAfterStart": "A saída deve ser depois da entrada.",
     "lunchTooLong": "O almoço deve ser menor que o período entre entrada e saída.",
-    "minDays": "Selecione pelo menos um dia."
+    "minDays": "Selecione pelo menos um dia.",
+    "dateRange": "Escolha uma data entre {{min}} e {{max}}."
   },
   "errors": {
     "http": {
@@ -982,7 +997,8 @@
       "MonthClosed": "O mês de {{month}} foi fechado.",
       "IncompleteDay": "O dia {{date}} ficou incompleto (sem Saída). Solicite um ajuste."
     },
-    "noteLabel": "Observação: {{note}}"
+    "noteLabel": "Observação: {{note}}",
+    "effectiveFrom": "A partir de {{effectiveFrom}}."
   },
   "inconsistencies": {
     "title": "Inconsistências de ponto",

@@ -1,6 +1,6 @@
 from collections.abc import Collection
 from dataclasses import dataclass
-from datetime import datetime, time
+from datetime import date, datetime, time
 from typing import Protocol
 from uuid import UUID
 
@@ -14,12 +14,23 @@ class ClosureInfo:
 
 
 @dataclass(frozen=True, slots=True)
+class ScheduleSnapshotChange:
+    effective_from: date
+    start_time: time
+    end_time: time
+    lunch_minutes: int
+    tolerance_minutes: int
+    work_days: frozenset[Weekday]
+
+
+@dataclass(frozen=True, slots=True)
 class ScheduleSnapshot:
     start_time: time
     end_time: time
     lunch_minutes: int
     tolerance_minutes: int
     work_days: frozenset[Weekday]
+    changes: tuple[ScheduleSnapshotChange, ...] = ()
 
 
 class ClosedMonthReader(Protocol):

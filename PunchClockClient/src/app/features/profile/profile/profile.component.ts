@@ -11,6 +11,7 @@ import {
   matchesSibling,
   passwordStrength,
 } from '../../../core/validators/password.validators';
+import { ScheduleEffectiveComponent } from '../../../shared/schedule-effective/schedule-effective.component';
 import { ScheduleSummaryComponent } from '../../../shared/schedule-summary/schedule-summary.component';
 import { ScheduleService } from '../../schedules/schedule.service';
 import { ProfileService } from '../profile.service';
@@ -20,7 +21,7 @@ type PasswordField = 'currentPassword' | 'newPassword' | 'confirmNewPassword';
 
 @Component({
   selector: 'app-profile',
-  imports: [ReactiveFormsModule, TranslatePipe, ScheduleSummaryComponent],
+  imports: [ReactiveFormsModule, TranslatePipe, ScheduleSummaryComponent, ScheduleEffectiveComponent],
   templateUrl: './profile.component.html',
   styleUrl: './profile.component.scss',
 })

@@ -1,5 +1,5 @@
 import re
-from datetime import time
+from datetime import date, time
 from typing import Annotated, Any
 
 from pydantic import BeforeValidator, Field, ValidationInfo, field_validator
@@ -8,6 +8,7 @@ from punch_clock.modules.schedules.domain.weekday import Weekday
 from punch_clock.modules.schedules.domain.work_schedule import (
     MAX_LUNCH_MINUTES,
     MAX_TOLERANCE_MINUTES,
+    MIN_EFFECTIVE_FROM,
     minutes_of_day,
 )
 from punch_clock.shared.schemas import CamelModel
@@ -31,6 +32,7 @@ class UpsertScheduleRequest(CamelModel):
     lunch_minutes: int = Field(ge=0, le=MAX_LUNCH_MINUTES)
     tolerance_minutes: int = Field(ge=0, le=MAX_TOLERANCE_MINUTES)
     work_days: list[Weekday] = Field(min_length=1)
+    effective_from: date | None = Field(default=None, ge=MIN_EFFECTIVE_FROM)
 
     @field_validator("end_time")
     @classmethod

@@ -1,4 +1,4 @@
-from collections.abc import Collection, Mapping, Sequence
+from collections.abc import Collection, Iterator, Mapping, MutableMapping, Sequence
 from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
 from typing import Any, Protocol
@@ -42,6 +42,7 @@ from punch_clock.modules.punches.domain.punch import Punch
 from punch_clock.modules.punches.domain.punch_origin import PunchOrigin
 from punch_clock.modules.punches.domain.punch_type import PunchType
 from punch_clock.modules.roles.domain.role import Role
+from punch_clock.modules.schedules.domain.default_schedule import default_schedule
 from punch_clock.modules.schedules.domain.work_schedule import WorkSchedule
 from punch_clock.modules.timesheets.application.dtos.timesheet_totals_dto import (
     TimesheetTotalsDto,
@@ -416,23 +417,69 @@ class FakePunchCorrector:
         del self.punches.punches[punch_id]
 
 
+class LatestSchedules(MutableMapping[UUID, WorkSchedule]):
+    def __init__(self, versions: dict[tuple[UUID, date], WorkSchedule]) -> None:
+        self._versions = versions
+
+    def _of(self, user_id: UUID) -> list[WorkSchedule]:
+        return sorted(
+            (version for (owner, _), version in self._versions.items() if owner == user_id),
+            key=lambda version: version.effective_from,
+        )
+
+    def __getitem__(self, user_id: UUID) -> WorkSchedule:
+        versions = self._of(user_id)
+        if not versions:
+            raise KeyError(user_id)
+        return versions[-1]
+
+    def __setitem__(self, user_id: UUID, schedule: WorkSchedule) -> None:
+        self._versions[(user_id, schedule.effective_from)] = schedule
+
+    def __delitem__(self, user_id: UUID) -> None:
+        for key in [key for key in self._versions if key[0] == user_id]:
+            del self._versions[key]
+
+    def __iter__(self) -> Iterator[UUID]:
+        return iter(dict.fromkeys(owner for owner, _ in self._versions))
+
+    def __len__(self) -> int:
+        return len({owner for owner, _ in self._versions})
+
+
 class InMemoryScheduleRepository:
     def __init__(self, schedules: list[WorkSchedule] | None = None) -> None:
-        self.schedules: dict[UUID, WorkSchedule] = {
-            schedule.user_id: schedule for schedule in schedules or []
+        self.versions: dict[tuple[UUID, date], WorkSchedule] = {
+            (schedule.user_id, schedule.effective_from): schedule for schedule in schedules or []
         }
+        self.schedules = LatestSchedules(self.versions)
+        self.batch_queries = 0
 
-    async def get_by_user_id(self, user_id: UUID) -> WorkSchedule | None:
-        return self.schedules.get(user_id)
+    async def list_versions(self, user_id: UUID) -> list[WorkSchedule]:
+        return sorted(
+            (version for (owner, _), version in self.versions.items() if owner == user_id),
+            key=lambda version: version.effective_from,
+        )
 
-    async def list_all(self) -> list[WorkSchedule]:
-        return list(self.schedules.values())
+    async def list_versions_for_users(self, user_ids: Collection[UUID]) -> list[WorkSchedule]:
+        self.batch_queries += 1
+        return sorted(
+            (version for (owner, _), version in self.versions.items() if owner in user_ids),
+            key=lambda version: (str(version.user_id), version.effective_from),
+        )
 
-    async def list_by_user_ids(self, user_ids: Collection[UUID]) -> list[WorkSchedule]:
-        return [schedule for user_id, schedule in self.schedules.items() if user_id in user_ids]
+    async def get_version(self, user_id: UUID, effective_from: date) -> WorkSchedule | None:
+        return self.versions.get((user_id, effective_from))
 
-    async def save(self, schedule: WorkSchedule) -> None:
-        self.schedules[schedule.user_id] = schedule
+    async def upsert_version(self, schedule: WorkSchedule) -> None:
+        self.versions[(schedule.user_id, schedule.effective_from)] = schedule
+
+    async def ensure_base_version(self, user_id: UUID, updated_at: datetime) -> bool:
+        if any(owner == user_id for owner, _ in self.versions):
+            return False
+        base = replace(default_schedule(user_id), updated_at=updated_at)
+        self.versions[(user_id, base.effective_from)] = base
+        return True
 
 
 class InMemoryHourBankEntryRepository:

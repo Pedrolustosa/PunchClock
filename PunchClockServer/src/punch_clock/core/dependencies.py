@@ -307,6 +307,9 @@ from punch_clock.modules.schedules.application.handlers.get_employee_schedule_ha
 from punch_clock.modules.schedules.application.handlers.get_my_schedule_handler import (
     GetMyScheduleHandler,
 )
+from punch_clock.modules.schedules.application.handlers.get_schedule_history_handler import (
+    GetScheduleHistoryHandler,
+)
 from punch_clock.modules.schedules.application.handlers.list_schedules_handler import (
     ListSchedulesHandler,
 )
@@ -793,22 +796,35 @@ def get_timesheet_service(
 TimesheetServiceDep = Annotated[TimesheetService, Depends(get_timesheet_service)]
 
 
-def get_get_my_schedule_handler(schedules: ScheduleRepositoryDep) -> GetMyScheduleHandler:
-    return GetMyScheduleHandler(schedules)
+def get_get_my_schedule_handler(
+    schedules: ScheduleRepositoryDep, clock: ClockDep, time_zone: WorkTimeZoneDep
+) -> GetMyScheduleHandler:
+    return GetMyScheduleHandler(schedules, clock=clock, time_zone=time_zone)
 
 
 def get_get_employee_schedule_handler(
     users: UserRepositoryDep,
     schedules: ScheduleRepositoryDep,
+    clock: ClockDep,
+    time_zone: WorkTimeZoneDep,
 ) -> GetEmployeeScheduleHandler:
-    return GetEmployeeScheduleHandler(users, schedules)
+    return GetEmployeeScheduleHandler(users, schedules, clock=clock, time_zone=time_zone)
+
+
+def get_get_schedule_history_handler(
+    users: UserRepositoryDep,
+    schedules: ScheduleRepositoryDep,
+) -> GetScheduleHistoryHandler:
+    return GetScheduleHistoryHandler(users, schedules)
 
 
 def get_list_schedules_handler(
     users: UserRepositoryDep,
     schedules: ScheduleRepositoryDep,
+    clock: ClockDep,
+    time_zone: WorkTimeZoneDep,
 ) -> ListSchedulesHandler:
-    return ListSchedulesHandler(users, schedules)
+    return ListSchedulesHandler(users, schedules, clock=clock, time_zone=time_zone)
 
 
 def get_upsert_schedule_handler(
@@ -818,8 +834,19 @@ def get_upsert_schedule_handler(
     unit_of_work: UnitOfWorkDep,
     audit: AuditLoggerDep,
     notifications: NotificationPublisherDep,
+    month_lock: MonthLockDep,
+    time_zone: WorkTimeZoneDep,
 ) -> UpsertScheduleHandler:
-    return UpsertScheduleHandler(users, schedules, clock, unit_of_work, audit, notifications)
+    return UpsertScheduleHandler(
+        users,
+        schedules,
+        clock,
+        unit_of_work,
+        audit,
+        notifications,
+        month_lock=month_lock,
+        time_zone=time_zone,
+    )
 
 
 RegisterHandlerDep = Annotated[RegisterHandler, Depends(get_register_handler)]
@@ -849,6 +876,9 @@ GetTodayPunchesHandlerDep = Annotated[
     GetTodayPunchesHandler, Depends(get_get_today_punches_handler)
 ]
 GetMyScheduleHandlerDep = Annotated[GetMyScheduleHandler, Depends(get_get_my_schedule_handler)]
+GetScheduleHistoryHandlerDep = Annotated[
+    GetScheduleHistoryHandler, Depends(get_get_schedule_history_handler)
+]
 GetEmployeeScheduleHandlerDep = Annotated[
     GetEmployeeScheduleHandler, Depends(get_get_employee_schedule_handler)
 ]

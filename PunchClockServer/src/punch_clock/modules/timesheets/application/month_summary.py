@@ -10,3 +10,4 @@ from punch_clock.modules.timesheets.application.dtos.timesheet_totals_dto import
 class MonthSummary:
     totals: TimesheetTotalsDto
     schedule: WorkSchedule
+    schedule_changes: tuple[WorkSchedule, ...] = ()
