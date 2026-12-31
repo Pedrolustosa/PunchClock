@@ -10,7 +10,7 @@ from punch_clock.modules.adjustments.domain.adjustment_kind import AdjustmentKin
 from punch_clock.modules.adjustments.domain.adjustment_request import AdjustmentRequest
 from punch_clock.modules.adjustments.domain.adjustment_status import AdjustmentStatus
 from punch_clock.modules.audit.domain.audit_log import AuditLog
-from punch_clock.modules.auth.application.dtos.authenticated_user import AuthenticatedUser
+from punch_clock.modules.auth.application.dtos.access_token_claims import AccessTokenClaims
 from punch_clock.modules.auth.application.dtos.issued_refresh_token import IssuedRefreshToken
 from punch_clock.modules.auth.domain.exceptions import InvalidAccessTokenError
 from punch_clock.modules.auth.domain.refresh_token import RefreshToken
@@ -78,6 +78,13 @@ class InMemoryUserRepository:
 
     async def get_by_id(self, user_id: UUID) -> User | None:
         return self.users.get(user_id)
+
+    async def get_for_session(self, user_id: UUID) -> User | None:
+        return self.users.get(user_id)
+
+    async def bump_session_version(self, user_id: UUID) -> None:
+        user = self.users[user_id]
+        self.users[user_id] = replace(user, session_version=user.session_version + 1)
 
     async def list_by_ids(self, user_ids: Collection[UUID]) -> list[User]:
         self.id_queries.append(set(user_ids))
@@ -293,18 +300,24 @@ class InMemoryRefreshTokenRepository:
         self.tokens[token_id] = token.revoke(revoked_at)
         return True
 
-    async def revoke_all_for_user(self, user_id: UUID, revoked_at: datetime) -> None:
+    async def revoke_all_for_user(
+        self, user_id: UUID, revoked_at: datetime, keep: UUID | None = None
+    ) -> None:
         for token in list(self.tokens.values()):
-            if token.user_id == user_id and token.revoked_at is None:
+            if token.user_id == user_id and token.revoked_at is None and token.id != keep:
                 self.tokens[token.id] = token.revoke(revoked_at)
 
 
 class FakeSessionRevoker:
     def __init__(self) -> None:
         self.revoked: list[UUID] = []
+        self.kept: list[tuple[UUID, str | None]] = []
 
     async def revoke_all(self, user_id: UUID) -> None:
         self.revoked.append(user_id)
+
+    async def revoke_others(self, user_id: UUID, current_refresh_token: str | None) -> None:
+        self.kept.append((user_id, current_refresh_token))
 
 
 class InMemoryPunchRepository:
@@ -1319,7 +1332,7 @@ class FakeTokenService:
     def create_access_token(self, user: User) -> str:
         return f"access-{user.id}"
 
-    def decode_access_token(self, token: str) -> AuthenticatedUser:
+    def decode_access_token(self, token: str) -> AccessTokenClaims:
         raise InvalidAccessTokenError()
 
     def issue_refresh_token(self) -> IssuedRefreshToken:

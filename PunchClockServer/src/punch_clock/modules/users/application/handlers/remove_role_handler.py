@@ -36,6 +36,7 @@ class RemoveRoleHandler:
 
         updated = replace(user, roles=remaining)
         await self._users.update(updated)
+        await self._users.bump_session_version(user.id)
         await self._audit.record(
             AuditEvent.of(
                 AuditAction.ROLE_REMOVED,

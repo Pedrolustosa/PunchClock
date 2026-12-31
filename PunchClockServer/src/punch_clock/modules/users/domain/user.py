@@ -22,6 +22,7 @@ class User:
     department: str | None = None
     manager_id: UUID | None = None
     registration_status: RegistrationStatus = RegistrationStatus.APPROVED
+    session_version: int = 0
 
     @property
     def is_admin(self) -> bool:

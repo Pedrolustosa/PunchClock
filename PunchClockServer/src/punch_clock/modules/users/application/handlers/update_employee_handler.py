@@ -99,6 +99,8 @@ class UpdateEmployeeHandler:
             manager_id=manager_id,
         )
         await self._users.update(updated)
+        if set(user.roles) != set(updated.roles):
+            await self._users.bump_session_version(user.id)
         changes = employee_changes(user, updated)
         if user.manager_id != updated.manager_id:
             changes["manager"] = [previous_manager, manager_name]

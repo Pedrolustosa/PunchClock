@@ -80,7 +80,34 @@ Time clock control system where employees clock in and out each day, registering
 
 People who sign up on their own get the Employee role.
 
-A role change takes effect at the user's next sign-in or session refresh.
+A role change takes effect on the user's next request: the client renews the session in the background and picks up the new roles.
+
+## Sessions and tokens
+
+Every authenticated request checks the user in the database, in one query. The server refuses it with 401 when:
+
+- the user no longer exists;
+- the user is inactive;
+- the token's session version differs from the user's.
+
+Access checks use the roles stored in the database, not the roles written in the token.
+
+Each user has a session version, and every access token carries it in the `sv` claim. Tokens issued before this change have no `sv` and count as version 0.
+
+| Event | Session version | Refresh tokens |
+|---|---|---|
+| Deactivating the user | Goes up | All revoked |
+| Rejecting a registration | Goes up | All revoked |
+| Adding or removing a role, including in the employee edit | Goes up | Kept |
+| Changing your own password | Unchanged | All but the current session revoked |
+
+When the version goes up, every access token already issued stops working on the next request. After a role change the client renews the session once and continues with the new roles. After a deactivation the renewal fails and the client returns to the sign-in page.
+
+When you change your own password, the current session keeps working. Other devices cannot renew their sessions, but an access token they already hold keeps working until it expires, for at most `ACCESS_TOKEN_EXPIRE_MINUTES` (30 minutes by default).
+
+The browser sends the refresh cookie only to `/api/auth`, so a password change made from the web app cannot tell which session is current. In that case every refresh token is revoked, and the web app asks you to sign in again when the access token expires or the page reloads.
+
+Signing out revokes only the current session's refresh token.
 
 ## Public registration
 

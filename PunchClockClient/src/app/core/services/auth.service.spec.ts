@@ -1,20 +1,24 @@
-import { provideHttpClient } from '@angular/common/http';
+import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { makeSession, makeUser } from '../../../testing/users';
+import { authInterceptor } from '../interceptors/auth.interceptor';
 import { AuthService } from './auth.service';
 import { NotificationService } from './notification.service';
 import { TokenStorageService } from './token-storage.service';
 
 const AUTH = `${environment.apiUrl}/api/auth`;
+const API = `${environment.apiUrl}/api`;
 
-function setup(): { auth: AuthService; controller: HttpTestingController; storage: TokenStorageService } {
+function setup(
+  intercepted = false,
+): { auth: AuthService; controller: HttpTestingController; storage: TokenStorageService } {
   TestBed.configureTestingModule({
     providers: [
-      provideHttpClient(),
+      intercepted ? provideHttpClient(withInterceptors([authInterceptor])) : provideHttpClient(),
       provideHttpClientTesting(),
       provideRouter([{ path: 'login', children: [] }]),
       { provide: NotificationService, useValue: { stopPolling: vi.fn() } },
@@ -92,6 +96,32 @@ describe('AuthService', () => {
     expect(auth.isAuthenticated()).toBe(false);
     expect(auth.currentUser()).toBeNull();
     expect(localStorage.getItem('punchclock.user')).toBeNull();
+  });
+
+  it('sends a revoked session back to login after one refresh attempt', async () => {
+    const { auth, controller } = setup(true);
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    const login = firstValueFrom(auth.login({ email: 'ana@punchclock.dev', password: 'Secret123' }));
+    controller.expectOne(`${AUTH}/login`).flush(makeSession('revoked'));
+    await login;
+
+    const http = TestBed.inject(HttpClient);
+    const first = firstValueFrom(http.get(`${API}/users/me`));
+    const second = firstValueFrom(http.get(`${API}/punches/today`));
+    controller.expectOne(`${API}/users/me`).flush(null, { status: 401, statusText: 'Unauthorized' });
+    controller.expectOne(`${API}/punches/today`).flush(null, { status: 401, statusText: 'Unauthorized' });
+    await Promise.resolve();
+    controller
+      .expectOne(`${AUTH}/refresh-token`)
+      .flush(null, { status: 401, statusText: 'Unauthorized' });
+
+    await expect(first).rejects.toMatchObject({ status: 401 });
+    await expect(second).rejects.toMatchObject({ status: 401 });
+    expect(auth.hasSession()).toBe(false);
+    expect(auth.isAuthenticated()).toBe(false);
+    expect(navigate).toHaveBeenCalledTimes(1);
+    expect(navigate).toHaveBeenCalledWith(['/login']);
+    controller.expectNone(() => true);
   });
 
   it('skips the refresh call when nobody signed in', async () => {

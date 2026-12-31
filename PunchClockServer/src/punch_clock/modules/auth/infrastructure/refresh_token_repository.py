@@ -52,9 +52,12 @@ class SqlAlchemyRefreshTokenRepository:
         )
         return result.rowcount == 1
 
-    async def revoke_all_for_user(self, user_id: UUID, revoked_at: datetime) -> None:
-        await self._session.execute(
-            update(RefreshTokenModel)
-            .where(RefreshTokenModel.user_id == user_id, RefreshTokenModel.revoked_at.is_(None))
-            .values(revoked_at=revoked_at)
+    async def revoke_all_for_user(
+        self, user_id: UUID, revoked_at: datetime, keep: UUID | None = None
+    ) -> None:
+        statement = update(RefreshTokenModel).where(
+            RefreshTokenModel.user_id == user_id, RefreshTokenModel.revoked_at.is_(None)
         )
+        if keep is not None:
+            statement = statement.where(RefreshTokenModel.id != keep)
+        await self._session.execute(statement.values(revoked_at=revoked_at))
