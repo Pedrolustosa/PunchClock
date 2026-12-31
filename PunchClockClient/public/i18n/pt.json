@@ -748,6 +748,7 @@
     }
   },
   "employees": {
+    "adminProtected": "Somente um administrador pode alterar este usuário.",
     "title": "Funcionários",
     "subtitle": "Gerencie o cadastro e o acesso da equipe",
     "new": "Novo funcionário",
@@ -817,7 +818,6 @@
       "registrationTaken": "Esta matrícula já está em uso.",
       "emailTaken": "Este e-mail já está em uso.",
       "minRoles": "Selecione pelo menos um perfil.",
-      "rolesLocked": "Somente administradores alteram os perfis de um administrador.",
       "manager": "Gestor",
       "noManager": "Sem gestor",
       "managerHint": "Só aparecem usuários ativos com o perfil Gestor ou Gerente."

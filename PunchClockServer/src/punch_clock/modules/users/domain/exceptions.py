@@ -78,3 +78,8 @@ class AdminRoleChangeForbiddenError(ForbiddenError):
         super().__init__(
             "Only administrators can grant, remove or change the Admin role.", field="roles"
         )
+
+
+class AdminTargetProtectedError(ForbiddenError):
+    def __init__(self) -> None:
+        super().__init__("Only an administrator can change another administrator.")

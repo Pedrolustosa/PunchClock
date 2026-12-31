@@ -748,6 +748,7 @@
     }
   },
   "employees": {
+    "adminProtected": "Only an administrator can change this user.",
     "title": "Employees",
     "subtitle": "Manage your team's records and access",
     "new": "New employee",
@@ -817,7 +818,6 @@
       "registrationTaken": "This registration number is already in use.",
       "emailTaken": "This email is already in use.",
       "minRoles": "Select at least one role.",
-      "rolesLocked": "Only administrators can change an administrator's roles.",
       "manager": "Manager",
       "noManager": "No manager",
       "managerHint": "Only active users with the Manager or Senior manager role are listed."

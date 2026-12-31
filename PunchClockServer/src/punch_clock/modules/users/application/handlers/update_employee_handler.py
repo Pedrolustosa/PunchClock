@@ -6,6 +6,7 @@ from punch_clock.modules.users.application.commands.update_employee_command impo
 )
 from punch_clock.modules.users.application.dtos.employee_dto import EmployeeDto
 from punch_clock.modules.users.application.employee_rules import (
+    ensure_can_modify_target,
     ensure_can_set_roles,
     ensure_has_no_active_reports,
     ensure_keeps_an_active_admin,
@@ -65,6 +66,7 @@ class UpdateEmployeeHandler:
         user = await self._users.get_by_id(command.employee_id)
         if user is None:
             raise UserNotFoundError()
+        ensure_can_modify_target(command.actor_roles, user.roles)
 
         email = command.email.strip().lower()
         await ensure_unique_identity(self._users, email, command.registration_number, user)

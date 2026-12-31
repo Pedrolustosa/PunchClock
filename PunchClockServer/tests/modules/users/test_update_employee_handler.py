@@ -11,6 +11,7 @@ from punch_clock.modules.users.application.handlers.update_employee_handler impo
 )
 from punch_clock.modules.users.domain.exceptions import (
     AdminRoleChangeForbiddenError,
+    AdminTargetProtectedError,
     CannotRemoveOwnAdminRoleError,
     EmailAlreadyRegisteredError,
     LastActiveAdminError,
@@ -199,22 +200,159 @@ async def test_hr_cannot_grant_the_admin_role() -> None:
 )
 async def test_hr_cannot_change_the_roles_of_an_admin(roles: tuple[UserRole, ...]) -> None:
     other = make_user(email="root@punchclock.dev", roles=(UserRole.ADMIN, UserRole.EMPLOYEE))
-    handler, _, unit_of_work = build(other)
+    handler, users, unit_of_work = build(other)
 
-    with pytest.raises(AdminRoleChangeForbiddenError):
+    with pytest.raises(AdminTargetProtectedError):
         await handler.handle(command(other, roles=roles, actor_roles=HR_ROLES))
 
+    assert await users.get_by_id(other.id) == other
     assert unit_of_work.commits == 0
 
 
-async def test_hr_may_edit_the_profile_of_an_admin_keeping_roles() -> None:
-    other = make_user(email="root@punchclock.dev", roles=(UserRole.ADMIN, UserRole.EMPLOYEE))
-    handler, users, _ = build(other)
+def build_audited(
+    *existing: User,
+) -> tuple[UpdateEmployeeHandler, InMemoryUserRepository, FakeAuditLogger, FakeUnitOfWork]:
+    users = InMemoryUserRepository([ADMIN, *existing])
+    audit = FakeAuditLogger()
+    unit_of_work = FakeUnitOfWork()
+    return (
+        UpdateEmployeeHandler(users, InMemoryRoleRepository(), unit_of_work, audit),
+        users,
+        audit,
+        unit_of_work,
+    )
 
-    await handler.handle(command(other, full_name="Root Admin", actor_roles=HR_ROLES))
 
-    stored = await users.get_by_id(other.id)
-    assert stored is not None and stored.full_name == "Root Admin"
+ROOT = make_user(
+    email="root@punchclock.dev",
+    roles=(UserRole.ADMIN, UserRole.EMPLOYEE),
+    full_name="Root",
+    registration_number="ADM-1",
+)
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"full_name": "Outro Nome"},
+        {"email": "outro.endereco@example.com"},
+        {"registration_number": "ADM-9"},
+        {"job_title": "Analista", "department": "TI"},
+        {},
+    ],
+)
+async def test_hr_cannot_edit_any_field_of_an_admin(changes: dict[str, object]) -> None:
+    handler, users, audit, unit_of_work = build_audited(ROOT)
+
+    with pytest.raises(AdminTargetProtectedError) as error:
+        await handler.handle(command(ROOT, actor_roles=HR_ROLES, **changes))
+
+    assert error.value.message == "Only an administrator can change another administrator."
+    assert await users.get_by_id(ROOT.id) == ROOT
+    assert audit.events == []
+    assert unit_of_work.commits == 0
+
+
+@pytest.mark.parametrize(
+    "actor_roles",
+    [
+        frozenset({"HR", "Employee"}),
+        frozenset({"SeniorManager", "Employee"}),
+        frozenset({"Manager"}),
+        frozenset(),
+    ],
+)
+async def test_only_admins_may_modify_an_admin(actor_roles: frozenset[str]) -> None:
+    handler, users, _, _ = build_audited(ROOT)
+
+    with pytest.raises(AdminTargetProtectedError):
+        await handler.handle(command(ROOT, full_name="Outro", actor_roles=actor_roles))
+
+    assert await users.get_by_id(ROOT.id) == ROOT
+
+
+async def test_hr_sending_non_admin_roles_still_cannot_edit_an_admin() -> None:
+    handler, users, _, _ = build_audited(ROOT)
+
+    with pytest.raises(AdminTargetProtectedError):
+        await handler.handle(
+            command(
+                ROOT,
+                email="outro.endereco@example.com",
+                roles=(UserRole.EMPLOYEE, UserRole.HR),
+                actor_roles=HR_ROLES,
+            )
+        )
+
+    assert await users.get_by_id(ROOT.id) == ROOT
+
+
+async def test_target_check_runs_before_other_validations() -> None:
+    taken = make_user(email="taken@punchclock.dev", registration_number="EMP-7")
+    handler, _, audit, unit_of_work = build_audited(ROOT, taken)
+
+    with pytest.raises(AdminTargetProtectedError):
+        await handler.handle(
+            command(
+                ROOT,
+                email=taken.email,
+                registration_number="EMP-7",
+                actor_roles=HR_ROLES,
+            )
+        )
+
+    assert audit.events == []
+    assert unit_of_work.commits == 0
+
+
+async def test_admin_edits_another_admin() -> None:
+    handler, users, audit, unit_of_work = build_audited(ROOT)
+
+    await handler.handle(command(ROOT, full_name="Root Admin", email="root.admin@punchclock.dev"))
+
+    stored = await users.get_by_id(ROOT.id)
+    assert stored is not None
+    assert (stored.full_name, stored.email) == ("Root Admin", "root.admin@punchclock.dev")
+    assert len(audit.events) == 1
+    assert unit_of_work.commits == 1
+
+
+async def test_admin_safeguards_still_apply_to_other_admins() -> None:
+    handler, _, _, _ = build_audited()
+
+    with pytest.raises(CannotRemoveOwnAdminRoleError):
+        await handler.handle(command(ADMIN, roles=(UserRole.EMPLOYEE,)))
+
+
+@pytest.mark.parametrize(
+    "roles",
+    [
+        (UserRole.EMPLOYEE,),
+        (UserRole.MANAGER, UserRole.EMPLOYEE),
+        (UserRole.SENIOR_MANAGER, UserRole.EMPLOYEE),
+    ],
+)
+async def test_hr_still_edits_non_admin_employees(roles: tuple[UserRole, ...]) -> None:
+    employee = make_user(email="pessoa@punchclock.dev", roles=roles)
+    handler, users, audit, unit_of_work = build_audited(employee)
+
+    await handler.handle(
+        command(
+            employee,
+            full_name="Pessoa Editada",
+            email="pessoa.editada@punchclock.dev",
+            actor_roles=HR_ROLES,
+        )
+    )
+
+    stored = await users.get_by_id(employee.id)
+    assert stored is not None
+    assert (stored.full_name, stored.email) == (
+        "Pessoa Editada",
+        "pessoa.editada@punchclock.dev",
+    )
+    assert len(audit.events) == 1
+    assert unit_of_work.commits == 1
 
 
 async def test_switching_manager_to_senior_manager_keeps_reports() -> None:

@@ -131,3 +131,14 @@ async def test_hr_cannot_create_an_admin() -> None:
 
     assert users.users == {}
     assert unit_of_work.commits == 0
+
+
+async def test_hr_creating_an_admin_is_refused_before_identity_checks() -> None:
+    taken = make_user(email="maria@punchclock.dev", registration_number="EMP-001")
+    handler, users, unit_of_work = build(existing=[taken])
+
+    with pytest.raises(AdminRoleChangeForbiddenError):
+        await handler.handle(command(actor_roles=frozenset({"HR", "Employee"})))
+
+    assert list(users.users) == [taken.id]
+    assert unit_of_work.commits == 0
