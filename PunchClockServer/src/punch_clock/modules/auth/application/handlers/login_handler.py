@@ -1,3 +1,5 @@
+import hashlib
+
 from punch_clock.modules.auth.application.commands.login_command import LoginCommand
 from punch_clock.modules.auth.application.ports.attempt_limiter import AttemptLimiter
 from punch_clock.modules.auth.application.ports.password_hasher import PasswordHasher
@@ -19,7 +21,7 @@ from punch_clock.shared.unit_of_work import UnitOfWork
 
 
 def email_key(email: str) -> str:
-    return f"login:email:{email}"
+    return f"login:email:{hashlib.sha256(email.encode()).hexdigest()}"
 
 
 def address_key(address: str) -> str:
