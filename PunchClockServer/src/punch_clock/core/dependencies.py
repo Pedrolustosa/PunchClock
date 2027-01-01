@@ -562,9 +562,17 @@ def get_login_handler(
     unit_of_work: UnitOfWorkDep,
     email_limiter: LoginEmailLimiterDep,
     address_limiter: LoginAddressLimiterDep,
+    audit: AuditLoggerDep,
 ) -> LoginHandler:
     return LoginHandler(
-        users, hasher, tokens, refresh_tokens, unit_of_work, email_limiter, address_limiter
+        users,
+        hasher,
+        tokens,
+        refresh_tokens,
+        unit_of_work,
+        email_limiter,
+        address_limiter,
+        audit,
     )
 
 
@@ -573,8 +581,9 @@ def get_refresh_token_handler(
     tokens: TokenServiceDep,
     refresh_tokens: RefreshTokenRepositoryDep,
     unit_of_work: UnitOfWorkDep,
+    audit: AuditLoggerDep,
 ) -> RefreshTokenHandler:
-    return RefreshTokenHandler(users, tokens, refresh_tokens, unit_of_work)
+    return RefreshTokenHandler(users, tokens, refresh_tokens, unit_of_work, audit)
 
 
 def get_authenticate_handler(
@@ -590,8 +599,9 @@ def get_logout_handler(
     tokens: TokenServiceDep,
     refresh_tokens: RefreshTokenRepositoryDep,
     unit_of_work: UnitOfWorkDep,
+    audit: AuditLoggerDep,
 ) -> LogoutHandler:
-    return LogoutHandler(tokens, refresh_tokens, unit_of_work)
+    return LogoutHandler(tokens, refresh_tokens, unit_of_work, audit)
 
 
 def get_get_profile_handler(users: UserRepositoryDep) -> GetProfileHandler:
@@ -603,8 +613,9 @@ def get_update_profile_handler(
     hasher: PasswordHasherDep,
     sessions: SessionRevokerDep,
     unit_of_work: UnitOfWorkDep,
+    audit: AuditLoggerDep,
 ) -> UpdateProfileHandler:
-    return UpdateProfileHandler(users, hasher, sessions, unit_of_work)
+    return UpdateProfileHandler(users, hasher, sessions, unit_of_work, audit)
 
 
 def get_assign_role_handler(

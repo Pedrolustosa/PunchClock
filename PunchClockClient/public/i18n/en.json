@@ -652,8 +652,9 @@
       "total": "{{count}} event(s)"
     },
     "entity": {
-      "Auth": "Sign-up",
+      "Auth": "Sign-in and sign-up",
       "Employee": "Employee",
+      "Profile": "User profile",
       "Role": "Access role",
       "Schedule": "Schedule",
       "Adjustment": "Adjustment",
@@ -668,6 +669,12 @@
     },
     "action": {
       "Auth.Registered": "User signed up",
+      "Auth.LoginSucceeded": "Signed in",
+      "Auth.LoginFailed": "Failed sign-in",
+      "Auth.LoggedOut": "Signed out",
+      "Auth.RefreshReuseDetected": "Session token reuse detected",
+      "Profile.Updated": "Profile updated",
+      "Profile.PasswordChanged": "Password changed",
       "Employee.Created": "Employee created",
       "Employee.Updated": "Employee updated",
       "Employee.Activated": "Employee activated",
@@ -699,6 +706,13 @@
       "Geolocation.ModeChanged": "Geolocation mode changed",
       "Geolocation.NoticeAcknowledged": "Location notice acknowledged",
       "Geolocation.Purged": "Coordinates purged"
+    },
+    "reason": {
+      "InvalidCredentials": "Invalid email or password",
+      "Inactive": "Inactive account",
+      "Pending": "Registration pending",
+      "Rejected": "Registration rejected",
+      "RateLimited": "Too many attempts"
     },
     "field": {
       "email": "Email",
@@ -748,7 +762,10 @@
       "version": "Notice version",
       "olderThanDays": "Older than (days)",
       "count": "Records",
-      "registrationStatus": "Registration status"
+      "registrationStatus": "Registration status",
+      "changedFields": "Changed fields",
+      "emailHash": "Email hash",
+      "phone": "Phone"
     }
   },
   "employees": {

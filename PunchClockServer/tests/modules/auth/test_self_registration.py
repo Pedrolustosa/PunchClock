@@ -122,6 +122,7 @@ def login_handler(users: InMemoryUserRepository) -> LoginHandler:
         FakeUnitOfWork(),
         open_limiter(),
         open_limiter(),
+        FakeAuditLogger(),
     )
 
 
@@ -262,7 +263,11 @@ async def test_refresh_is_refused_for_unapproved_accounts(status: RegistrationSt
     refresh_tokens = InMemoryRefreshTokenRepository()
     await refresh_tokens.add(make_refresh_token(user, "valid"))
     handler = RefreshTokenHandler(
-        InMemoryUserRepository([user]), FakeTokenService(), refresh_tokens, FakeUnitOfWork()
+        InMemoryUserRepository([user]),
+        FakeTokenService(),
+        refresh_tokens,
+        FakeUnitOfWork(),
+        FakeAuditLogger(),
     )
 
     with pytest.raises(InvalidRefreshTokenError):

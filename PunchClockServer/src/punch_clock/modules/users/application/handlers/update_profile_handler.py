@@ -13,8 +13,20 @@ from punch_clock.modules.users.domain.exceptions import (
     InvalidCurrentPasswordError,
     UserNotFoundError,
 )
+from punch_clock.modules.users.domain.user import User
+from punch_clock.shared.audit import AuditAction, AuditEvent, AuditLogger
 from punch_clock.shared.text import normalize_optional
 from punch_clock.shared.unit_of_work import UnitOfWork
+
+PROFILE_FIELDS = {"name": "full_name", "phone": "phone_number"}
+
+
+def changed_fields(before: User, after: User) -> list[str]:
+    return [
+        name
+        for name, attribute in PROFILE_FIELDS.items()
+        if getattr(before, attribute) != getattr(after, attribute)
+    ]
 
 
 class UpdateProfileHandler:
@@ -24,11 +36,13 @@ class UpdateProfileHandler:
         hasher: PasswordHasher,
         sessions: SessionRevoker,
         unit_of_work: UnitOfWork,
+        audit: AuditLogger,
     ) -> None:
         self._users = users
         self._hasher = hasher
         self._sessions = sessions
         self._unit_of_work = unit_of_work
+        self._audit = audit
 
     async def handle(self, command: UpdateProfileCommand) -> UserDto:
         user = await self._users.get_by_id(command.user_id)
@@ -52,5 +66,20 @@ class UpdateProfileHandler:
         await self._users.update(updated)
         if command.new_password:
             await self._sessions.revoke_others(user.id, command.refresh_token)
+        changed = changed_fields(user, updated)
+        if changed:
+            await self._audit.record(
+                AuditEvent.of(
+                    AuditAction.PROFILE_UPDATED,
+                    user.id,
+                    user.id,
+                    user.id,
+                    {"changedFields": changed},
+                )
+            )
+        if command.new_password:
+            await self._audit.record(
+                AuditEvent.of(AuditAction.PROFILE_PASSWORD_CHANGED, user.id, user.id, user.id)
+            )
         await self._unit_of_work.commit()
         return to_user_dto(updated)

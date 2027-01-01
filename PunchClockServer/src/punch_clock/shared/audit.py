@@ -6,6 +6,12 @@ from uuid import UUID
 
 class AuditAction(StrEnum):
     AUTH_REGISTERED = "Auth.Registered"
+    AUTH_LOGIN_SUCCEEDED = "Auth.LoginSucceeded"
+    AUTH_LOGIN_FAILED = "Auth.LoginFailed"
+    AUTH_LOGGED_OUT = "Auth.LoggedOut"
+    AUTH_REFRESH_REUSE_DETECTED = "Auth.RefreshReuseDetected"
+    PROFILE_UPDATED = "Profile.Updated"
+    PROFILE_PASSWORD_CHANGED = "Profile.PasswordChanged"
     EMPLOYEE_CREATED = "Employee.Created"
     EMPLOYEE_UPDATED = "Employee.Updated"
     EMPLOYEE_ACTIVATED = "Employee.Activated"

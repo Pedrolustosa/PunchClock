@@ -5,6 +5,7 @@ from punch_clock.modules.auth.application.ports.refresh_token_repository import 
     RefreshTokenRepository,
 )
 from punch_clock.modules.auth.application.ports.token_service import TokenService
+from punch_clock.shared.audit import AuditAction, AuditEvent, AuditLogger
 from punch_clock.shared.unit_of_work import UnitOfWork
 
 
@@ -14,10 +15,12 @@ class LogoutHandler:
         tokens: TokenService,
         refresh_tokens: RefreshTokenRepository,
         unit_of_work: UnitOfWork,
+        audit: AuditLogger,
     ) -> None:
         self._tokens = tokens
         self._refresh_tokens = refresh_tokens
         self._unit_of_work = unit_of_work
+        self._audit = audit
 
     async def handle(self, command: LogoutCommand) -> None:
         now = datetime.now(UTC)
@@ -27,4 +30,9 @@ class LogoutHandler:
             return
 
         if await self._refresh_tokens.revoke(stored.id, now):
+            await self._audit.record(
+                AuditEvent.of(
+                    AuditAction.AUTH_LOGGED_OUT, stored.user_id, stored.user_id, stored.user_id
+                )
+            )
             await self._unit_of_work.commit()

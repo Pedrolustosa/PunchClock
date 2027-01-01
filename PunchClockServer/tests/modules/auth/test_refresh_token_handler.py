@@ -12,6 +12,7 @@ from punch_clock.modules.auth.application.handlers.refresh_token_handler import 
 )
 from punch_clock.modules.auth.domain.exceptions import InvalidRefreshTokenError
 from tests.fakes import (
+    FakeAuditLogger,
     FakeTokenService,
     FakeUnitOfWork,
     InMemoryRefreshTokenRepository,
@@ -26,7 +27,9 @@ def build_handler(
     refresh_tokens: InMemoryRefreshTokenRepository,
     unit_of_work: FakeUnitOfWork,
 ) -> RefreshTokenHandler:
-    return RefreshTokenHandler(users, FakeTokenService(), refresh_tokens, unit_of_work)
+    return RefreshTokenHandler(
+        users, FakeTokenService(), refresh_tokens, unit_of_work, FakeAuditLogger()
+    )
 
 
 async def test_refresh_fails_for_unknown_token() -> None:

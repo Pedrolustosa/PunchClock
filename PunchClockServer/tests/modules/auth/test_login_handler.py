@@ -12,6 +12,7 @@ from punch_clock.modules.auth.infrastructure.in_memory_attempt_limiter import (
     InMemoryAttemptLimiter,
 )
 from tests.fakes import (
+    FakeAuditLogger,
     FakePasswordHasher,
     FakeTokenService,
     FakeUnitOfWork,
@@ -36,6 +37,7 @@ def build_handler(
         unit_of_work,
         open_limiter(),
         open_limiter(),
+        FakeAuditLogger(),
     )
 
 
@@ -63,7 +65,7 @@ async def test_login_fails_for_wrong_password() -> None:
         await handler.handle(LoginCommand(email="john@punchclock.dev", password="Wrong123"))
 
     assert refresh_tokens.tokens == {}
-    assert unit_of_work.commits == 0
+    assert unit_of_work.commits == 1
 
 
 async def test_login_returns_tokens_and_stores_refresh_token() -> None:
@@ -99,7 +101,7 @@ async def test_login_fails_for_inactive_user_even_with_correct_password() -> Non
 
     assert error.value.message == "Invalid email or password."
     assert refresh_tokens.tokens == {}
-    assert unit_of_work.commits == 0
+    assert unit_of_work.commits == 1
 
 
 class SpyHasher(FakePasswordHasher):
@@ -125,6 +127,7 @@ def limited_handler(
         FakeUnitOfWork(),
         email_attempts,
         address_attempts or open_limiter(),
+        FakeAuditLogger(),
     )
 
 
