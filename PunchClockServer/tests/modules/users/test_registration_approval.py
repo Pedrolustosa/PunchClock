@@ -128,7 +128,11 @@ async def test_rejection_keeps_the_account_inactive_and_records_the_reason() -> 
     assert unit_of_work.commits == 1
     [event] = audit.events
     assert event.action == AuditAction.EMPLOYEE_REGISTRATION_REJECTED
-    assert event.details["reason"] == "Não é funcionário"
+    assert event.details == {
+        "email": PENDING.email,
+        "hasNote": True,
+        "noteLength": len("Não é funcionário"),
+    }
     assert "hashed:" not in repr(event.details)
 
 
@@ -139,10 +143,10 @@ async def test_rejection_reason_is_optional_and_truncated() -> None:
         RejectRegistrationCommand(employee_id=PENDING.id, reason="x" * 300, actor=admin_actor())
     )
 
-    assert len(audit.events[0].details["reason"]) == 200
+    assert audit.events[0].details["noteLength"] == 200
     handler, _, _, audit = reject_handler(PENDING)
     await handler.handle(RejectRegistrationCommand(employee_id=PENDING.id, actor=admin_actor()))
-    assert audit.events[0].details["reason"] is None
+    assert (audit.events[0].details["hasNote"], audit.events[0].details["noteLength"]) == (False, 0)
 
 
 def test_reject_request_limits_and_normalizes_the_reason() -> None:

@@ -158,7 +158,7 @@ async def test_actions_lists_the_whole_enum() -> None:
     assert [(item.action, item.entity_type) for item in result.items] == [
         (action.value, action.value.split(".")[0]) for action in AuditAction
     ]
-    assert len(result.items) == 38
+    assert len(result.items) == 39
     assert ("Export.Generated", "Export") in {
         (item.action, item.entity_type) for item in result.items
     }
@@ -194,8 +194,9 @@ def public_methods(kind: type) -> set[str]:
 
 
 def test_audit_logs_are_immutable() -> None:
-    assert public_methods(AuditLogRepository) == {"add", "search"}
-    assert public_methods(SqlAlchemyAuditLogRepository) == {"add", "search"}
+    retention = {"count_before", "delete_before"}
+    assert public_methods(AuditLogRepository) == {"add", "search", *retention}
+    assert public_methods(SqlAlchemyAuditLogRepository) == {"add", "search", *retention}
     assert public_methods(AuditLogger) == {"record"}
     assert {
         (method, route.path) for route in audit_router.router.routes for method in route.methods

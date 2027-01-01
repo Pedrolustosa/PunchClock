@@ -13,7 +13,7 @@ from punch_clock.modules.users.domain.exceptions import (
     RegistrationNotPendingError,
     UserNotFoundError,
 )
-from punch_clock.shared.audit import AuditAction, AuditEvent, AuditLogger
+from punch_clock.shared.audit import AuditAction, AuditEvent, AuditLogger, free_text_summary
 from punch_clock.shared.unit_of_work import UnitOfWork
 
 
@@ -47,7 +47,10 @@ class RejectEmployeeHandler:
                 user.id,
                 command.actor.user_id,
                 user.id,
-                {"email": user.email, "reason": (command.reason or "")[:MAX_REASON_LENGTH] or None},
+                {
+                    "email": user.email,
+                    **free_text_summary((command.reason or "")[:MAX_REASON_LENGTH]),
+                },
             )
         )
         await self._unit_of_work.commit()

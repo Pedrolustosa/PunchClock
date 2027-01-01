@@ -110,7 +110,8 @@ async def test_adjustment_created_records_request_details() -> None:
         "workDate": DAY,
         "punchType": PunchType.EXIT,
         "requestedAt": at(17),
-        "reason": "Esqueci de bater a saída",
+        "hasNote": True,
+        "noteLength": len("Esqueci de bater a saída"),
     }
 
 
@@ -162,12 +163,20 @@ async def test_adjustment_approved_records_day_before_and_after() -> None:
         decisions.ADMIN.id,
         decisions.ANA.id,
     )
-    assert set(event.details) == {"kind", "workDate", "note", "dayBefore", "dayAfter"}
-    assert (event.details["kind"], event.details["workDate"], event.details["note"]) == (
-        AdjustmentKind.ADD,
-        DAY,
-        "Ok",
-    )
+    assert set(event.details) == {
+        "kind",
+        "workDate",
+        "hasNote",
+        "noteLength",
+        "dayBefore",
+        "dayAfter",
+    }
+    assert (
+        event.details["kind"],
+        event.details["workDate"],
+        event.details["hasNote"],
+        event.details["noteLength"],
+    ) == (AdjustmentKind.ADD, DAY, True, 2)
     before = [(PunchType.ENTRY, 8), (PunchType.LUNCH_START, 12), (PunchType.LUNCH_END, 13)]
     assert event.details["dayBefore"] == [
         {"type": kind, "punchedAt": at(hour)} for kind, hour in before
@@ -194,7 +203,8 @@ async def test_adjustment_rejected_records_note() -> None:
     assert event.details == {
         "kind": AdjustmentKind.ADD,
         "workDate": DAY,
-        "note": "Sem comprovante",
+        "hasNote": True,
+        "noteLength": len("Sem comprovante"),
     }
 
 
@@ -236,7 +246,7 @@ async def test_absence_created_and_removed_record_period() -> None:
         absences.ADMIN.id,
         absences.ANA.id,
     )
-    assert set(event.details) == {"kind", "startDate", "endDate", "note"}
+    assert set(event.details) == {"kind", "startDate", "endDate", "hasNote", "noteLength"}
     assert (event.details["startDate"], event.details["endDate"]) == (
         date(2026, 12, 7),
         date(2026, 12, 9),
@@ -392,7 +402,8 @@ async def test_hour_bank_entry_records_minutes_and_reason() -> None:
         "kind": EntryKind.DEBIT,
         "minutes": 90,
         "workDate": TODAY,
-        "reason": "Folga",
+        "hasNote": True,
+        "noteLength": 5,
     }
 
 

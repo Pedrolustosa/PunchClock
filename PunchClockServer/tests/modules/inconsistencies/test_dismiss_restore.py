@@ -77,7 +77,8 @@ class TestDismiss:
         assert event.entity_id == f"{world.ana.id}:{YESTERDAY}:UnusualHour"
         assert event.actor_id == world.manager.id
         assert event.subject_user_id == world.ana.id
-        assert event.details["note"] == "Plantão"
+        assert (event.details["hasNote"], event.details["noteLength"]) == (True, 7)
+        assert "note" not in event.details
         assert event.details["severity"] == "Medium"
 
     async def test_already_dismissed_is_conflict(self) -> None:
@@ -200,7 +201,8 @@ class TestRestore:
         [event] = world.audit.events
         assert event.action == AuditAction.INCONSISTENCY_RESTORED
         assert event.subject_user_id == world.ana.id
-        assert event.details["note"] == "Plantão"
+        assert (event.details["hasNote"], event.details["noteLength"]) == (True, 7)
+        assert "note" not in event.details
 
     async def test_not_dismissed_is_not_found(self) -> None:
         world = make_world([])

@@ -3,7 +3,7 @@ from collections.abc import Collection, Sequence
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import exists, func, select, update
+from sqlalchemy import delete, exists, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from punch_clock.modules.notifications.domain.notification import Notification
@@ -117,3 +117,17 @@ class SqlAlchemyNotificationRepository:
             )
         )
         return total or 0
+
+    async def count_created_before(self, cutoff: datetime) -> int:
+        total = await self._session.scalar(
+            select(func.count()).where(NotificationModel.created_at < cutoff)
+        )
+        return total or 0
+
+    async def delete_created_before(self, cutoff: datetime) -> int:
+        result = await self._session.execute(
+            delete(NotificationModel)
+            .where(NotificationModel.created_at < cutoff)
+            .execution_options(synchronize_session=False)
+        )
+        return result.rowcount or 0

@@ -23,7 +23,7 @@ from punch_clock.modules.adjustments.domain.punch_snapshot import PunchSnapshot
 from punch_clock.modules.punches.application.day_validation import Punch
 from punch_clock.modules.punches.application.ports.punch_repository import PunchRepository
 from punch_clock.modules.users.application.ports.user_repository import UserRepository
-from punch_clock.shared.audit import AuditAction, AuditEvent, AuditLogger
+from punch_clock.shared.audit import AuditAction, AuditEvent, AuditLogger, free_text_summary
 from punch_clock.shared.clock import Clock
 from punch_clock.shared.month_lock import MonthLock
 from punch_clock.shared.notifications import (
@@ -114,7 +114,7 @@ class CreateAdjustmentHandler:
                     "workDate": request.work_date,
                     "punchType": request.punch_type,
                     "requestedAt": request.requested_at,
-                    "reason": request.reason,
+                    **free_text_summary(request.reason),
                 },
             )
         )
