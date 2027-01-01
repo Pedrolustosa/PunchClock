@@ -39,7 +39,7 @@ jobs:
         run: ruff format --check .
 
       - name: Unit tests
-        run: pytest
+        run: pytest --cov --cov-report=term-missing --cov-fail-under=94
 
       - name: Generate a signing key for this run
         run: echo "JWT_SECRET_KEY=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
