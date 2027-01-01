@@ -19,6 +19,7 @@ from punch_clock.modules.auth.infrastructure.in_memory_attempt_limiter import (
     InMemoryAttemptLimiter,
 )
 from tests.fakes import (
+    FakeAuditLogger,
     FakePasswordHasher,
     FakeTokenService,
     FakeUnitOfWork,
@@ -50,12 +51,13 @@ def build_app(
         FakeUnitOfWork(),
         email_attempts or open_limiter(),
         open_limiter(),
+        FakeAuditLogger(),
     )
     app.dependency_overrides[get_refresh_token_handler] = lambda: RefreshTokenHandler(
-        users, tokens, refresh_tokens, FakeUnitOfWork()
+        users, tokens, refresh_tokens, FakeUnitOfWork(), FakeAuditLogger()
     )
     app.dependency_overrides[get_logout_handler] = lambda: LogoutHandler(
-        tokens, refresh_tokens, FakeUnitOfWork()
+        tokens, refresh_tokens, FakeUnitOfWork(), FakeAuditLogger()
     )
     return app
 

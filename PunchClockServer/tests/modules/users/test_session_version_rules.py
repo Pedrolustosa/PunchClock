@@ -137,7 +137,9 @@ def profile_command(new_password: str | None, refresh_token: str | None) -> Upda
 async def test_own_password_change_keeps_the_current_session_only() -> None:
     users = InMemoryUserRepository([ANA])
     sessions = FakeSessionRevoker()
-    handler = UpdateProfileHandler(users, FakePasswordHasher(), sessions, FakeUnitOfWork())
+    handler = UpdateProfileHandler(
+        users, FakePasswordHasher(), sessions, FakeUnitOfWork(), FakeAuditLogger()
+    )
 
     await handler.handle(profile_command("Another456!", "current-refresh"))
 
@@ -149,7 +151,9 @@ async def test_own_password_change_keeps_the_current_session_only() -> None:
 async def test_profile_change_without_password_keeps_every_session() -> None:
     users = InMemoryUserRepository([ANA])
     sessions = FakeSessionRevoker()
-    handler = UpdateProfileHandler(users, FakePasswordHasher(), sessions, FakeUnitOfWork())
+    handler = UpdateProfileHandler(
+        users, FakePasswordHasher(), sessions, FakeUnitOfWork(), FakeAuditLogger()
+    )
 
     await handler.handle(profile_command(None, "current-refresh"))
 

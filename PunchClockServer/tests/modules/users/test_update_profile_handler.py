@@ -12,6 +12,7 @@ from punch_clock.modules.users.domain.exceptions import (
 )
 from punch_clock.modules.users.domain.user import User
 from tests.fakes import (
+    FakeAuditLogger,
     FakePasswordHasher,
     FakeSessionRevoker,
     FakeUnitOfWork,
@@ -26,7 +27,7 @@ def build_handler(
 ) -> tuple[UpdateProfileHandler, InMemoryUserRepository]:
     users = InMemoryUserRepository([user])
     return UpdateProfileHandler(
-        users, FakePasswordHasher(), FakeSessionRevoker(), unit_of_work
+        users, FakePasswordHasher(), FakeSessionRevoker(), unit_of_work, FakeAuditLogger()
     ), users
 
 

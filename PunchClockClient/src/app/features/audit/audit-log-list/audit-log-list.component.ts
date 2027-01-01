@@ -27,6 +27,7 @@ const ACTION_PATTERN = /^[A-Za-z]+\.[A-Za-z]+$/;
 const SYSTEM_ACTOR = 'System';
 const INCONSISTENCY_ENTITY = 'Inconsistency';
 const GEOLOCATION_ENTITY = 'Geolocation';
+const AUTH_ENTITY = 'Auth';
 const EMPTY_VALUE = '—';
 
 const NESTED_KEYS = new Set(['changes', 'before', 'after', 'dayBefore', 'dayAfter']);
@@ -365,6 +366,10 @@ export class AuditLogListComponent {
         return this.optional(`roles.${value}`);
       case 'workDays':
         return this.optional(`schedule.days.${value}`);
+      case 'reason':
+        return log.entityType === AUTH_ENTITY ? this.optional(`audit.reason.${value}`) : null;
+      case 'changedFields':
+        return this.optional(`audit.field.${value}`);
       case 'registrationStatus':
         return this.optional(`employees.registration.status.${value}`);
       case 'mode':

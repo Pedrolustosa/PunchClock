@@ -109,6 +109,33 @@ The browser sends the refresh cookie only to `/api/auth`, so a password change m
 
 Signing out revokes only the current session's refresh token.
 
+## Audit log
+
+Admins see the audit log at `/audit` and can filter it by type and action. Each event keeps the actor's and the affected person's names as they were at that moment. An event is saved in the same transaction as the change it describes.
+
+Sign-in and profile events:
+
+| Action | Actor | Details |
+|---|---|---|
+| `Auth.LoginSucceeded` | The user | none |
+| `Auth.LoginFailed` | The account's owner, or none when the email has no account | `reason` (`InvalidCredentials`, `Inactive`, `Pending` or `Rejected`) and `emailHash`, the first 16 hex digits of the SHA-256 of the email in lower case |
+| `Auth.LoggedOut` | The user | none |
+| `Auth.RefreshReuseDetected` | The owner of the reused refresh token | none; all of that user's refresh tokens are revoked |
+| `Profile.Updated` | The user | `changedFields`, the names of the changed fields (`name`, `phone`), without old or new values |
+| `Profile.PasswordChanged` | The user | none |
+
+A failed sign-in and a detected refresh token reuse are saved before the API answers with the error, so the rollback of the request does not remove them. An event without an actor shows **System** as the actor.
+
+No event ever stores a password, a password hash, a token, the email as typed or the values of profile fields. People sometimes type their password into the email field, so a failed sign-in keeps only a short hash of the email.
+
+Not audited, on purpose:
+
+- **Punches:** each punch is already the record of what happened, with its time and origin.
+- **Successful session renewals:** the client renews the session every few minutes, so these events would bury the others. Sign-in, sign-out and refresh token reuse are recorded.
+- **Attempts blocked by the sign-in limits:** the limit is checked before the password, so these attempts are not evaluated. Recording them would let anyone grow the table without bound. Only the failures that count toward the limits are recorded.
+- **Reads and searches.**
+- **Reusing a refresh token within 30 seconds of its rotation:** this is treated as two tabs renewing at once, not as an attack.
+
 ## Public registration
 
 Public sign-up is off by default. While it is off, the sign-in page hides "Create account" and `POST /api/auth/register` answers 403. HR and Admins create accounts from the Employees page.

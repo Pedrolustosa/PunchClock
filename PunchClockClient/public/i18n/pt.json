@@ -652,8 +652,9 @@
       "total": "{{count}} evento(s)"
     },
     "entity": {
-      "Auth": "Cadastro",
+      "Auth": "Acesso e cadastro",
       "Employee": "Funcionário",
+      "Profile": "Perfil do usuário",
       "Role": "Perfil de acesso",
       "Schedule": "Jornada",
       "Adjustment": "Ajuste",
@@ -668,6 +669,12 @@
     },
     "action": {
       "Auth.Registered": "Usuário se cadastrou",
+      "Auth.LoginSucceeded": "Login realizado",
+      "Auth.LoginFailed": "Falha de login",
+      "Auth.LoggedOut": "Logout",
+      "Auth.RefreshReuseDetected": "Reuso de token de sessão detectado",
+      "Profile.Updated": "Perfil atualizado",
+      "Profile.PasswordChanged": "Senha alterada",
       "Employee.Created": "Funcionário cadastrado",
       "Employee.Updated": "Funcionário atualizado",
       "Employee.Activated": "Funcionário ativado",
@@ -699,6 +706,13 @@
       "Geolocation.ModeChanged": "Modo de geolocalização alterado",
       "Geolocation.NoticeAcknowledged": "Ciência do aviso de localização",
       "Geolocation.Purged": "Coordenadas apagadas"
+    },
+    "reason": {
+      "InvalidCredentials": "E-mail ou senha inválidos",
+      "Inactive": "Conta inativa",
+      "Pending": "Cadastro pendente",
+      "Rejected": "Cadastro rejeitado",
+      "RateLimited": "Tentativas demais"
     },
     "field": {
       "email": "E-mail",
@@ -748,7 +762,10 @@
       "version": "Versão do aviso",
       "olderThanDays": "Anteriores a (dias)",
       "count": "Registros",
-      "registrationStatus": "Situação do cadastro"
+      "registrationStatus": "Situação do cadastro",
+      "changedFields": "Campos alterados",
+      "emailHash": "Hash do e-mail",
+      "phone": "Telefone"
     }
   },
   "employees": {
