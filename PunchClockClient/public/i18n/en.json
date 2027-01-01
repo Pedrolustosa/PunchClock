@@ -997,6 +997,7 @@
       "404": "The requested resource was not found.",
       "409": "This record already exists.",
       "429": "Too many attempts in a short time. Wait a few minutes and try again.",
+      "429WithWait": "Too many attempts. Try again in {{minutes}} min.",
       "monthClosed": "The month {{month}} is closed and cannot be changed.",
       "generic": "Something went wrong. Please try again."
     }

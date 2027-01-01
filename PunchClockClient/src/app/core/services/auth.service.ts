@@ -3,6 +3,7 @@ import { Injectable, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import {
   Observable,
+  Subscription,
   catchError,
   defer,
   finalize,
@@ -21,6 +22,7 @@ import {
   RegistrationResult,
   RegistrationStatusResponse,
 } from '../models/auth.model';
+import { Profile } from '../models/profile.model';
 import { User } from '../models/user.model';
 import { NotificationService } from './notification.service';
 import { TokenStorageService } from './token-storage.service';
@@ -37,8 +39,12 @@ export class AuthService {
   private readonly notifications = inject(NotificationService);
   private readonly workTimeZone = inject(WorkTimeZoneService);
   private readonly baseUrl = `${environment.apiUrl}/api/auth`;
-  private readonly userState = signal<User | null>(this.storage.getUser());
+  private readonly profileUrl = `${environment.apiUrl}/api/users/me`;
+  private readonly userState = signal<User | null>(null);
   private refreshInFlight: Observable<AuthResponse> | null = null;
+  private profileRequest: Subscription | null = null;
+  private profileLoaded: Promise<void> = Promise.resolve();
+  private ready: Promise<void> = Promise.resolve();
 
   readonly currentUser = this.userState.asReadonly();
 
@@ -50,14 +56,16 @@ export class AuthService {
     return this.userState() !== null;
   }
 
+  whenReady(): Promise<void> {
+    return this.ready;
+  }
+
   restoreSession(): Promise<void> {
-    if (!this.hasSession()) {
-      return Promise.resolve();
-    }
-    return firstValueFrom(this.refreshTokens()).then(
-      () => undefined,
+    this.ready = firstValueFrom(this.refreshTokens()).then(
+      () => this.profileLoaded,
       () => this.clearSession(),
     );
+    return this.ready;
   }
 
   login(payload: LoginRequest): Observable<AuthResponse> {
@@ -105,11 +113,12 @@ export class AuthService {
   }
 
   setUser(user: User): void {
-    this.storage.saveUser(user);
     this.userState.set(user);
   }
 
   private clearSession(): void {
+    this.profileRequest?.unsubscribe();
+    this.profileRequest = null;
     this.notifications.stopPolling();
     this.storage.clear();
     this.workTimeZone.reset();
@@ -130,6 +139,24 @@ export class AuthService {
   private startSession(response: AuthResponse): void {
     this.storage.saveAccessToken(response.accessToken);
     this.setUser(response.user);
-    this.workTimeZone.load();
+    this.loadProfile();
+  }
+
+  private loadProfile(): void {
+    this.profileRequest?.unsubscribe();
+    this.profileLoaded = new Promise<void>((resolve) => {
+      this.profileRequest = this.http
+        .get<Profile>(this.profileUrl)
+        .pipe(finalize(() => resolve()))
+        .subscribe({
+          next: (profile) => this.applyProfile(profile),
+          error: () => undefined,
+        });
+    });
+  }
+
+  private applyProfile({ workTimeZone, ...user }: Profile): void {
+    this.userState.set(user);
+    this.workTimeZone.set(workTimeZone);
   }
 }

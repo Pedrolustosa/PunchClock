@@ -5,7 +5,6 @@ from uuid import uuid4
 import jwt
 import pytest
 
-from punch_clock.core.config import get_settings
 from punch_clock.modules.auth.domain.exceptions import InvalidAccessTokenError
 from punch_clock.modules.auth.infrastructure.jwt_token_service import ALGORITHM, JwtTokenService
 from punch_clock.modules.users.application.commands.reject_registration_command import (
@@ -42,6 +41,7 @@ from tests.fakes import (
     InMemoryRefreshTokenRepository,
     InMemoryUserRepository,
     make_refresh_token,
+    make_settings,
     make_user,
 )
 
@@ -49,12 +49,15 @@ ADMIN = make_user(email="admin@punchclock.dev", roles=(UserRole.ADMIN,))
 ANA = make_user(email="ana@punchclock.dev")
 
 
+SETTINGS = make_settings()
+
+
 def tokens() -> JwtTokenService:
-    return JwtTokenService(get_settings())
+    return JwtTokenService(SETTINGS)
 
 
 def raw_token(**claims: object) -> str:
-    settings = get_settings()
+    settings = SETTINGS
     now = datetime.now(UTC)
     payload = {
         "sub": str(ANA.id),

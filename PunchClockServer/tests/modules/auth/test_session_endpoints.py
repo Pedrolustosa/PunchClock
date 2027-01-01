@@ -1,8 +1,10 @@
 from datetime import UTC, datetime, timedelta
 
 import httpx
+import pytest
 from fastapi import FastAPI
 
+from punch_clock.core.config import Settings, get_settings
 from punch_clock.core.dependencies import (
     get_login_handler,
     get_logout_handler,
@@ -26,6 +28,7 @@ from tests.fakes import (
     FixedClock,
     InMemoryRefreshTokenRepository,
     InMemoryUserRepository,
+    make_settings,
     make_user,
     open_limiter,
 )
@@ -37,12 +40,15 @@ CREDENTIALS = {"email": "john@punchclock.dev", "password": "Secret123"}
 def build_app(
     refresh_tokens: InMemoryRefreshTokenRepository,
     email_attempts: InMemoryAttemptLimiter | None = None,
+    settings: Settings | None = None,
 ) -> FastAPI:
+    configured = settings or make_settings(refresh_cookie_secure=True)
     users = InMemoryUserRepository([USER])
     tokens = FakeTokenService()
     app = FastAPI()
     app.include_router(router)
     register_exception_handlers(app)
+    app.dependency_overrides[get_settings] = lambda: configured
     app.dependency_overrides[get_login_handler] = lambda: LoginHandler(
         users,
         FakePasswordHasher(),
@@ -74,6 +80,10 @@ def refresh_cookie_header(response: httpx.Response) -> str:
     )
 
 
+def cookie_attributes(header: str) -> set[str]:
+    return {part.strip().split("=")[0].lower() for part in header.split(";")[1:]}
+
+
 async def test_login_sets_an_http_only_cookie_and_hides_the_refresh_token() -> None:
     refresh_tokens = InMemoryRefreshTokenRepository()
     async with client_for(build_app(refresh_tokens)) as client:
@@ -82,10 +92,24 @@ async def test_login_sets_an_http_only_cookie_and_hides_the_refresh_token() -> N
     header = refresh_cookie_header(response).lower()
     assert response.status_code == 200
     assert set(response.json()) == {"accessToken", "user"}
-    assert "httponly" in header and "secure" in header
+    assert {"httponly", "secure"} <= cookie_attributes(header)
     assert "samesite=strict" in header and "path=/api/auth" in header
     assert response.headers["cache-control"] == "no-store"
     assert len(refresh_tokens.tokens) == 1
+
+
+@pytest.mark.parametrize("secure", [True, False])
+async def test_cookie_secure_flag_follows_the_settings(secure: bool) -> None:
+    app = build_app(
+        InMemoryRefreshTokenRepository(), settings=make_settings(refresh_cookie_secure=secure)
+    )
+    async with client_for(app) as client:
+        response = await client.post("/api/auth/login", json=CREDENTIALS)
+
+    attributes = cookie_attributes(refresh_cookie_header(response))
+    assert response.status_code == 200
+    assert "httponly" in attributes
+    assert ("secure" in attributes) is secure
 
 
 async def test_refresh_reads_the_cookie_and_rotates_it() -> None:

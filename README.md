@@ -63,10 +63,15 @@ Time clock control system where employees clock in and out each day, registering
 
 - **Sessions:**
   - the access token is kept in memory only;
+  - the signed-in user's name, email and roles are kept in memory only and loaded from `GET /api/users/me` after sign-in and after the silent refresh when the page opens; nothing about the user is written to `localStorage` or `sessionStorage`;
   - the refresh token is an `HttpOnly` cookie that rotates on each use;
   - a reused refresh token signs the user out everywhere;
   - repeated failed sign-ins are rate limited.
 - **Languages:** Portuguese and English.
+
+### Limitations
+
+- **Shifts that cross midnight are not supported.** A work day is the civil date in `WORK_TIME_ZONE`, and a work schedule needs its end time after its start time on the same day. A shift such as 22:00 to 06:00 is split across two dates, so each date shows an incomplete day that needs a manual adjustment. Night shifts need days keyed by shift start; that is planned but not implemented.
 
 ## Roles
 
@@ -431,9 +436,11 @@ A header that the route or CORS already set is never overwritten.
 
 ```bash
 cd PunchClockClient
-npm install
+npm ci
 npm start
 ```
+
+`npm ci` installs the exact versions in `package-lock.json`. Use `npm install <package>` only to add or update dependencies.
 
 App: http://localhost:4200
 

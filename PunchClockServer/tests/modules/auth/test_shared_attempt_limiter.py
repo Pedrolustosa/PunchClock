@@ -16,7 +16,7 @@ from sqlalchemy.ext.asyncio import (
 )
 
 import punch_clock.main
-from punch_clock.core.config import Settings, get_settings
+from punch_clock.core.config import get_settings
 from punch_clock.core.database import Base, get_session
 from punch_clock.core.dependencies import get_clock, get_password_hasher
 from punch_clock.modules.auth.application.commands.register_command import RegisterCommand
@@ -36,6 +36,7 @@ from tests.fakes import (
     FixedClock,
     InMemoryRoleRepository,
     InMemoryUserRepository,
+    make_settings,
     make_user,
 )
 
@@ -44,14 +45,7 @@ START = datetime(2026, 12, 31, 12, 0, tzinfo=UTC)
 WINDOW = timedelta(minutes=15)
 PASSWORD = "Secret123!"
 ANA = make_user(email="ana@punchclock.dev", full_name="Ana")
-LIMIT_FIELDS = (
-    "login_max_attempts_per_email",
-    "login_max_attempts_per_address",
-    "login_attempt_window_minutes",
-)
-DEFAULT_LIMITS = get_settings().model_copy(
-    update={name: Settings.model_fields[name].default for name in LIMIT_FIELDS}
-)
+DEFAULT_LIMITS = make_settings()
 
 
 def database_url(path: Path) -> str:

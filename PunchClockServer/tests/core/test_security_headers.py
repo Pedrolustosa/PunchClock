@@ -4,10 +4,12 @@ import httpx
 import pytest
 from fastapi import FastAPI, Response
 
-from punch_clock.core.config import Settings, get_settings
+from punch_clock.core.config import Settings
 from punch_clock.main import create_app
 from punch_clock.modules.exports.api.router import file_response
 from punch_clock.modules.exports.application.dtos.exported_file import ExportedFile
+from punch_clock.shared.exceptions import TooManyRequestsError
+from tests.fakes import make_settings
 
 ORIGIN = "http://localhost:4200"
 STRICT_CSP = "default-src 'none'; frame-ancestors 'none'"
@@ -20,7 +22,7 @@ DOCS_PATHS = ["/docs", "/redoc", "/openapi.json"]
 
 
 def build_app(**overrides: object) -> FastAPI:
-    settings = get_settings().model_copy(update={"cors_origins": [ORIGIN], **overrides})
+    settings = make_settings(cors_origins=[ORIGIN], **overrides)
     app = create_app(settings)
 
     @app.get("/api/test-export")
@@ -45,6 +47,10 @@ def build_app(**overrides: object) -> FastAPI:
                 "Content-Security-Policy": "default-src 'self'",
             },
         )
+
+    @app.get("/api/test-limited")
+    async def limited() -> Response:
+        raise TooManyRequestsError("Muitas tentativas.", 899)
 
     return app
 
@@ -141,6 +147,19 @@ async def test_export_keeps_its_headers_and_exposes_the_file_name(client) -> Non
     assert "content-disposition" in response.headers["access-control-expose-headers"].lower()
     assert "retry-after" in response.headers["access-control-expose-headers"].lower()
     assert_api_headers(response)
+
+
+async def test_rate_limited_response_exposes_retry_after_to_the_allowed_origin(client) -> None:
+    response = await client.get("/api/test-limited", headers={"Origin": ORIGIN})
+
+    assert response.status_code == 429
+    assert response.headers["retry-after"] == "899"
+    assert response.headers["access-control-allow-origin"] == ORIGIN
+    exposed = [
+        name.strip().lower()
+        for name in response.headers["access-control-expose-headers"].split(",")
+    ]
+    assert "retry-after" in exposed
 
 
 async def test_preflight_still_returns_the_cors_headers(client) -> None:

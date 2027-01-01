@@ -1,9 +1,11 @@
+import secrets
 from collections.abc import Collection, Iterator, Mapping, MutableMapping, Sequence
 from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
 from typing import Any, Protocol
 from uuid import UUID, uuid4
 
+from punch_clock.core.config import Settings
 from punch_clock.modules.absences.domain.absence import Absence
 from punch_clock.modules.absences.domain.absence_kind import AbsenceKind
 from punch_clock.modules.adjustments.domain.adjustment_kind import AdjustmentKind
@@ -1410,3 +1412,7 @@ def make_refresh_token(
         created_at=now,
     )
     return replace(stored, revoked_at=now) if revoked else stored
+
+
+def make_settings(**values: Any) -> Settings:
+    return Settings(_env_file=None, jwt_secret_key=secrets.token_urlsafe(48), **values)

@@ -10,7 +10,6 @@ export function useWorkTimeZone(timeZone: string = RECIFE): Provider {
     useValue: {
       timeZone: state.asReadonly(),
       resolve: (override?: string | null) => override || state(),
-      load: () => undefined,
       reset: () => undefined,
       set: (value: string | null | undefined) => {
         if (value) {

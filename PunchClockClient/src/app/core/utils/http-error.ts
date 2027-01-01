@@ -1,6 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { TranslateService } from '@ngx-translate/core';
 import { ProblemDetails } from '../models/auth.model';
+import { retryAfterMinutes } from './retry-after';
 
 const TRANSLATED_STATUSES = [0, 401, 403, 404, 409, 429];
 const CLOSED_MONTH_PATTERN = /(\d{4})-(\d{2})/;
@@ -30,6 +31,13 @@ export function resolveHttpErrorMessage(error: unknown, translate: TranslateServ
     const message = problem?.errors?.[0]?.message ?? problem?.detail;
     if (message) {
       return message;
+    }
+  }
+
+  if (error.status === 429) {
+    const minutes = retryAfterMinutes(error.headers);
+    if (minutes !== null) {
+      return translate.instant('errors.http.429WithWait', { minutes }) as string;
     }
   }
 

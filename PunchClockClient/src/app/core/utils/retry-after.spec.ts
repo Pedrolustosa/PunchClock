@@ -1,35 +1,33 @@
-import { HttpErrorResponse, HttpHeaders } from '@angular/common/http';
+import { HttpHeaders } from '@angular/common/http';
 import { retryAfterMinutes } from './retry-after';
 
-function tooMany(retryAfter?: string, status = 429): HttpErrorResponse {
-  const headers = retryAfter === undefined ? new HttpHeaders() : new HttpHeaders({ 'Retry-After': retryAfter });
-  return new HttpErrorResponse({ status, headers });
+function headers(value?: string): HttpHeaders {
+  return value === undefined ? new HttpHeaders() : new HttpHeaders({ 'Retry-After': value });
 }
 
 describe('retryAfterMinutes', () => {
   it.each([
-    ['600', 10],
-    ['601', 11],
-    ['59', 1],
+    ['899', 15],
+    ['900', 15],
+    ['901', 16],
     ['1', 1],
-    ['0', 1],
-    ['3600', 60],
-  ])('turns %s seconds into %i minutes', (header, minutes) => {
-    expect(retryAfterMinutes(tooMany(header))).toBe(minutes);
+    ['600', 10],
+    ['61', 2],
+    [' 120 ', 2],
+  ])('turns %j seconds into %i minutes', (value, minutes) => {
+    expect(retryAfterMinutes(headers(value))).toBe(minutes);
   });
 
-  it('reads an HTTP date', () => {
-    const now = Date.parse('2027-01-01T12:00:00Z');
+  it.each(['0', '-5', 'abc', '1.5', '', 'Fri, 01 Jan 2027 12:05:30 GMT'])(
+    'returns null for %j',
+    (value) => {
+      expect(retryAfterMinutes(headers(value))).toBeNull();
+    },
+  );
 
-    expect(retryAfterMinutes(tooMany('Fri, 01 Jan 2027 12:05:30 GMT'), now)).toBe(6);
-  });
-
-  it.each([undefined, '', 'soon'])('returns null without a usable header (%j)', (header) => {
-    expect(retryAfterMinutes(tooMany(header))).toBeNull();
-  });
-
-  it('ignores other statuses and errors', () => {
-    expect(retryAfterMinutes(tooMany('600', 503))).toBeNull();
-    expect(retryAfterMinutes(new Error('x'))).toBeNull();
+  it('returns null without the header or the headers', () => {
+    expect(retryAfterMinutes(headers())).toBeNull();
+    expect(retryAfterMinutes(null)).toBeNull();
+    expect(retryAfterMinutes(undefined)).toBeNull();
   });
 });

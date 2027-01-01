@@ -3,9 +3,10 @@ import { CanActivateFn, Router } from '@angular/router';
 import { UserRole } from '../models/user.model';
 import { AuthService } from '../services/auth.service';
 
-export const roleGuard: CanActivateFn = (route) => {
+export const roleGuard: CanActivateFn = async (route) => {
   const authService = inject(AuthService);
   const router = inject(Router);
+  await authService.whenReady();
 
   if (!authService.isAuthenticated()) {
     return router.createUrlTree(['/login']);
