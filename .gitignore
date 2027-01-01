@@ -18,6 +18,7 @@ htmlcov/
 *.db-wal
 *.sqlite
 *.sqlite3
+backups/
 
 # ---------- Node and Angular ----------
 node_modules/
