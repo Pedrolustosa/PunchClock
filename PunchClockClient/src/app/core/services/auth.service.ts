@@ -24,6 +24,7 @@ import {
 import { User } from '../models/user.model';
 import { NotificationService } from './notification.service';
 import { TokenStorageService } from './token-storage.service';
+import { WorkTimeZoneService } from './work-time-zone.service';
 
 const REFRESH_LOCK = 'punchclock.refresh';
 const WITH_COOKIES = { withCredentials: true };
@@ -34,6 +35,7 @@ export class AuthService {
   private readonly router = inject(Router);
   private readonly storage = inject(TokenStorageService);
   private readonly notifications = inject(NotificationService);
+  private readonly workTimeZone = inject(WorkTimeZoneService);
   private readonly baseUrl = `${environment.apiUrl}/api/auth`;
   private readonly userState = signal<User | null>(this.storage.getUser());
   private refreshInFlight: Observable<AuthResponse> | null = null;
@@ -110,6 +112,7 @@ export class AuthService {
   private clearSession(): void {
     this.notifications.stopPolling();
     this.storage.clear();
+    this.workTimeZone.reset();
     this.userState.set(null);
   }
 
@@ -127,5 +130,6 @@ export class AuthService {
   private startSession(response: AuthResponse): void {
     this.storage.saveAccessToken(response.accessToken);
     this.setUser(response.user);
+    this.workTimeZone.load();
   }
 }

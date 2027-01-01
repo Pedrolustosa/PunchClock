@@ -9,25 +9,37 @@ import { authInterceptor } from '../interceptors/auth.interceptor';
 import { AuthService } from './auth.service';
 import { NotificationService } from './notification.service';
 import { TokenStorageService } from './token-storage.service';
+import { WorkTimeZoneService } from './work-time-zone.service';
 
 const AUTH = `${environment.apiUrl}/api/auth`;
 const API = `${environment.apiUrl}/api`;
 
-function setup(
-  intercepted = false,
-): { auth: AuthService; controller: HttpTestingController; storage: TokenStorageService } {
+interface WorkTimeZoneStub {
+  load: ReturnType<typeof vi.fn>;
+  reset: ReturnType<typeof vi.fn>;
+}
+
+function setup(intercepted = false): {
+  auth: AuthService;
+  controller: HttpTestingController;
+  storage: TokenStorageService;
+  workTimeZone: WorkTimeZoneStub;
+} {
+  const workTimeZone: WorkTimeZoneStub = { load: vi.fn(), reset: vi.fn() };
   TestBed.configureTestingModule({
     providers: [
       intercepted ? provideHttpClient(withInterceptors([authInterceptor])) : provideHttpClient(),
       provideHttpClientTesting(),
       provideRouter([{ path: 'login', children: [] }]),
       { provide: NotificationService, useValue: { stopPolling: vi.fn() } },
+      { provide: WorkTimeZoneService, useValue: workTimeZone },
     ],
   });
   return {
     auth: TestBed.inject(AuthService),
     controller: TestBed.inject(HttpTestingController),
     storage: TestBed.inject(TokenStorageService),
+    workTimeZone,
   };
 }
 
@@ -148,5 +160,24 @@ describe('AuthService', () => {
 
     expect(auth.isAuthenticated()).toBe(false);
     expect(auth.currentUser()).toBeNull();
+  });
+
+  it('loads the company time zone when a session starts and resets it when it ends', async () => {
+    const { auth, controller, workTimeZone } = setup();
+    const login = firstValueFrom(auth.login({ email: 'ana@punchclock.dev', password: 'Secret123' }));
+    controller.expectOne(`${AUTH}/login`).flush(makeSession('access'));
+    await login;
+
+    expect(workTimeZone.load).toHaveBeenCalledTimes(1);
+
+    const refreshed = firstValueFrom(auth.refreshTokens());
+    controller.expectOne(`${AUTH}/refresh-token`).flush(makeSession('fresh'));
+    await refreshed;
+
+    expect(workTimeZone.load).toHaveBeenCalledTimes(2);
+
+    auth.forceLogout();
+
+    expect(workTimeZone.reset).toHaveBeenCalled();
   });
 });

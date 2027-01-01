@@ -7,6 +7,8 @@ import { Subject, catchError, map, of, switchMap } from 'rxjs';
 import { TeamSummary, TeamTodayLoaded } from '../../../core/models/team-dashboard.model';
 import { AuthService } from '../../../core/services/auth.service';
 import { LanguageCode, LanguageService } from '../../../core/services/language.service';
+import { WorkTimeZoneService } from '../../../core/services/work-time-zone.service';
+import { formatTime } from '../../../core/utils/time-format';
 import { resolveHttpErrorMessage } from '../../../core/utils/http-error';
 import { ReportService } from '../../reports/report.service';
 import { localToday } from '../../reports/report-query';
@@ -33,6 +35,7 @@ export class TeamDashboardPageComponent {
   private readonly reportService = inject(ReportService);
   private readonly authService = inject(AuthService);
   private readonly languageService = inject(LanguageService);
+  private readonly workTimeZone = inject(WorkTimeZoneService);
   private readonly translate = inject(TranslateService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
@@ -59,16 +62,15 @@ export class TeamDashboardPageComponent {
   );
   protected readonly referenceDate = computed(() => this.lastToday()?.date ?? localToday());
 
-  private readonly timeFormatter = computed(
-    () =>
-      new Intl.DateTimeFormat(LOCALES[this.languageService.currentLanguage()], {
-        hour: '2-digit',
-        minute: '2-digit',
-      }),
-  );
   protected readonly updatedAt = computed(() => {
     const loaded = this.lastToday();
-    return loaded ? this.timeFormatter().format(loaded.updatedAt) : null;
+    return loaded
+      ? formatTime(
+          loaded.updatedAt.toISOString(),
+          LOCALES[this.languageService.currentLanguage()],
+          this.workTimeZone.timeZone(),
+        )
+      : null;
   });
 
   constructor() {

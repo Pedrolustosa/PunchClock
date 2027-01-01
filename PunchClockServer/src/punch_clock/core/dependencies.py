@@ -604,8 +604,10 @@ def get_logout_handler(
     return LogoutHandler(tokens, refresh_tokens, unit_of_work, audit)
 
 
-def get_get_profile_handler(users: UserRepositoryDep) -> GetProfileHandler:
-    return GetProfileHandler(users)
+def get_get_profile_handler(
+    users: UserRepositoryDep, time_zone: WorkTimeZoneDep
+) -> GetProfileHandler:
+    return GetProfileHandler(users, time_zone)
 
 
 def get_update_profile_handler(

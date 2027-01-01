@@ -7,8 +7,10 @@ import { Subject, catchError, filter, fromEvent, interval, map, of, switchMap } 
 import { LocationStatus } from '../../../core/models/geolocation.model';
 import { DayStatus, PUNCH_TYPES, PunchType, TodayPunches } from '../../../core/models/punch.model';
 import { LanguageCode, LanguageService } from '../../../core/services/language.service';
+import { WorkTimeZoneService } from '../../../core/services/work-time-zone.service';
 import { formatDuration } from '../../../core/utils/duration';
 import { resolveHttpErrorMessage } from '../../../core/utils/http-error';
+import { formatTime } from '../../../core/utils/time-format';
 import { LocationStatusBadgeComponent } from '../../../shared/location-status-badge/location-status-badge.component';
 import { PunchService } from '../../punch/punch.service';
 
@@ -50,6 +52,7 @@ type LoadResult = { today: TodayPunches } | { error: unknown };
 export class DashboardComponent implements OnInit {
   private readonly punchService = inject(PunchService);
   private readonly languageService = inject(LanguageService);
+  private readonly workTimeZone = inject(WorkTimeZoneService);
   private readonly translate = inject(TranslateService);
   private readonly document = inject(DOCUMENT);
   private readonly reload = new Subject<void>();
@@ -65,9 +68,6 @@ export class DashboardComponent implements OnInit {
   );
 
   private readonly locale = computed(() => LOCALES[this.languageService.currentLanguage()]);
-  private readonly timeFormatter = computed(
-    () => new Intl.DateTimeFormat(this.locale(), { timeStyle: 'medium' }),
-  );
   private readonly dateFormatter = computed(
     () => new Intl.DateTimeFormat(this.locale(), { dateStyle: 'full', timeZone: 'UTC' }),
   );
@@ -158,7 +158,7 @@ export class DashboardComponent implements OnInit {
   }
 
   protected formatTime(value: string): string {
-    return this.timeFormatter().format(new Date(value));
+    return formatTime(value, this.locale(), this.workTimeZone.timeZone());
   }
 
   private applyResult(result: LoadResult): void {

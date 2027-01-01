@@ -14,6 +14,8 @@ import {
   ReviewStatusFilter,
 } from '../../../core/models/adjustment.model';
 import { LanguageCode, LanguageService } from '../../../core/services/language.service';
+import { WorkTimeZoneService } from '../../../core/services/work-time-zone.service';
+import { formatDateTime, formatTime } from '../../../core/utils/time-format';
 import { resolveHttpErrorMessage } from '../../../core/utils/http-error';
 import { AdjustmentService } from '../adjustment.service';
 import { describeAdjustment } from '../adjustment-text';
@@ -88,6 +90,7 @@ export function toReviewQueryParams(
 export class AdjustmentReviewListComponent {
   private readonly adjustmentService = inject(AdjustmentService);
   private readonly languageService = inject(LanguageService);
+  private readonly workTimeZone = inject(WorkTimeZoneService);
   private readonly translate = inject(TranslateService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
@@ -123,12 +126,6 @@ export class AdjustmentReviewListComponent {
         year: 'numeric',
         timeZone: 'UTC',
       }),
-  );
-  private readonly timeFormatter = computed(
-    () => new Intl.DateTimeFormat(this.locale(), { hour: '2-digit', minute: '2-digit' }),
-  );
-  private readonly dateTimeFormatter = computed(
-    () => new Intl.DateTimeFormat(this.locale(), { dateStyle: 'short', timeStyle: 'short' }),
   );
 
   constructor() {
@@ -188,12 +185,12 @@ export class AdjustmentReviewListComponent {
   }
 
   protected requestedOn(item: AdminAdjustment): string {
-    return this.dateTimeFormatter().format(new Date(item.createdAt));
+    return formatDateTime(item.createdAt, this.locale(), this.workTimeZone.timeZone());
   }
 
   protected detail(item: AdminAdjustment): string {
     return describeAdjustment(item, this.translate, (value) =>
-      value ? this.timeFormatter().format(new Date(value)) : '—',
+      value ? formatTime(value, this.locale(), this.workTimeZone.timeZone()) : '—',
     );
   }
 

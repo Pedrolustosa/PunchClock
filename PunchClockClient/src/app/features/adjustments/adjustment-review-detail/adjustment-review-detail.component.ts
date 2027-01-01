@@ -14,6 +14,8 @@ import {
 } from '../../../core/models/adjustment.model';
 import { AuthService } from '../../../core/services/auth.service';
 import { LanguageCode, LanguageService } from '../../../core/services/language.service';
+import { WorkTimeZoneService } from '../../../core/services/work-time-zone.service';
+import { formatDateTime, formatTime } from '../../../core/utils/time-format';
 import { resolveHttpErrorMessage } from '../../../core/utils/http-error';
 import { ConfirmDialogComponent } from '../../../shared/confirm-dialog/confirm-dialog.component';
 import { AdjustmentService } from '../adjustment.service';
@@ -57,6 +59,7 @@ export class AdjustmentReviewDetailComponent {
   private readonly adjustmentService = inject(AdjustmentService);
   private readonly authService = inject(AuthService);
   private readonly languageService = inject(LanguageService);
+  private readonly workTimeZone = inject(WorkTimeZoneService);
   private readonly translate = inject(TranslateService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
@@ -102,12 +105,6 @@ export class AdjustmentReviewDetailComponent {
         year: 'numeric',
         timeZone: 'UTC',
       }),
-  );
-  private readonly timeFormatter = computed(
-    () => new Intl.DateTimeFormat(this.locale(), { hour: '2-digit', minute: '2-digit' }),
-  );
-  private readonly dateTimeFormatter = computed(
-    () => new Intl.DateTimeFormat(this.locale(), { dateStyle: 'short', timeStyle: 'short' }),
   );
 
   constructor() {
@@ -166,7 +163,7 @@ export class AdjustmentReviewDetailComponent {
   }
 
   protected requestedOn(item: AdjustmentDetail): string {
-    return this.dateTimeFormatter().format(new Date(item.createdAt));
+    return formatDateTime(item.createdAt, this.locale(), this.workTimeZone.timeZone());
   }
 
   protected decidedBy(item: AdjustmentDetail): string | null {
@@ -175,7 +172,7 @@ export class AdjustmentReviewDetailComponent {
     }
     return this.translate.instant('approvals.decidedBy', {
       name: item.decidedByName ?? '—',
-      date: this.dateTimeFormatter().format(new Date(item.decidedAt)),
+      date: formatDateTime(item.decidedAt, this.locale(), this.workTimeZone.timeZone()),
     }) as string;
   }
 
@@ -258,7 +255,7 @@ export class AdjustmentReviewDetailComponent {
   }
 
   private time(value: string | null): string {
-    return value ? this.timeFormatter().format(new Date(value)) : '—';
+    return value ? formatTime(value, this.locale(), this.workTimeZone.timeZone()) : '—';
   }
 
   private applyResult(result: LoadResult): void {

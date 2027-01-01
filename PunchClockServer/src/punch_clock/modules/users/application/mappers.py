@@ -1,4 +1,7 @@
+from zoneinfo import ZoneInfo
+
 from punch_clock.modules.users.application.dtos.employee_dto import EmployeeDto
+from punch_clock.modules.users.application.dtos.profile_dto import ProfileDto
 from punch_clock.modules.users.application.dtos.user_dto import UserDto
 from punch_clock.modules.users.domain.user import User
 
@@ -11,6 +14,10 @@ def to_user_dto(user: User) -> UserDto:
         phone_number=user.phone_number,
         roles=list(user.roles),
     )
+
+
+def to_profile_dto(user: User, time_zone: ZoneInfo) -> ProfileDto:
+    return ProfileDto(**to_user_dto(user).model_dump(), work_time_zone=time_zone.key)
 
 
 def to_employee_dto(user: User, manager_name: str | None = None) -> EmployeeDto:

@@ -22,6 +22,8 @@ import {
 import { PUNCH_TYPES, Punch, PunchType } from '../../../core/models/punch.model';
 import { Timesheet } from '../../../core/models/timesheet.model';
 import { LanguageCode, LanguageService } from '../../../core/services/language.service';
+import { WorkTimeZoneService } from '../../../core/services/work-time-zone.service';
+import { formatTime } from '../../../core/utils/time-format';
 import { FieldError, fieldError } from '../../../core/utils/form-errors';
 import { closedMonthOf, resolveHttpErrorMessage } from '../../../core/utils/http-error';
 import { TimesheetService } from '../../timesheet/timesheet.service';
@@ -83,6 +85,7 @@ export class AdjustmentFormComponent {
   private readonly adjustmentService = inject(AdjustmentService);
   private readonly timesheetService = inject(TimesheetService);
   private readonly languageService = inject(LanguageService);
+  private readonly workTimeZone = inject(WorkTimeZoneService);
   private readonly translate = inject(TranslateService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
@@ -101,6 +104,7 @@ export class AdjustmentFormComponent {
   protected readonly saveError = signal<string | null>(null);
 
   private readonly timeZone = signal<string | undefined>(undefined);
+  private readonly displayTimeZone = computed(() => this.workTimeZone.resolve(this.timeZone()));
   protected readonly maxDate = computed(() => todayIn(this.timeZone()));
   protected readonly minDate = computed(() => shiftDays(this.maxDate(), -ADJUSTMENT_WINDOW_DAYS));
 
@@ -133,9 +137,6 @@ export class AdjustmentFormComponent {
   });
 
   private readonly locale = computed(() => LOCALES[this.languageService.currentLanguage()]);
-  private readonly timeFormatter = computed(
-    () => new Intl.DateTimeFormat(this.locale(), { hour: '2-digit', minute: '2-digit' }),
-  );
   private readonly dateFormatter = computed(
     () =>
       new Intl.DateTimeFormat(this.locale(), {
@@ -163,7 +164,7 @@ export class AdjustmentFormComponent {
     this.dayPunches().map((punch) => ({
       key: punch.id,
       type: punch.type,
-      time: this.formatTime(punch.punchedAt),
+      time: this.punchTime(punch.punchedAt),
       changed: false,
     })),
   );
@@ -220,8 +221,8 @@ export class AdjustmentFormComponent {
     return this.translate.instant(this.typeKeys[type]) as string;
   }
 
-  protected formatTime(value: string): string {
-    return this.timeFormatter().format(new Date(value));
+  protected punchTime(value: string): string {
+    return formatTime(value, this.locale(), this.displayTimeZone());
   }
 
   protected dateLabel(value: string): string {
@@ -347,10 +348,6 @@ export class AdjustmentFormComponent {
   }
 
   private toInputTime(value: string): string {
-    return new Intl.DateTimeFormat('en-GB', {
-      hour: '2-digit',
-      minute: '2-digit',
-      hourCycle: 'h23',
-    }).format(new Date(value));
+    return formatTime(value, 'en-GB', this.displayTimeZone());
   }
 }

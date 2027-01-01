@@ -5,6 +5,8 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Subject, catchError, map, of, switchMap } from 'rxjs';
 import { Closure } from '../../../core/models/closure.model';
 import { LanguageCode, LanguageService } from '../../../core/services/language.service';
+import { WorkTimeZoneService } from '../../../core/services/work-time-zone.service';
+import { formatDateTime } from '../../../core/utils/time-format';
 import { resolveHttpErrorMessage } from '../../../core/utils/http-error';
 import { ClosureService } from '../closure.service';
 import { completedMonths, monthDate } from '../closure-months';
@@ -32,6 +34,7 @@ interface MonthRow {
 export class ClosureListComponent {
   private readonly closureService = inject(ClosureService);
   private readonly languageService = inject(LanguageService);
+  private readonly workTimeZone = inject(WorkTimeZoneService);
   private readonly translate = inject(TranslateService);
   private readonly requests = new Subject<void>();
 
@@ -42,9 +45,6 @@ export class ClosureListComponent {
   private readonly locale = computed(() => LOCALES[this.languageService.currentLanguage()]);
   private readonly monthFormatter = computed(
     () => new Intl.DateTimeFormat(this.locale(), { month: 'long', year: 'numeric', timeZone: 'UTC' }),
-  );
-  private readonly dateFormatter = computed(
-    () => new Intl.DateTimeFormat(this.locale(), { dateStyle: 'short', timeStyle: 'short' }),
   );
 
   protected readonly rows = computed<MonthRow[]>(() => {
@@ -82,7 +82,7 @@ export class ClosureListComponent {
   }
 
   protected closedAtLabel(closure: Closure): string {
-    return this.dateFormatter().format(new Date(closure.closedAt));
+    return formatDateTime(closure.closedAt, this.locale(), this.workTimeZone.timeZone());
   }
 
   private applyResult(result: LoadResult): void {

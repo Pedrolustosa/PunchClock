@@ -70,7 +70,7 @@
             <select id="adjustmentTarget" class="field-input" [value]="form.controls.targetId.value" (change)="selectTarget($event)" (blur)="form.controls.targetId.markAsTouched()">
               <option value="" [selected]="!form.controls.targetId.value" disabled>—</option>
               @for (punch of dayPunches(); track punch.id) {
-                <option [value]="punch.id" [selected]="punch.id === form.controls.targetId.value">{{ typeLabel(punch.type) }} — {{ formatTime(punch.punchedAt) }}</option>
+                <option [value]="punch.id" [selected]="punch.id === form.controls.targetId.value">{{ typeLabel(punch.type) }} — {{ punchTime(punch.punchedAt) }}</option>
               }
             </select>
             @if (errorOf('targetId'); as error) {

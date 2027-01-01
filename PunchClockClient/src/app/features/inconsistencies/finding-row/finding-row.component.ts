@@ -6,6 +6,8 @@ import { Subscription } from 'rxjs';
 import { Finding, FindingFacts } from '../../../core/models/inconsistency.model';
 import { InconsistencyService } from '../../../core/services/inconsistency.service';
 import { LanguageCode, LanguageService } from '../../../core/services/language.service';
+import { WorkTimeZoneService } from '../../../core/services/work-time-zone.service';
+import { formatDateTime } from '../../../core/utils/time-format';
 import { resolveHttpErrorMessage } from '../../../core/utils/http-error';
 import { formatMinutes } from '../../../core/utils/minutes';
 
@@ -46,6 +48,7 @@ export class FindingRowComponent {
 
   private readonly inconsistencyService = inject(InconsistencyService);
   private readonly languageService = inject(LanguageService);
+  private readonly workTimeZone = inject(WorkTimeZoneService);
   private readonly translate = inject(TranslateService);
   private explainRequest: Subscription | null = null;
 
@@ -86,10 +89,11 @@ export class FindingRowComponent {
     if (!value) {
       return '';
     }
-    return new Intl.DateTimeFormat(LOCALES[this.languageService.currentLanguage()], {
-      dateStyle: 'short',
-      timeStyle: 'short',
-    }).format(new Date(value));
+    return formatDateTime(
+      value,
+      LOCALES[this.languageService.currentLanguage()],
+      this.workTimeZone.timeZone(),
+    );
   });
 
   constructor() {

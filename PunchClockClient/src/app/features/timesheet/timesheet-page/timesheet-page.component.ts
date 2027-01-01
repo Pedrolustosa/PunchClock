@@ -11,12 +11,14 @@ import { PUNCH_TYPES, Punch, PunchType } from '../../../core/models/punch.model'
 import { Timesheet, TimesheetDay } from '../../../core/models/timesheet.model';
 import { AuthService } from '../../../core/services/auth.service';
 import { LanguageCode, LanguageService } from '../../../core/services/language.service';
+import { WorkTimeZoneService } from '../../../core/services/work-time-zone.service';
 import { formatSignedDuration } from '../../../core/utils/duration';
 import { resolveHttpErrorMessage } from '../../../core/utils/http-error';
 import { EmployeePickerComponent } from '../../../shared/employee-picker/employee-picker.component';
 import { ExportMenuComponent } from '../../../shared/export-menu/export-menu.component';
 import { LocationStatusBadgeComponent } from '../../../shared/location-status-badge/location-status-badge.component';
 import { formatMinutes } from '../../../core/utils/minutes';
+import { formatDate, formatTime } from '../../../core/utils/time-format';
 import { TimesheetService } from '../timesheet.service';
 
 const LOCALES: Record<LanguageCode, string> = {
@@ -107,7 +109,9 @@ export class TimesheetPageComponent {
   protected readonly loadError = signal<string | null>(null);
   protected readonly request = signal<TimesheetRequest>({ month: null, userId: null });
 
+  private readonly workTimeZone = inject(WorkTimeZoneService);
   private readonly timeZone = signal<string | undefined>(undefined);
+  private readonly displayTimeZone = computed(() => this.workTimeZone.resolve(this.timeZone()));
 
   protected readonly currentUserId = computed(() => this.authService.currentUser()?.id ?? '');
   protected readonly isHrStaff = computed(() =>
@@ -139,9 +143,6 @@ export class TimesheetPageComponent {
   );
 
   private readonly locale = computed(() => LOCALES[this.languageService.currentLanguage()]);
-  private readonly timeFormatter = computed(
-    () => new Intl.DateTimeFormat(this.locale(), { hour: '2-digit', minute: '2-digit' }),
-  );
   private readonly dayFormatter = computed(
     () =>
       new Intl.DateTimeFormat(this.locale(), { day: '2-digit', month: '2-digit', timeZone: 'UTC' }),
@@ -166,9 +167,7 @@ export class TimesheetPageComponent {
     if (!closure) {
       return '';
     }
-    const date = new Intl.DateTimeFormat(this.locale(), { dateStyle: 'short' }).format(
-      new Date(closure.closedAt),
-    );
+    const date = formatDate(closure.closedAt, this.locale(), this.displayTimeZone());
     return this.translate.instant('timesheet.monthClosedTooltip', {
       date,
       name: closure.closedByName,
@@ -252,7 +251,7 @@ export class TimesheetPageComponent {
 
   protected punchTime(day: TimesheetDay, type: PunchType): string | null {
     const punch = day.punches.find((item) => item.type === type);
-    return punch ? this.timeFormatter().format(new Date(punch.punchedAt)) : null;
+    return punch ? formatTime(punch.punchedAt, this.locale(), this.displayTimeZone()) : null;
   }
 
   protected locatedPunch(day: TimesheetDay, type: PunchType): Punch | null {

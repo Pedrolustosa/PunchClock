@@ -16,6 +16,7 @@ from punch_clock.modules.users.application.commands.remove_role_command import R
 from punch_clock.modules.users.application.commands.update_profile_command import (
     UpdateProfileCommand,
 )
+from punch_clock.modules.users.application.dtos.profile_dto import ProfileDto
 from punch_clock.modules.users.application.dtos.user_dto import UserDto
 from punch_clock.modules.users.application.queries.get_profile_query import GetProfileQuery
 from punch_clock.modules.users.application.requests.assign_role_request import AssignRoleRequest
@@ -30,7 +31,7 @@ RefreshCookie = Annotated[str | None, Cookie(alias=REFRESH_COOKIE)]
 
 
 @router.get("/me")
-async def get_me(current_user: CurrentUserDep, handler: GetProfileHandlerDep) -> UserDto:
+async def get_me(current_user: CurrentUserDep, handler: GetProfileHandlerDep) -> ProfileDto:
     return await handler.handle(GetProfileQuery(user_id=current_user.user_id))
 
 
