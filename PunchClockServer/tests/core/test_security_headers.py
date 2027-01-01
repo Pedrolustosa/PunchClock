@@ -139,6 +139,7 @@ async def test_export_keeps_its_headers_and_exposes_the_file_name(client) -> Non
     assert response.headers["access-control-allow-origin"] == ORIGIN
     assert response.headers["access-control-allow-credentials"] == "true"
     assert "content-disposition" in response.headers["access-control-expose-headers"].lower()
+    assert "retry-after" in response.headers["access-control-expose-headers"].lower()
     assert_api_headers(response)
 
 

@@ -1077,6 +1077,7 @@
     "explainDisclaimer": "Gerado por IA. Pode conter imprecisões; confirme nos registros.",
     "explainLoading": "Gerando explicação...",
     "explainError": "Não foi possível gerar a explicação agora.",
+    "explainLimit": "Limite de explicações por IA atingido. Tente novamente em {{minutes}} min.",
     "closeExplanation": "Fechar explicação",
     "empty": "Nenhuma inconsistência encontrada no período.",
     "loading": "Analisando as batidas...",

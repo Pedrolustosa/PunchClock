@@ -64,6 +64,7 @@ class Settings(BaseSettings):
     ai_api_key: SecretStr | None = None
     ai_model: str = Field(default="claude-sonnet-5-5", min_length=1)
     ai_timeout_seconds: float = Field(default=20, gt=0, le=120)
+    ai_explain_limit_per_hour: int = Field(default=30, ge=1, le=1000)
     retention_notifications_days: int = Field(default=180, ge=1)
     retention_refresh_tokens_days: int = Field(default=30, ge=1)
     retention_audit_days: int = Field(default=0, ge=0)

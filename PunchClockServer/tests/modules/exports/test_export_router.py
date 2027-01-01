@@ -114,5 +114,5 @@ def test_file_response_sets_type_and_cache_headers() -> None:
 def test_cors_exposes_content_disposition() -> None:
     cors = next(item for item in app.user_middleware if item.cls is CORSMiddleware)
 
-    assert cors.kwargs["expose_headers"] == ["Content-Disposition"]
+    assert cors.kwargs["expose_headers"] == ["Content-Disposition", "Retry-After"]
     assert cors.kwargs["allow_headers"] == ["*"]
