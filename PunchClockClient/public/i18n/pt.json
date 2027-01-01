@@ -997,6 +997,7 @@
       "404": "O recurso solicitado não foi encontrado.",
       "409": "Este registro já existe.",
       "429": "Muitas tentativas em pouco tempo. Aguarde alguns minutos e tente novamente.",
+      "429WithWait": "Muitas tentativas. Tente novamente em {{minutes}} min.",
       "monthClosed": "O mês {{month}} está fechado e não pode ser alterado.",
       "generic": "Algo deu errado. Tente novamente."
     }

@@ -4,7 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { makeSession, makeUser } from '../../../testing/users';
+import { makeProfile, makeSession, makeUser } from '../../../testing/users';
 import { authInterceptor } from '../interceptors/auth.interceptor';
 import { AuthService } from './auth.service';
 import { NotificationService } from './notification.service';
@@ -13,9 +13,11 @@ import { WorkTimeZoneService } from './work-time-zone.service';
 
 const AUTH = `${environment.apiUrl}/api/auth`;
 const API = `${environment.apiUrl}/api`;
+const ME = `${API}/users/me`;
+const CREDENTIALS = { email: 'ana@punchclock.dev', password: 'Secret123' };
 
 interface WorkTimeZoneStub {
-  load: ReturnType<typeof vi.fn>;
+  set: ReturnType<typeof vi.fn>;
   reset: ReturnType<typeof vi.fn>;
 }
 
@@ -25,7 +27,7 @@ function setup(intercepted = false): {
   storage: TokenStorageService;
   workTimeZone: WorkTimeZoneStub;
 } {
-  const workTimeZone: WorkTimeZoneStub = { load: vi.fn(), reset: vi.fn() };
+  const workTimeZone: WorkTimeZoneStub = { set: vi.fn(), reset: vi.fn() };
   TestBed.configureTestingModule({
     providers: [
       intercepted ? provideHttpClient(withInterceptors([authInterceptor])) : provideHttpClient(),
@@ -43,8 +45,22 @@ function setup(intercepted = false): {
   };
 }
 
+function browserStorage(): string {
+  return JSON.stringify({ ...localStorage }) + JSON.stringify({ ...sessionStorage });
+}
+
+async function signIn(auth: AuthService, controller: HttpTestingController): Promise<void> {
+  const login = firstValueFrom(auth.login(CREDENTIALS));
+  controller.expectOne(`${AUTH}/login`).flush(makeSession('access'));
+  await login;
+  controller.expectOne(ME).flush(makeProfile());
+}
+
 describe('AuthService', () => {
-  beforeEach(() => localStorage.clear());
+  beforeEach(() => {
+    localStorage.clear();
+    sessionStorage.clear();
+  });
 
   afterEach(() => TestBed.inject(HttpTestingController).verify());
 
@@ -53,17 +69,39 @@ describe('AuthService', () => {
     localStorage.setItem('punchclock.refreshToken', 'legacy');
     const { auth, controller, storage } = setup();
 
-    const login = firstValueFrom(auth.login({ email: 'ana@punchclock.dev', password: 'Secret123' }));
+    const login = firstValueFrom(auth.login(CREDENTIALS));
     const request = controller.expectOne(`${AUTH}/login`);
     expect(request.request.withCredentials).toBe(true);
     request.flush(makeSession('access'));
     await login;
+    controller.expectOne(ME).flush(makeProfile());
 
     expect(storage.getAccessToken()).toBe('access');
     expect(auth.isAuthenticated()).toBe(true);
     expect(localStorage.getItem('punchclock.accessToken')).toBeNull();
     expect(localStorage.getItem('punchclock.refreshToken')).toBeNull();
-    expect(Object.values({ ...localStorage }).join()).not.toContain('access');
+    expect(browserStorage()).not.toContain('access');
+  });
+
+  it('keeps the name and email out of the browser storage after login', async () => {
+    const { auth, controller } = setup();
+
+    await signIn(auth, controller);
+
+    expect(auth.currentUser()?.email).toBe('ana@punchclock.dev');
+    expect(browserStorage()).not.toContain('ana@punchclock.dev');
+    expect(browserStorage()).not.toContain('Ana Souza');
+    expect(localStorage.length).toBe(0);
+    expect(sessionStorage.length).toBe(0);
+  });
+
+  it('removes the profile an older version left in localStorage', () => {
+    localStorage.setItem('punchclock.user', JSON.stringify(makeUser()));
+
+    const { auth } = setup();
+
+    expect(localStorage.getItem('punchclock.user')).toBeNull();
+    expect(auth.currentUser()).toBeNull();
   });
 
   it('shares one refresh request between concurrent callers', async () => {
@@ -79,23 +117,58 @@ describe('AuthService', () => {
 
     await expect(first).resolves.toMatchObject({ accessToken: 'fresh' });
     await expect(second).resolves.toMatchObject({ accessToken: 'fresh' });
+    controller.expectOne(ME).flush(makeProfile());
   });
 
-  it('restores the session from the refresh cookie on startup', async () => {
-    localStorage.setItem('punchclock.user', JSON.stringify(makeUser()));
+  it('restores the user from the refresh cookie and the profile on reload', async () => {
+    const { auth, controller, workTimeZone } = setup();
+
+    const restored = auth.restoreSession();
+    await Promise.resolve();
+    controller.expectOne(`${AUTH}/refresh-token`).flush(makeSession('restored'));
+    await Promise.resolve();
+    controller.expectOne(ME).flush(makeProfile({ fullName: 'Ana Souza Lima' }));
+    await restored;
+
+    expect(auth.isAuthenticated()).toBe(true);
+    expect(auth.currentUser()).toEqual({ ...makeUser(), fullName: 'Ana Souza Lima' });
+    expect(workTimeZone.set).toHaveBeenCalledWith('America/Recife');
+    expect(browserStorage()).not.toContain('ana@punchclock.dev');
+  });
+
+  it('waits for the profile before the restore is done', async () => {
+    const { auth, controller } = setup();
+    let done = false;
+
+    const restored = auth.restoreSession().then(() => {
+      done = true;
+    });
+    await Promise.resolve();
+    controller.expectOne(`${AUTH}/refresh-token`).flush(makeSession('restored'));
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(done).toBe(false);
+    controller.expectOne(ME).flush(makeProfile());
+    await restored;
+    expect(done).toBe(true);
+  });
+
+  it('keeps the signed-in user when the profile cannot be loaded', async () => {
     const { auth, controller } = setup();
 
     const restored = auth.restoreSession();
     await Promise.resolve();
     controller.expectOne(`${AUTH}/refresh-token`).flush(makeSession('restored'));
+    await Promise.resolve();
+    controller.expectOne(ME).flush(null, { status: 500, statusText: 'Server Error' });
     await restored;
 
     expect(auth.isAuthenticated()).toBe(true);
     expect(auth.currentUser()?.email).toBe('ana@punchclock.dev');
   });
 
-  it('clears the stored profile when the refresh cookie is rejected', async () => {
-    localStorage.setItem('punchclock.user', JSON.stringify(makeUser()));
+  it('stays signed out when the refresh cookie is missing or rejected', async () => {
     const { auth, controller } = setup();
 
     const restored = auth.restoreSession();
@@ -106,16 +179,15 @@ describe('AuthService', () => {
     await restored;
 
     expect(auth.isAuthenticated()).toBe(false);
+    expect(auth.hasSession()).toBe(false);
     expect(auth.currentUser()).toBeNull();
-    expect(localStorage.getItem('punchclock.user')).toBeNull();
+    controller.expectNone(ME);
   });
 
   it('sends a revoked session back to login after one refresh attempt', async () => {
     const { auth, controller } = setup(true);
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
-    const login = firstValueFrom(auth.login({ email: 'ana@punchclock.dev', password: 'Secret123' }));
-    controller.expectOne(`${AUTH}/login`).flush(makeSession('revoked'));
-    await login;
+    await signIn(auth, controller);
 
     const http = TestBed.inject(HttpClient);
     const first = firstValueFrom(http.get(`${API}/users/me`));
@@ -136,20 +208,9 @@ describe('AuthService', () => {
     controller.expectNone(() => true);
   });
 
-  it('skips the refresh call when nobody signed in', async () => {
-    const { auth, controller } = setup();
-
-    await auth.restoreSession();
-
-    controller.expectNone(`${AUTH}/refresh-token`);
-    expect(auth.isAuthenticated()).toBe(false);
-  });
-
   it('revokes the cookie session on logout and forgets the user', async () => {
-    const { auth, controller } = setup();
-    const login = firstValueFrom(auth.login({ email: 'ana@punchclock.dev', password: 'Secret123' }));
-    controller.expectOne(`${AUTH}/login`).flush(makeSession('access'));
-    await login;
+    const { auth, controller, workTimeZone } = setup();
+    await signIn(auth, controller);
 
     const logout = firstValueFrom(auth.logout(), { defaultValue: undefined });
     const request = controller.expectOne(`${AUTH}/logout`);
@@ -159,22 +220,37 @@ describe('AuthService', () => {
     await logout;
 
     expect(auth.isAuthenticated()).toBe(false);
+    expect(auth.hasSession()).toBe(false);
+    expect(auth.currentUser()).toBeNull();
+    expect(workTimeZone.reset).toHaveBeenCalled();
+    expect(browserStorage()).toBe('{}{}');
+  });
+
+  it('drops a profile request still pending when the session ends', async () => {
+    const { auth, controller } = setup();
+    const login = firstValueFrom(auth.login(CREDENTIALS));
+    controller.expectOne(`${AUTH}/login`).flush(makeSession('access'));
+    await login;
+    const profile = controller.expectOne(ME);
+
+    auth.forceLogout();
+
+    expect(profile.cancelled).toBe(true);
     expect(auth.currentUser()).toBeNull();
   });
 
   it('loads the company time zone when a session starts and resets it when it ends', async () => {
     const { auth, controller, workTimeZone } = setup();
-    const login = firstValueFrom(auth.login({ email: 'ana@punchclock.dev', password: 'Secret123' }));
-    controller.expectOne(`${AUTH}/login`).flush(makeSession('access'));
-    await login;
+    await signIn(auth, controller);
 
-    expect(workTimeZone.load).toHaveBeenCalledTimes(1);
+    expect(workTimeZone.set).toHaveBeenCalledTimes(1);
 
     const refreshed = firstValueFrom(auth.refreshTokens());
     controller.expectOne(`${AUTH}/refresh-token`).flush(makeSession('fresh'));
     await refreshed;
+    controller.expectOne(ME).flush(makeProfile({ workTimeZone: 'Asia/Tokyo' }));
 
-    expect(workTimeZone.load).toHaveBeenCalledTimes(2);
+    expect(workTimeZone.set).toHaveBeenLastCalledWith('Asia/Tokyo');
 
     auth.forceLogout();
 

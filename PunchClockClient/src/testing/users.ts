@@ -1,4 +1,5 @@
 import { AuthResponse } from '../app/core/models/auth.model';
+import { Profile } from '../app/core/models/profile.model';
 import { User, UserRole } from '../app/core/models/user.model';
 
 export function makeUser(roles: UserRole[] = ['Employee']): User {
@@ -7,4 +8,8 @@ export function makeUser(roles: UserRole[] = ['Employee']): User {
 
 export function makeSession(accessToken: string, roles: UserRole[] = ['Employee']): AuthResponse {
   return { accessToken, user: makeUser(roles) };
+}
+
+export function makeProfile(values: Partial<Profile> = {}): Profile {
+  return { ...makeUser(), workTimeZone: 'America/Recife', ...values };
 }

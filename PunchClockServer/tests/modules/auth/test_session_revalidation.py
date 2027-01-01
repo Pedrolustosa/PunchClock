@@ -32,9 +32,10 @@ from punch_clock.modules.users.domain.user import User
 from punch_clock.modules.users.domain.user_role import UserRole
 from punch_clock.modules.users.infrastructure.models import UserModel
 from punch_clock.modules.users.infrastructure.user_repository import SqlAlchemyUserRepository
-from tests.fakes import FakePasswordHasher, make_user
+from tests.fakes import FakePasswordHasher, make_settings, make_user
 
 APPLICATION = punch_clock.main.app
+SETTINGS = make_settings()
 PASSWORD = "Secret123!"
 ADMIN = make_user(email="admin@punchclock.dev", full_name="Admin", roles=(UserRole.ADMIN,))
 HR = make_user(
@@ -91,6 +92,7 @@ async def client(factory: async_sessionmaker[AsyncSession]) -> AsyncIterator[htt
 
     APPLICATION.dependency_overrides[get_session] = session
     APPLICATION.dependency_overrides[get_password_hasher] = FakePasswordHasher
+    APPLICATION.dependency_overrides[get_settings] = lambda: SETTINGS
     transport = httpx.ASGITransport(app=APPLICATION)
     async with httpx.AsyncClient(transport=transport, base_url="https://test") as opened:
         yield opened
@@ -98,7 +100,7 @@ async def client(factory: async_sessionmaker[AsyncSession]) -> AsyncIterator[htt
 
 
 def claims_of(token: str) -> dict:
-    settings = get_settings()
+    settings = SETTINGS
     return jwt.decode(
         token,
         settings.jwt_secret_key.get_secret_value(),
@@ -108,7 +110,7 @@ def claims_of(token: str) -> dict:
 
 
 def token_for(user: User, **overrides: object) -> str:
-    settings = get_settings()
+    settings = SETTINGS
     now = datetime.now(UTC)
     payload = {
         "sub": str(user.id),
@@ -391,7 +393,7 @@ async def test_authenticate_handler_reads_user_and_roles_in_one_query(engine, fa
     def record(conn, cursor, statement, parameters, context, executemany) -> None:
         statements.append(statement)
 
-    tokens = JwtTokenService(get_settings())
+    tokens = JwtTokenService(SETTINGS)
     async with factory() as session:
         handler = AuthenticateHandler(SqlAlchemyUserRepository(session), tokens)
         event.listen(engine.sync_engine, "before_cursor_execute", record)
@@ -407,8 +409,6 @@ async def test_authenticate_handler_reads_user_and_roles_in_one_query(engine, fa
 
 async def test_authenticate_handler_rejects_an_invalid_token(factory) -> None:
     async with factory() as session:
-        handler = AuthenticateHandler(
-            SqlAlchemyUserRepository(session), JwtTokenService(get_settings())
-        )
+        handler = AuthenticateHandler(SqlAlchemyUserRepository(session), JwtTokenService(SETTINGS))
         with pytest.raises(InvalidAccessTokenError):
             await handler.handle(AuthenticateQuery("not-a-token"))

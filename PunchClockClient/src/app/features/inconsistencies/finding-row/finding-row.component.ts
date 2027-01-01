@@ -126,7 +126,10 @@ export class FindingRowComponent {
   }
 
   private explainFailure(error: unknown): string {
-    const minutes = retryAfterMinutes(error);
+    const minutes =
+      error instanceof HttpErrorResponse && error.status === 429
+        ? retryAfterMinutes(error.headers)
+        : null;
     if (minutes !== null) {
       return this.translate.instant('inconsistencies.explainLimit', { minutes }) as string;
     }
