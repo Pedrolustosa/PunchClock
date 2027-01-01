@@ -4,9 +4,12 @@ on:
   push:
     branches: [master]
   pull_request:
+  schedule:
+    - cron: "0 9 * * 1"
+  workflow_dispatch:
 
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -15,6 +18,7 @@ permissions:
 jobs:
   server:
     name: Server
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
@@ -27,10 +31,12 @@ jobs:
         with:
           python-version: "3.13"
           cache: pip
-          cache-dependency-path: PunchClockServer/pyproject.toml
+          cache-dependency-path: PunchClockServer/requirements-dev.lock
 
       - name: Install dependencies
-        run: pip install -e ".[dev]"
+        run: |
+          pip install --require-hashes -r requirements-dev.lock
+          pip install -e . --no-deps
 
       - name: Lint
         run: ruff check .
@@ -52,6 +58,7 @@ jobs:
 
   client:
     name: Client
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
@@ -74,3 +81,36 @@ jobs:
 
       - name: Unit tests
         run: npm test
+
+  dependency-audit:
+    name: Dependency audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+
+      # GHSA-rr9w-vmjp-9cg9 (CVE-2026-137940) affects Pillow 13.0.0 and has no fixed release yet.
+      # Pillow comes in only through reportlab, and the app neither uses ImageMath nor processes
+      # images sent by users. Remove this --ignore-vuln as soon as a fixed Pillow version exists.
+      - name: Audit Python runtime dependencies
+        working-directory: PunchClockServer
+        run: >-
+          pipx run pip-audit==2.10.1
+          -r requirements.lock
+          --require-hashes
+          --disable-pip
+          --ignore-vuln GHSA-rr9w-vmjp-9cg9
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+
+      - name: Audit client runtime dependencies
+        working-directory: PunchClockClient
+        run: npm audit --omit=dev --audit-level=high

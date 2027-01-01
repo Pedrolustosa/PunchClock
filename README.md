@@ -198,6 +198,57 @@ schtasks /Create /TN "PunchClock purge" /SC DAILY /ST 03:30 /TR "cmd /c cd /d C:
 
 In the Task Scheduler window you can also create a basic task with `C:\PunchClock\PunchClockServer\.venv\Scripts\python.exe` as the program, `-m punch_clock.maintenance purge` as the arguments and `C:\PunchClock\PunchClockServer` in **Start in**. Change the paths to where the app is installed.
 
+## Backup and restore
+
+The database is a single SQLite file (`app.db`, or the file in `DATABASE_URL`). Working time records must be kept by law, so back it up every day and test the restore from time to time.
+
+> **The backup holds personal data** (names, emails, punches, absence notes). Keep it in a folder with restricted permissions, **outside the project folder**, and preferably on **another disk or machine**. `backups/` and `*.db` are in `.gitignore`, but never keep backups inside the repository.
+
+### Running a backup
+
+From `PunchClockServer`, with the virtual environment active:
+
+```bash
+python -m punch_clock.maintenance backup --to /srv/punchclock-backups --keep 14
+```
+
+- The command reads `DATABASE_URL` from `.env`. It stops with an error if the database is not a SQLite file.
+- It uses SQLite's online backup API, so the copy is consistent even while the API is running and writing. It does not copy the file byte by byte.
+- The copy is named `app-YYYYMMDD-HHMMSS.db`, with the UTC time. A backup never overwrites another one: a second run in the same second fails, and you can run it again a second later.
+- The copy must pass `PRAGMA integrity_check` and contain the `users` table. Otherwise it is deleted and the command exits with code `1`.
+- `--keep N` (default 14, minimum 1) keeps the N newest copies in the folder and deletes the older ones. It only touches files named `app-YYYYMMDD-HHMMSS.db`.
+- It prints the path, the size and the result of the check, and exits with code `0`.
+
+Schedule it once a day. Linux, with `cron` (`crontab -e`), every day at 02:30:
+
+```cron
+30 2 * * * cd /opt/punchclock/PunchClockServer && .venv/bin/python -m punch_clock.maintenance backup --to /srv/punchclock-backups --keep 14 >> /var/log/punchclock-backup.log 2>&1
+```
+
+Windows, with the Task Scheduler, every day at 02:30:
+
+```powershell
+schtasks /Create /TN "PunchClock backup" /SC DAILY /ST 02:30 /TR "cmd /c cd /d C:\PunchClock\PunchClockServer && .venv\Scripts\python.exe -m punch_clock.maintenance backup --to D:\PunchClockBackups --keep 14 >> backup.log 2>&1"
+```
+
+Change the paths to where the app is installed and to a backup folder on another disk.
+
+### Restoring a backup
+
+1. Stop the API.
+2. Rename the current database so that it is kept, for example `app.db` to `app-before-restore.db`. Remove any `app.db-wal` and `app.db-shm` files next to it.
+3. Copy the chosen backup to the database path:
+
+   ```bash
+   cp /srv/punchclock-backups/app-20261231-023000.db app.db
+   ```
+
+   On Windows: `copy D:\PunchClockBackups\app-20261231-023000.db app.db`.
+4. Run `alembic upgrade head`. If the backup comes from an older version of the app, this applies the pending migrations. If it is already up to date, nothing changes.
+5. Start the API, sign in, and open an employee's timesheet to check the data.
+
+Test this procedure every few months on another machine or folder, not only when you need it.
+
 ## Public registration
 
 Public sign-up is off by default. While it is off, the sign-in page hides "Create account" and `POST /api/auth/register` answers 403. HR and Admins create accounts from the Employees page.
@@ -247,7 +298,8 @@ python -c "import secrets; print(secrets.token_urlsafe(48))"
 Paste the key into `JWT_SECRET_KEY` and choose a `SEED_ADMIN_PASSWORD`. The API does not start without the key.
 
 ```bash
-pip install -e ".[dev]"
+pip install --require-hashes -r requirements-dev.lock
+pip install -e . --no-deps
 ruff check .
 pytest
 uvicorn punch_clock.main:app --reload --port 5000
@@ -260,6 +312,31 @@ To create or update the database schema without starting the API:
 ```bash
 alembic upgrade head
 ```
+
+### Dependencies
+
+`pyproject.toml` states the supported ranges (`>=`). The exact versions, with hashes, live in two lockfiles:
+
+- `requirements.lock`: what the API needs to run.
+- `requirements-dev.lock`: the above plus the test and lint tools.
+
+Install from the lockfile, then the project itself without resolving anything again:
+
+```bash
+pip install --require-hashes -r requirements-dev.lock
+pip install -e . --no-deps
+```
+
+To update a dependency, change `pyproject.toml` if needed and regenerate both files with [uv](https://docs.astral.sh/uv/) (only needed to generate them, not to run the app):
+
+```bash
+uv pip compile pyproject.toml --universal --python-version 3.13 --generate-hashes -o requirements.lock
+uv pip compile pyproject.toml --extra dev --universal --python-version 3.13 --generate-hashes -o requirements-dev.lock
+```
+
+uv keeps the versions already in the lockfile. Add `--upgrade-package <name>` to move one package, or `--upgrade` to move all of them.
+
+CI installs from `requirements-dev.lock`. The **Dependency audit** job runs `pip-audit` on `requirements.lock` and `npm audit --omit=dev --audit-level=high` on the client, on every push and pull request, every Monday at 09:00 UTC and on demand from the Actions tab. Any known vulnerability fails the job, except `GHSA-rr9w-vmjp-9cg9` in Pillow: it has no fixed release yet, Pillow only comes in through `reportlab`, and the app does not use `ImageMath` or process images sent by users. Remove that exception from the workflow once a fixed Pillow version exists.
 
 ### Demo data
 
