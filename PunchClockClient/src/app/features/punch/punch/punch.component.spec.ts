@@ -183,3 +183,89 @@ describe('PunchComponent', () => {
     expect(text(fixture)).toContain('geolocation.error.LocationOutsideSite');
   });
 });
+
+function noticeDialog(fixture: ComponentFixture<PunchComponent>) {
+  return fixture.debugElement.query((element) => element.name === 'app-location-notice-dialog');
+}
+
+async function answerNotice(fixture: ComponentFixture<PunchComponent>, answer: 'accepted' | 'cancelled') {
+  noticeDialog(fixture).triggerEventHandler(answer);
+  await fixture.whenStable();
+  fixture.detectChanges();
+}
+
+describe('PunchComponent geolocation flow', () => {
+  it('sends the position in enforce mode once the notice was acknowledged', async () => {
+    const { fixture, punchService, deviceLocation } = await render({ settings: settings('Enforce') });
+
+    await clickEntry(fixture);
+
+    expect(deviceLocation.getCurrentPosition).toHaveBeenCalledTimes(1);
+    expect(punchService.register).toHaveBeenCalledWith('Entry', POSITION);
+    expect(noticeDialog(fixture)).toBeNull();
+  });
+
+  it('blocks the punch when the notice is declined in enforce mode', async () => {
+    const { fixture, punchService, geolocationApi } = await render({
+      settings: settings('Enforce', false),
+    });
+
+    await clickEntry(fixture);
+    await answerNotice(fixture, 'cancelled');
+
+    expect(geolocationApi.acknowledge).not.toHaveBeenCalled();
+    expect(punchService.register).not.toHaveBeenCalled();
+    expect(text(fixture)).toContain('geolocation.error.LocationRequired');
+    expect(noticeDialog(fixture)).toBeNull();
+  });
+
+  it('punches without location when the notice is declined in record mode', async () => {
+    const { fixture, punchService, geolocationApi, deviceLocation } = await render({
+      settings: settings('Record', false),
+    });
+
+    await clickEntry(fixture);
+    expect(noticeDialog(fixture)).not.toBeNull();
+    await answerNotice(fixture, 'cancelled');
+
+    expect(geolocationApi.acknowledge).not.toHaveBeenCalled();
+    expect(deviceLocation.getCurrentPosition).not.toHaveBeenCalled();
+    expect(punchService.register).toHaveBeenCalledWith('Entry', null);
+    expect(text(fixture)).toContain('geolocation.skipped');
+  });
+
+  it('asks for the notice again when the server says it is required', async () => {
+    const { fixture, punchService } = await render({
+      settings: settings('Enforce'),
+      registerError: new HttpErrorResponse({
+        status: 400,
+        error: { errors: [{ field: 'LocationNoticeRequired', message: 'Notice' }] },
+      }),
+    });
+    punchService.loadToday.mockReturnValue(of(today(['Entry'])));
+
+    await clickEntry(fixture);
+    expect(text(fixture)).toContain('geolocation.error.LocationNoticeRequired');
+
+    await clickEntry(fixture);
+
+    expect(noticeDialog(fixture)).not.toBeNull();
+    expect(punchService.register).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the punch button usable after the site rejects the location', async () => {
+    const { fixture, punchService } = await render({
+      settings: settings('Enforce'),
+      registerError: new HttpErrorResponse({
+        status: 400,
+        error: { errors: [{ field: 'LocationOutsideSite', message: 'Outside' }] },
+      }),
+    });
+
+    await clickEntry(fixture);
+
+    expect(punchService.register).toHaveBeenCalledWith('Entry', POSITION);
+    expect(text(fixture)).toContain('geolocation.error.LocationOutsideSite');
+    expect(punchService.loadToday).toHaveBeenCalledTimes(2);
+  });
+});
