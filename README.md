@@ -49,7 +49,7 @@ Time clock control system where employees clock in and out each day, registering
 - **Reports:** monthly summary, hour bank balances and occurrences, with filters and sorting.
 - **Exports:** reports and timesheets as PDF, XLSX or CSV. Cells cannot run as formulas.
 - **Team dashboard:** real-time status of the team, late arrivals and a monthly summary.
-- **Inconsistencies:** detects unusual punch patterns, lets managers dismiss and restore findings, and can explain a finding with AI.
+- **Inconsistencies:** detects unusual punch patterns, lets managers dismiss and restore findings, and can explain a finding with AI. Each reviewer can ask for up to `AI_EXPLAIN_LIMIT_PER_HOUR` explanations per hour, counting calls where the provider fails; past the limit the API answers 429 with `Retry-After` and calls nothing. The explanation text is still never saved.
 - **Audit log:** a filterable record of sensitive operations, without passwords, tokens, coordinates or AI text.
 - **Notifications:** in-app notices for adjustments, absences, hour bank entries, month closes and incomplete days.
 - **Geolocation:** work sites with a radius and three modes:
@@ -407,6 +407,7 @@ All variables live in `PunchClockServer/.env`. Only `JWT_SECRET_KEY` is required
 | `AI_API_KEY` | none | API key for the AI provider. Never commit it |
 | `AI_MODEL` | `claude-sonnet-5-5` | Model used for AI explanations |
 | `AI_TIMEOUT_SECONDS` | `20` | Time limit for an AI explanation, up to 120 seconds |
+| `AI_EXPLAIN_LIMIT_PER_HOUR` | `30` | AI explanations each reviewer can ask for per hour, from 1 to 1000 |
 | `RETENTION_NOTIFICATIONS_DAYS` | `180` | The purge deletes notifications created more than this many days ago, read or not |
 | `RETENTION_REFRESH_TOKENS_DAYS` | `30` | The purge deletes refresh tokens that expired or were revoked more than this many days ago |
 | `RETENTION_AUDIT_DAYS` | `0` | `0` keeps the audit log forever. Otherwise the purge deletes older events; the minimum is 365, and 1 to 364 stop the app from starting |

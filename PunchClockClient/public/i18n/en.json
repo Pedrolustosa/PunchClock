@@ -1077,6 +1077,7 @@
     "explainDisclaimer": "AI-generated. May be inaccurate; check the records.",
     "explainLoading": "Generating explanation...",
     "explainError": "Could not generate the explanation right now.",
+    "explainLimit": "AI explanation limit reached. Try again in {{minutes}} min.",
     "closeExplanation": "Close explanation",
     "empty": "No inconsistencies found in the period.",
     "loading": "Analyzing punches...",

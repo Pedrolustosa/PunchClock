@@ -2,6 +2,7 @@ from punch_clock.shared.exceptions import (
     BusinessRuleError,
     ConflictError,
     NotFoundError,
+    TooManyRequestsError,
     UnprocessableError,
 )
 
@@ -24,6 +25,14 @@ class DismissalNotFoundError(NotFoundError):
 class ExplainerDisabledError(BusinessRuleError):
     def __init__(self) -> None:
         super().__init__("Explicação por IA não está habilitada.")
+
+
+class ExplainLimitReachedError(TooManyRequestsError):
+    def __init__(self, retry_after_seconds: int) -> None:
+        super().__init__(
+            "Limite de explicações por hora atingido. Tente novamente mais tarde.",
+            retry_after_seconds,
+        )
 
 
 class InvalidFindingPeriodError(UnprocessableError):

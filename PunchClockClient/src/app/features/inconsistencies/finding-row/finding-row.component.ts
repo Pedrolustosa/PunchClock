@@ -9,6 +9,7 @@ import { LanguageCode, LanguageService } from '../../../core/services/language.s
 import { WorkTimeZoneService } from '../../../core/services/work-time-zone.service';
 import { formatDateTime } from '../../../core/utils/time-format';
 import { resolveHttpErrorMessage } from '../../../core/utils/http-error';
+import { retryAfterMinutes } from '../../../core/utils/retry-after';
 import { formatMinutes } from '../../../core/utils/minutes';
 
 const LOCALES: Record<LanguageCode, string> = {
@@ -119,13 +120,20 @@ export class FindingRowComponent {
         },
         error: (error: unknown) => {
           this.explaining.set(false);
-          this.explainError.set(
-            error instanceof HttpErrorResponse && error.status === 503
-              ? (this.translate.instant('inconsistencies.explainError') as string)
-              : resolveHttpErrorMessage(error, this.translate),
-          );
+          this.explainError.set(this.explainFailure(error));
         },
       });
+  }
+
+  private explainFailure(error: unknown): string {
+    const minutes = retryAfterMinutes(error);
+    if (minutes !== null) {
+      return this.translate.instant('inconsistencies.explainLimit', { minutes }) as string;
+    }
+    if (error instanceof HttpErrorResponse && error.status === 503) {
+      return this.translate.instant('inconsistencies.explainError') as string;
+    }
+    return resolveHttpErrorMessage(error, this.translate);
   }
 
   protected closeExplanation(): void {

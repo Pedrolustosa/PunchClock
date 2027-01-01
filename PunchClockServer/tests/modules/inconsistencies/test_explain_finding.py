@@ -1,5 +1,10 @@
+from datetime import timedelta
+
 import pytest
 
+from punch_clock.modules.auth.infrastructure.in_memory_attempt_limiter import (
+    InMemoryAttemptLimiter,
+)
 from punch_clock.modules.inconsistencies.application.commands.explain_finding_command import (
     ExplainFindingCommand,
 )
@@ -34,7 +39,14 @@ def command(world, user=None, code=UNUSUAL) -> ExplainFindingCommand:
 
 
 def handler(world, explainer, enabled: bool = True) -> ExplainFindingHandler:
-    return ExplainFindingHandler(world.service, explainer, enabled, world.unit_of_work, world.audit)
+    return ExplainFindingHandler(
+        world.service,
+        explainer,
+        enabled,
+        world.unit_of_work,
+        world.audit,
+        InMemoryAttemptLimiter(1000, timedelta(hours=1), world.clock),
+    )
 
 
 async def test_disabled_explainer_is_rejected_without_audit() -> None:

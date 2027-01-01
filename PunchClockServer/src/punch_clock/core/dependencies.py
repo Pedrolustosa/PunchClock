@@ -487,6 +487,9 @@ def get_session_revoker(
 SessionRevokerDep = Annotated[SessionRevoker, Depends(get_session_revoker)]
 
 
+EXPLAIN_LIMIT_WINDOW = timedelta(hours=1)
+
+
 def attempt_sessions(session: AsyncSession) -> async_sessionmaker[AsyncSession]:
     return async_sessionmaker(session.bind, expire_on_commit=False)
 
@@ -527,6 +530,20 @@ def get_registration_limiter(
 LoginEmailLimiterDep = Annotated[AttemptLimiter, Depends(get_login_email_limiter)]
 LoginAddressLimiterDep = Annotated[AttemptLimiter, Depends(get_login_address_limiter)]
 RegistrationLimiterDep = Annotated[AttemptLimiter, Depends(get_registration_limiter)]
+
+
+def get_explain_limiter(
+    session: SessionDep, clock: ClockDep, settings: SettingsDep
+) -> AttemptLimiter:
+    return SqlAlchemyAttemptLimiter(
+        attempt_sessions(session),
+        settings.ai_explain_limit_per_hour,
+        EXPLAIN_LIMIT_WINDOW,
+        clock,
+    )
+
+
+ExplainLimiterDep = Annotated[AttemptLimiter, Depends(get_explain_limiter)]
 
 
 def get_register_handler(
@@ -1584,9 +1601,10 @@ def get_explain_finding_handler(
     settings: SettingsDep,
     unit_of_work: UnitOfWorkDep,
     audit: AuditLoggerDep,
+    limiter: ExplainLimiterDep,
 ) -> ExplainFindingHandler:
     return ExplainFindingHandler(
-        service, explainer, is_explainer_enabled(settings), unit_of_work, audit
+        service, explainer, is_explainer_enabled(settings), unit_of_work, audit, limiter
     )
 
 
