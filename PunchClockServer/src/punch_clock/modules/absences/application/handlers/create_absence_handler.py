@@ -20,7 +20,7 @@ from punch_clock.modules.absences.domain.exceptions import (
 )
 from punch_clock.modules.users.application.ports.user_repository import UserRepository
 from punch_clock.modules.users.domain.exceptions import UserNotFoundError
-from punch_clock.shared.audit import AuditAction, AuditEvent, AuditLogger
+from punch_clock.shared.audit import AuditAction, AuditEvent, AuditLogger, free_text_summary
 from punch_clock.shared.clock import Clock
 from punch_clock.shared.month_lock import MonthLock
 from punch_clock.shared.notifications import (
@@ -89,7 +89,7 @@ class CreateAbsenceHandler:
                     "kind": absence.kind,
                     "startDate": absence.start_date,
                     "endDate": absence.end_date,
-                    "note": absence.note,
+                    **free_text_summary(absence.note),
                 },
             )
         )

@@ -1,7 +1,7 @@
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import select, update
+from sqlalchemy import ColumnElement, delete, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from punch_clock.modules.auth.domain.refresh_token import RefreshToken
@@ -17,6 +17,10 @@ def to_entity(model: RefreshTokenModel) -> RefreshToken:
         created_at=model.created_at,
         revoked_at=model.revoked_at,
     )
+
+
+def inactive_before(cutoff: datetime) -> ColumnElement[bool]:
+    return or_(RefreshTokenModel.expires_at < cutoff, RefreshTokenModel.revoked_at < cutoff)
 
 
 class SqlAlchemyRefreshTokenRepository:
@@ -61,3 +65,15 @@ class SqlAlchemyRefreshTokenRepository:
         if keep is not None:
             statement = statement.where(RefreshTokenModel.id != keep)
         await self._session.execute(statement.values(revoked_at=revoked_at))
+
+    async def count_inactive_before(self, cutoff: datetime) -> int:
+        total = await self._session.scalar(select(func.count()).where(inactive_before(cutoff)))
+        return total or 0
+
+    async def delete_inactive_before(self, cutoff: datetime) -> int:
+        result = await self._session.execute(
+            delete(RefreshTokenModel)
+            .where(inactive_before(cutoff))
+            .execution_options(synchronize_session=False)
+        )
+        return result.rowcount or 0

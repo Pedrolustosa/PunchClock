@@ -43,6 +43,7 @@ class AuditAction(StrEnum):
     GEOLOCATION_MODE_CHANGED = "Geolocation.ModeChanged"
     GEOLOCATION_NOTICE_ACKNOWLEDGED = "Geolocation.NoticeAcknowledged"
     GEOLOCATION_PURGED = "Geolocation.Purged"
+    MAINTENANCE_PURGED = "Maintenance.Purged"
 
     @property
     def entity_type(self) -> str:
@@ -75,6 +76,10 @@ class AuditEvent:
             subject_user_id=subject_user_id,
             details=details or {},
         )
+
+
+def free_text_summary(text: str | None) -> dict[str, Any]:
+    return {"hasNote": bool(text), "noteLength": len(text) if text else 0}
 
 
 class AuditLogger(Protocol):

@@ -15,6 +15,7 @@ const NEW_ACTIONS = [
   'Auth.RefreshReuseDetected',
   'Profile.Updated',
   'Profile.PasswordChanged',
+  'Maintenance.Purged',
 ];
 const REASONS = ['InvalidCredentials', 'Inactive', 'Pending', 'Rejected', 'RateLimited'];
 
@@ -36,8 +37,11 @@ function log(action: string, details: Record<string, unknown>, actor: string | n
 
 const FAILED_UNKNOWN = log('Auth.LoginFailed', { reason: 'InvalidCredentials', emailHash: '0123456789abcdef' }, null);
 const PROFILE = log('Profile.Updated', { changedFields: ['name', 'phone'] });
+const ABSENCE = log('Absence.Created', { kind: 'MedicalCertificate', hasNote: true, noteLength: 42 });
+const REJECTED = log('Adjustment.Rejected', { kind: 'Add', hasNote: false, noteLength: 0 });
+const PURGED = log('Maintenance.Purged', { notifications: 3, refreshTokens: 2, auditLogs: 0 }, null);
 
-async function render() {
+async function render(items: AuditLog[] = [FAILED_UNKNOWN, PROFILE]) {
   TestBed.configureTestingModule({
     imports: [AuditLogListComponent],
     providers: [
@@ -47,7 +51,7 @@ async function render() {
         provide: AuditService,
         useValue: {
           list: () =>
-            of({ items: [FAILED_UNKNOWN, PROFILE], page: 1, pageSize: 20, totalItems: 2, totalPages: 1 }),
+            of({ items, page: 1, pageSize: 20, totalItems: items.length, totalPages: 1 }),
           actions: () => of(NEW_ACTIONS.map((action) => ({ action, entityType: action.split('.')[0] }))),
         },
       },
@@ -78,6 +82,7 @@ describe('AuditLogListComponent', () => {
         expect(audit.reason[reason], reason).toBeTruthy();
       }
       expect(audit.entity['Profile']).toBeTruthy();
+      expect(audit.entity['Maintenance']).toBeTruthy();
     }
   });
 
@@ -113,5 +118,25 @@ describe('AuditLogListComponent', () => {
     expect(text).toContain('Nome');
     expect(text).toContain('Telefone');
     expect(text).not.toContain('InvalidCredentials');
+  });
+
+  it('shows the note indicators instead of any text', async () => {
+    const fixture = await render([ABSENCE, REJECTED, PURGED]);
+    const buttons = (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>('button.toggle-details');
+    Array.from(buttons).slice(0, 3).forEach((button) => button.click());
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+    const notes = Array.from(element.querySelectorAll('[data-key="hasNote"]'), (item) =>
+      Array.from(item.children, (part) => part.textContent?.trim()).join(': '),
+    );
+    const text = element.textContent ?? '';
+
+    expect([...new Set(notes)]).toEqual(['Observação: sim, 42 caracteres', 'Observação: não']);
+    expect(element.querySelector('[data-key="noteLength"]')).toBeNull();
+    expect(text).toContain('Expurgo de dados antigos');
+    expect(text).toContain('Sistema');
+    expect(text).toContain('Notificações');
+    expect(text).toContain('Tokens de sessão');
+    expect(text).not.toContain('hasNote');
   });
 });

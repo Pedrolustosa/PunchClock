@@ -16,3 +16,4 @@ class AuditEntity(StrEnum):
     INCONSISTENCY = "Inconsistency"
     WORK_SITE = "WorkSite"
     GEOLOCATION = "Geolocation"
+    MAINTENANCE = "Maintenance"

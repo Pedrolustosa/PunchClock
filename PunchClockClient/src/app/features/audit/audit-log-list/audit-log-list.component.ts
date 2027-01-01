@@ -32,6 +32,9 @@ const EMPTY_VALUE = '—';
 
 const NESTED_KEYS = new Set(['changes', 'before', 'after', 'dayBefore', 'dayAfter']);
 
+const HAS_NOTE_KEY = 'hasNote';
+const NOTE_LENGTH_KEY = 'noteLength';
+
 const KIND_KEYS: Record<string, string> = {
   Adjustment: 'adjustments.kind',
   Absence: 'absences.kind',
@@ -263,7 +266,14 @@ export class AuditLogListComponent {
   }
 
   protected detailRows(log: AuditLog): DetailRow[] {
-    return Object.entries(log.details ?? {}).map(([key, value]) => {
+    const details = log.details ?? {};
+    const entries = Object.entries(details).filter(
+      ([key]) => key !== NOTE_LENGTH_KEY || !(HAS_NOTE_KEY in details),
+    );
+    return entries.map(([key, value]) => {
+      if (key === HAS_NOTE_KEY) {
+        return this.noteRow(value, details[NOTE_LENGTH_KEY]);
+      }
       const label = this.fieldLabel(key);
       if (NESTED_KEYS.has(key)) {
         return { key, label, value: null, lines: this.nestedLines(log, key, value) };
@@ -281,6 +291,18 @@ export class AuditLogListComponent {
       }
       return { key, label, value: this.formatValue(log, key, value), lines: [] };
     });
+  }
+
+  private noteRow(hasNote: unknown, length: unknown): DetailRow {
+    const label = this.translate.instant('audit.payload.hasNote') as string;
+    if (hasNote !== true) {
+      const value = this.translate.instant('audit.payload.no') as string;
+      return { key: HAS_NOTE_KEY, label, value, lines: [] };
+    }
+    const count = typeof length === 'number' ? length : 0;
+    const yes = this.translate.instant('audit.payload.yes') as string;
+    const size = this.translate.instant('audit.payload.noteLength', { count }) as string;
+    return { key: HAS_NOTE_KEY, label, value: `${yes}, ${size}`, lines: [] };
   }
 
   private nestedLines(log: AuditLog, key: string, value: unknown): string[] {

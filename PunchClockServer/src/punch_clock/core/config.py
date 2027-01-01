@@ -18,6 +18,8 @@ PUBLISHED_JWT_SECRET_KEY = "dev-only-secret-key-change-me-in-production-01234567
 
 PUBLISHED_ADMIN_PASSWORD = "Admin@123"
 
+MINIMUM_AUDIT_RETENTION_DAYS = 365
+
 PROJECT_DESCRIPTION = (
     "Time clock control system where employees clock in and out each day, registering their "
     "entry, lunch break and exit times, so HR managers can track attendance and review each "
@@ -62,6 +64,9 @@ class Settings(BaseSettings):
     ai_api_key: SecretStr | None = None
     ai_model: str = Field(default="claude-sonnet-5-5", min_length=1)
     ai_timeout_seconds: float = Field(default=20, gt=0, le=120)
+    retention_notifications_days: int = Field(default=180, ge=1)
+    retention_refresh_tokens_days: int = Field(default=30, ge=1)
+    retention_audit_days: int = Field(default=0, ge=0)
 
     @field_validator("jwt_secret_key")
     @classmethod
@@ -117,6 +122,16 @@ class Settings(BaseSettings):
                 f"Unknown AI provider '{value}'. Use one of: {', '.join(AI_PROVIDERS)}."
             )
         return provider
+
+    @field_validator("retention_audit_days")
+    @classmethod
+    def check_audit_retention(cls, value: int) -> int:
+        if 0 < value < MINIMUM_AUDIT_RETENTION_DAYS:
+            raise ValueError(
+                f"RETENTION_AUDIT_DAYS must be 0 (keep the audit log forever) or at least "
+                f"{MINIMUM_AUDIT_RETENTION_DAYS} days. Got {value}."
+            )
+        return value
 
     @field_validator("ai_api_key")
     @classmethod

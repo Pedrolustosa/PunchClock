@@ -12,7 +12,7 @@ from punch_clock.modules.inconsistencies.application.services.finding_service im
 from punch_clock.modules.inconsistencies.domain.dismissal import Dismissal
 from punch_clock.modules.inconsistencies.domain.exceptions import FindingAlreadyDismissedError
 from punch_clock.modules.users.application.ports.user_repository import UserRepository
-from punch_clock.shared.audit import AuditAction, AuditEvent, AuditLogger
+from punch_clock.shared.audit import AuditAction, AuditEvent, AuditLogger, free_text_summary
 from punch_clock.shared.clock import Clock
 from punch_clock.shared.unit_of_work import UnitOfWork
 
@@ -62,7 +62,7 @@ class DismissFindingHandler:
                     "workDate": command.work_date,
                     "code": command.code,
                     "severity": view.finding.severity,
-                    "note": command.note,
+                    **free_text_summary(command.note),
                 },
             )
         )

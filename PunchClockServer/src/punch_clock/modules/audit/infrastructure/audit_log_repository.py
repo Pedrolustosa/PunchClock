@@ -1,7 +1,7 @@
 import json
 from datetime import datetime
 
-from sqlalchemy import Select, func, or_, select
+from sqlalchemy import Select, delete, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from punch_clock.modules.audit.domain.audit_log import AuditLog
@@ -101,3 +101,17 @@ class SqlAlchemyAuditLogRepository:
             .limit(page_size)
         )
         return [to_entity(model) for model in result.scalars()], total or 0
+
+    async def count_before(self, cutoff: datetime) -> int:
+        total = await self._session.scalar(
+            select(func.count()).where(AuditLogModel.occurred_at < cutoff)
+        )
+        return total or 0
+
+    async def delete_before(self, cutoff: datetime) -> int:
+        result = await self._session.execute(
+            delete(AuditLogModel)
+            .where(AuditLogModel.occurred_at < cutoff)
+            .execution_options(synchronize_session=False)
+        )
+        return result.rowcount or 0

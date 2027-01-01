@@ -6,7 +6,7 @@ from punch_clock.modules.inconsistencies.application.ports.dismissal_repository 
     DismissalRepository,
 )
 from punch_clock.modules.inconsistencies.domain.exceptions import DismissalNotFoundError
-from punch_clock.shared.audit import AuditAction, AuditEvent, AuditLogger
+from punch_clock.shared.audit import AuditAction, AuditEvent, AuditLogger, free_text_summary
 from punch_clock.shared.team_access import TeamAccess
 from punch_clock.shared.unit_of_work import UnitOfWork
 
@@ -39,7 +39,7 @@ class RestoreFindingHandler:
                 {
                     "workDate": command.work_date,
                     "code": command.code,
-                    "note": dismissal.note,
+                    **free_text_summary(dismissal.note),
                 },
             )
         )

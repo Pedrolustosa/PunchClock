@@ -665,7 +665,8 @@
       "Export": "Exportação",
       "Inconsistency": "Inconsistência",
       "WorkSite": "Local de trabalho",
-      "Geolocation": "Geolocalização"
+      "Geolocation": "Geolocalização",
+      "Maintenance": "Manutenção"
     },
     "action": {
       "Auth.Registered": "Usuário se cadastrou",
@@ -705,7 +706,8 @@
       "WorkSite.Deleted": "Local de trabalho excluído",
       "Geolocation.ModeChanged": "Modo de geolocalização alterado",
       "Geolocation.NoticeAcknowledged": "Ciência do aviso de localização",
-      "Geolocation.Purged": "Coordenadas apagadas"
+      "Geolocation.Purged": "Coordenadas apagadas",
+      "Maintenance.Purged": "Expurgo de dados antigos"
     },
     "reason": {
       "InvalidCredentials": "E-mail ou senha inválidos",
@@ -765,7 +767,16 @@
       "registrationStatus": "Situação do cadastro",
       "changedFields": "Campos alterados",
       "emailHash": "Hash do e-mail",
-      "phone": "Telefone"
+      "phone": "Telefone",
+      "notifications": "Notificações",
+      "refreshTokens": "Tokens de sessão",
+      "auditLogs": "Eventos de auditoria"
+    },
+    "payload": {
+      "hasNote": "Observação",
+      "noteLength": "{{count}} caracteres",
+      "yes": "sim",
+      "no": "não"
     }
   },
   "employees": {

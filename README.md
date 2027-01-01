@@ -128,6 +128,8 @@ A failed sign-in and a detected refresh token reuse are saved before the API ans
 
 No event ever stores a password, a password hash, a token, the email as typed or the values of profile fields. People sometimes type their password into the email field, so a failed sign-in keeps only a short hash of the email.
 
+Text that people type is not copied into the audit log either. For notes and reasons (absences, adjustment requests and decisions, hour bank entries, dismissed and restored inconsistencies, and rejected registrations), an event keeps only `hasNote`, whether there was any text, and `noteLength`, its number of characters. The audit screen shows them as "Note: yes, 42 characters". The text itself stays in its own table. A registration rejection reason is not stored anywhere else, so it is no longer kept.
+
 Not audited, on purpose:
 
 - **Punches:** each punch is already the record of what happened, with its time and origin.
@@ -135,6 +137,66 @@ Not audited, on purpose:
 - **Attempts blocked by the sign-in limits:** the limit is checked before the password, so these attempts are not evaluated. Recording them would let anyone grow the table without bound. Only the failures that count toward the limits are recorded.
 - **Reads and searches.**
 - **Reusing a refresh token within 30 seconds of its rotation:** this is treated as two tabs renewing at once, not as an attack.
+
+## Privacy and retention
+
+> **The legal basis and the retention periods are the data controller's decision.** Define them with your legal team or your data protection officer (DPO) before you go to production. The defaults below are technical choices, not legal advice. Working time records, for example, are usually kept for about 5 years under labor law.
+
+### What is kept and for how long
+
+| Data | Retention in this app | How to purge |
+|---|---|---|
+| Punches | Kept; they are the working time record | Never purged by the app |
+| Absences and medical certificates | Kept, with the note typed by the person (which may hold health data, such as a CID code). No file is stored | Never purged by the app |
+| Adjustment requests and decisions | Kept, with the reason and the decision note | Never purged by the app |
+| Audit log | Forever by default (`RETENTION_AUDIT_DAYS=0`). When set, at least 365 days | `purge` command |
+| Notifications | `RETENTION_NOTIFICATIONS_DAYS`, 180 days by default, read or not | `purge` command |
+| Refresh tokens | `RETENTION_REFRESH_TOKENS_DAYS` after the token expired or was revoked, 30 days by default. A valid token is never deleted | `purge` command |
+| Punch coordinates | Until an Admin deletes them | Geolocation screen: coordinates older than 30 to 3650 days. The `purge` command does not touch them |
+
+The `purge` command never deletes punches, absences, adjustments, hour bank entries, month closures or schedules.
+
+### Updating to migration 0022
+
+> **Back up `app.db` before you run `alembic upgrade head`.** For example, stop the API and run `cp app.db app.db.bak` in `PunchClockServer`.
+
+Migration 0022 removes the typed text from the audit events saved before this version and stores `hasNote` and `noteLength` in its place. The other fields of each event stay as they were. It works in batches of 500 events, and running it again changes nothing. Its downgrade does nothing: the text cannot be put back into the audit log, but it is still in the business tables, except for the registration rejection reasons, which only the audit log held.
+
+**This migration is the only exception to the rule that a saved audit event is never changed.** No code in the app edits an event. Deleting old events is a different thing: only the `purge` command does it, and only when `RETENTION_AUDIT_DAYS` is set.
+
+### Running the purge
+
+From `PunchClockServer`, with the virtual environment active:
+
+```bash
+python -m punch_clock.maintenance purge --dry-run
+python -m punch_clock.maintenance purge
+```
+
+The command reads the same `.env` as the API and does not need the API to be running. It prints what it deleted, for example `notificações: 12, tokens: 30, auditoria: 0`. `--dry-run` only counts and deletes nothing.
+
+- Each table is deleted in its own transaction.
+- Each real run records one `Maintenance.Purged` audit event with the counts. Its actor is **System**. A dry run records nothing.
+- Running it twice in a row deletes nothing the second time.
+- The exit code is `0` on success, `1` when the database fails and `2` when the configuration is invalid, for example `RETENTION_AUDIT_DAYS=90`.
+
+### Scheduling the purge
+
+The app has no scheduler. Run the command once a day with the system scheduler, from the `PunchClockServer` folder, so that the relative `DATABASE_URL` in `.env` points to the right file.
+
+Linux, with `cron` (`crontab -e`), every day at 03:30:
+
+```cron
+30 3 * * * cd /opt/punchclock/PunchClockServer && .venv/bin/python -m punch_clock.maintenance purge >> /var/log/punchclock-purge.log 2>&1
+```
+
+Windows, with the Task Scheduler, every day at 03:30:
+
+```powershell
+schtasks /Create /TN "PunchClock purge" /SC DAILY /ST 03:30 /TR "cmd /c cd /d C:\PunchClock\PunchClockServer && .venv\Scripts\python.exe -m punch_clock.maintenance purge >> purge.log 2>&1"
+```
+
+In the Task Scheduler window you can also create a basic task with `C:\PunchClock\PunchClockServer\.venv\Scripts\python.exe` as the program, `-m punch_clock.maintenance purge` as the arguments and `C:\PunchClock\PunchClockServer` in **Start in**. Change the paths to where the app is installed.
 
 ## Public registration
 
@@ -268,6 +330,9 @@ All variables live in `PunchClockServer/.env`. Only `JWT_SECRET_KEY` is required
 | `AI_API_KEY` | none | API key for the AI provider. Never commit it |
 | `AI_MODEL` | `claude-sonnet-5-5` | Model used for AI explanations |
 | `AI_TIMEOUT_SECONDS` | `20` | Time limit for an AI explanation, up to 120 seconds |
+| `RETENTION_NOTIFICATIONS_DAYS` | `180` | The purge deletes notifications created more than this many days ago, read or not |
+| `RETENTION_REFRESH_TOKENS_DAYS` | `30` | The purge deletes refresh tokens that expired or were revoked more than this many days ago |
+| `RETENTION_AUDIT_DAYS` | `0` | `0` keeps the audit log forever. Otherwise the purge deletes older events; the minimum is 365, and 1 to 364 stop the app from starting |
 
 Sign-in and sign-up rate limits are stored in the database, in the `auth_attempts` table. All workers share them, and they survive a restart. See [Sign-in limits](#sign-in-limits).
 

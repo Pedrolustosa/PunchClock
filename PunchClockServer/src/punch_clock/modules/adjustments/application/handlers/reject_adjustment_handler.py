@@ -18,7 +18,7 @@ from punch_clock.modules.adjustments.domain.exceptions import (
 )
 from punch_clock.modules.punches.application.ports.punch_repository import PunchRepository
 from punch_clock.modules.users.application.ports.user_repository import UserRepository
-from punch_clock.shared.audit import AuditAction, AuditEvent, AuditLogger
+from punch_clock.shared.audit import AuditAction, AuditEvent, AuditLogger, free_text_summary
 from punch_clock.shared.clock import Clock
 from punch_clock.shared.month_lock import MonthLock
 from punch_clock.shared.notifications import (
@@ -82,7 +82,7 @@ class RejectAdjustmentHandler:
                 {
                     "kind": request.kind,
                     "workDate": request.work_date,
-                    "note": rejected.decision_note,
+                    **free_text_summary(rejected.decision_note),
                 },
             )
         )
