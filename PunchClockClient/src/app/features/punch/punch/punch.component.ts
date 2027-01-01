@@ -12,8 +12,10 @@ import { PUNCH_TYPES, Punch, PunchType, TodayPunches } from '../../../core/model
 import { DeviceLocationService } from '../../../core/services/device-location.service';
 import { GeolocationApiService } from '../../../core/services/geolocation-api.service';
 import { LanguageCode, LanguageService } from '../../../core/services/language.service';
+import { WorkTimeZoneService } from '../../../core/services/work-time-zone.service';
 import { resolveHttpErrorMessage } from '../../../core/utils/http-error';
 import { locationErrorCodeOf } from '../../../core/utils/location-error';
+import { formatClock, formatTime } from '../../../core/utils/time-format';
 import { LocationNoticeDialogComponent } from '../../../shared/location-notice-dialog/location-notice-dialog.component';
 import { LocationStatusBadgeComponent } from '../../../shared/location-status-badge/location-status-badge.component';
 import { PunchService } from '../punch.service';
@@ -35,9 +37,12 @@ export class PunchComponent implements OnInit {
   private readonly translate = inject(TranslateService);
   private readonly geolocationApi = inject(GeolocationApiService);
   private readonly deviceLocation = inject(DeviceLocationService);
+  private readonly workTimeZone = inject(WorkTimeZoneService);
+  private readonly clockOffset = signal(0);
 
   protected readonly punchTypes = PUNCH_TYPES;
   protected readonly now = signal(new Date());
+  private readonly timeZone = this.workTimeZone.timeZone;
   protected readonly today = signal<TodayPunches | null>(null);
   protected readonly loading = signal(true);
   protected readonly loadError = signal<string | null>(null);
@@ -64,25 +69,19 @@ export class PunchComponent implements OnInit {
         day: 'numeric',
         month: 'long',
         year: 'numeric',
-      }),
-  );
-
-  private readonly timeFormatter = computed(
-    () =>
-      new Intl.DateTimeFormat(this.locale(), {
-        hour: '2-digit',
-        minute: '2-digit',
-        second: '2-digit',
+        timeZone: this.timeZone(),
       }),
   );
 
   protected readonly currentDate = computed(() => this.dateFormatter().format(this.now()));
-  protected readonly currentTime = computed(() => this.timeFormatter().format(this.now()));
+  protected readonly currentTime = computed(() =>
+    formatClock(this.now(), this.locale(), this.timeZone()),
+  );
 
   constructor() {
     interval(1000)
       .pipe(takeUntilDestroyed())
-      .subscribe(() => this.now.set(new Date()));
+      .subscribe(() => this.tick());
   }
 
   ngOnInit(): void {
@@ -99,7 +98,7 @@ export class PunchComponent implements OnInit {
 
     this.punchService.loadToday().subscribe({
       next: (today) => {
-        this.today.set(today);
+        this.applyToday(today);
         this.loading.set(false);
       },
       error: (error: unknown) => {
@@ -113,8 +112,8 @@ export class PunchComponent implements OnInit {
     return this.today()?.allowedTypes.includes(type) ?? false;
   }
 
-  protected formatTime(value: string): string {
-    return this.timeFormatter().format(new Date(value));
+  protected punchTime(value: string): string {
+    return formatTime(value, this.locale(), this.timeZone());
   }
 
   protected register(type: PunchType): void {
@@ -224,12 +223,25 @@ export class PunchComponent implements OnInit {
     });
   }
 
+  private applyToday(today: TodayPunches): void {
+    this.today.set(today);
+    const serverTime = Date.parse(today.serverTime);
+    if (!Number.isNaN(serverTime)) {
+      this.clockOffset.set(serverTime - Date.now());
+      this.tick();
+    }
+  }
+
+  private tick(): void {
+    this.now.set(new Date(Date.now() + this.clockOffset()));
+  }
+
   private refreshToday(): void {
     this.punchService
       .loadToday()
       .pipe(finalize(() => this.registering.set(false)))
       .subscribe({
-        next: (today) => this.today.set(today),
+        next: (today) => this.applyToday(today),
         error: (error: unknown) =>
           this.registerError.set(resolveHttpErrorMessage(error, this.translate)),
       });

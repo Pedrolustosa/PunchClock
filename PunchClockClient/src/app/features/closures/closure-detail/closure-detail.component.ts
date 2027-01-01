@@ -12,6 +12,8 @@ import {
 } from '../../../core/models/closure.model';
 import { WEEKDAYS, Weekday } from '../../../core/models/schedule.model';
 import { LanguageCode, LanguageService } from '../../../core/services/language.service';
+import { WorkTimeZoneService } from '../../../core/services/work-time-zone.service';
+import { formatDateTime } from '../../../core/utils/time-format';
 import { formatSignedDuration } from '../../../core/utils/duration';
 import { resolveHttpErrorMessage } from '../../../core/utils/http-error';
 import { formatMinutes } from '../../../core/utils/minutes';
@@ -45,6 +47,7 @@ interface Totals {
 export class ClosureDetailComponent {
   private readonly closureService = inject(ClosureService);
   private readonly languageService = inject(LanguageService);
+  private readonly workTimeZone = inject(WorkTimeZoneService);
   private readonly translate = inject(TranslateService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
@@ -60,9 +63,6 @@ export class ClosureDetailComponent {
   protected readonly busy = signal(false);
 
   private readonly locale = computed(() => LOCALES[this.languageService.currentLanguage()]);
-  private readonly dateFormatter = computed(
-    () => new Intl.DateTimeFormat(this.locale(), { dateStyle: 'short', timeStyle: 'short' }),
-  );
 
   protected readonly monthLabel = computed(() => {
     const month = this.month();
@@ -111,7 +111,7 @@ export class ClosureDetailComponent {
       return null;
     }
     return {
-      date: this.dateFormatter().format(new Date(view.detail.closure.closedAt)),
+      date: formatDateTime(view.detail.closure.closedAt, this.locale(), this.workTimeZone.timeZone()),
       name: view.detail.closure.closedByName,
     };
   });

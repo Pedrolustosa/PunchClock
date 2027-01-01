@@ -12,6 +12,7 @@ import { User, UserRole } from '../../../core/models/user.model';
 import { AuthService } from '../../../core/services/auth.service';
 import { textOf } from '../../../../testing/dom';
 import { PORTUGUESE_LANGUAGE, usePortuguese } from '../../../../testing/i18n';
+import { useWorkTimeZone } from '../../../../testing/time-zone';
 import { makeUser } from '../../../../testing/users';
 import { TimesheetService } from '../timesheet.service';
 import { TimesheetPageComponent } from './timesheet-page.component';
@@ -92,6 +93,7 @@ interface Setup {
   roles?: UserRole[];
   mine?: () => Observable<Timesheet>;
   employee?: () => Observable<Timesheet>;
+  workTimeZone?: string;
 }
 
 async function render(url: string, setup: Setup = {}) {
@@ -115,6 +117,7 @@ async function render(url: string, setup: Setup = {}) {
       PORTUGUESE_LANGUAGE,
       { provide: TimesheetService, useValue: service },
       { provide: AuthService, useValue: { currentUser: signal(user).asReadonly() } },
+      useWorkTimeZone(setup.workTimeZone),
     ],
   });
   usePortuguese();
@@ -128,6 +131,13 @@ function totals(harness: RouterTestingHarness): Record<string, string> {
   const cards = harness.routeNativeElement?.querySelectorAll('.summary-card') ?? [];
   return Object.fromEntries(
     Array.from(cards, (card) => Array.from(card.children, (part) => part.textContent?.trim() ?? '')),
+  );
+}
+
+function sheetTimes(harness: RouterTestingHarness): (string | null | undefined)[][] {
+  return Array.from(
+    harness.routeNativeElement?.querySelectorAll<HTMLTimeElement>('.sheet-table td time') ?? [],
+    (item) => [item.getAttribute('datetime'), item.textContent?.trim()],
   );
 }
 
@@ -167,19 +177,46 @@ describe('TimesheetPageComponent', () => {
     expect(month?.max).toBe('2026-12');
   });
 
-  it('formats punch times in the browser time zone, not the one sent by the API', async () => {
+  it('formats punch times in the time zone sent with the timesheet', async () => {
     const { harness } = await render('/timesheet?month=2026-11');
-    const local = new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit' });
 
-    const times = Array.from(
-      harness.routeNativeElement?.querySelectorAll<HTMLTimeElement>('.sheet-table td time') ?? [],
-      (item) => [item.getAttribute('datetime'), item.textContent?.trim()],
-    );
-
-    expect(times).toEqual([
-      [ENTRY_AT, local.format(new Date(ENTRY_AT))],
-      [EXIT_AT, local.format(new Date(EXIT_AT))],
+    expect(sheetTimes(harness)).toEqual([
+      [ENTRY_AT, '08:02'],
+      [EXIT_AT, '17:07'],
     ]);
+  });
+
+  it('lets the timesheet time zone win over the company one', async () => {
+    const { harness } = await render('/timesheet?month=2026-11', { workTimeZone: 'Asia/Tokyo' });
+
+    expect(sheetTimes(harness)).toEqual([
+      [ENTRY_AT, '08:02'],
+      [EXIT_AT, '17:07'],
+    ]);
+  });
+
+  it('follows another time zone when the timesheet sends it', async () => {
+    const { harness } = await render('/timesheet?month=2026-11', {
+      mine: () => of({ ...NOVEMBER, timeZone: 'Asia/Tokyo' }),
+    });
+
+    expect(sheetTimes(harness)).toEqual([
+      [ENTRY_AT, '20:02'],
+      [EXIT_AT, '05:07'],
+    ]);
+  });
+
+  it('shows the closing date in the timesheet time zone', async () => {
+    const { harness } = await render('/timesheet?month=2026-11', {
+      mine: () =>
+        of({
+          ...NOVEMBER,
+          closure: { closedAt: '2026-12-01T02:30:00Z', closedByName: 'Helena Rocha' },
+        } as Timesheet),
+    });
+    const badge = harness.routeNativeElement?.querySelector('[title*="Helena Rocha"]');
+
+    expect(badge?.getAttribute('title')).toContain('30/11/2026');
   });
 
   it('moves between months through the query params and never past the current month', async () => {

@@ -12,6 +12,8 @@ import {
   PagedAuditLogs,
 } from '../../../core/models/audit.model';
 import { LanguageCode, LanguageService } from '../../../core/services/language.service';
+import { WorkTimeZoneService } from '../../../core/services/work-time-zone.service';
+import { formatDateTime } from '../../../core/utils/time-format';
 import { resolveHttpErrorMessage } from '../../../core/utils/http-error';
 import { AuditService } from '../audit.service';
 
@@ -93,6 +95,7 @@ function toQueryParams(params: AuditLogListParams): Record<string, string | numb
 export class AuditLogListComponent {
   private readonly auditService = inject(AuditService);
   private readonly languageService = inject(LanguageService);
+  private readonly workTimeZone = inject(WorkTimeZoneService);
   private readonly translate = inject(TranslateService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
@@ -141,9 +144,6 @@ export class AuditLogListComponent {
   );
   private readonly monthFormatter = computed(
     () => new Intl.DateTimeFormat(this.locale(), { month: 'long', year: 'numeric', timeZone: 'UTC' }),
-  );
-  private readonly dateTimeFormatter = computed(
-    () => new Intl.DateTimeFormat(this.locale(), { dateStyle: 'short', timeStyle: 'short' }),
   );
 
   constructor() {
@@ -248,7 +248,7 @@ export class AuditLogListComponent {
   }
 
   protected occurredAt(log: AuditLog): string {
-    return this.dateTimeFormatter().format(new Date(log.occurredAt));
+    return formatDateTime(log.occurredAt, this.locale(), this.workTimeZone.timeZone());
   }
 
   protected actionLabel(action: string): string {
@@ -361,8 +361,9 @@ export class AuditLogListComponent {
       return this.dateFormatter().format(new Date(value));
     }
     if (DATE_TIME_PATTERN.test(value)) {
-      const date = new Date(value);
-      return Number.isNaN(date.getTime()) ? value : this.dateTimeFormatter().format(date);
+      return Number.isNaN(Date.parse(value))
+        ? value
+        : formatDateTime(value, this.locale(), this.workTimeZone.timeZone());
     }
     if (key === 'month' && MONTH_PATTERN.test(value)) {
       return this.monthFormatter().format(new Date(`${value}-01`));

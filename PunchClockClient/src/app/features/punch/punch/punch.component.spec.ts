@@ -10,6 +10,7 @@ import {
 import { Punch, PunchType, TodayPunches } from '../../../core/models/punch.model';
 import { DeviceLocationService } from '../../../core/services/device-location.service';
 import { GeolocationApiService } from '../../../core/services/geolocation-api.service';
+import { useWorkTimeZone } from '../../../../testing/time-zone';
 import { PunchService } from '../punch.service';
 import { PunchComponent } from './punch.component';
 
@@ -268,4 +269,88 @@ describe('PunchComponent geolocation flow', () => {
     expect(text(fixture)).toContain('geolocation.error.LocationOutsideSite');
     expect(punchService.loadToday).toHaveBeenCalledTimes(2);
   });
+});
+
+describe('PunchComponent clock', () => {
+  const COMPUTER_NOW = new Date('2026-12-29T09:00:00Z');
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(COMPUTER_NOW);
+  });
+
+  afterEach(() => vi.useRealTimers());
+
+  function renderClock(...responses: TodayPunches[]): ComponentFixture<PunchComponent> {
+    const loadToday = vi.fn();
+    responses.forEach((response) => loadToday.mockReturnValueOnce(of(response)));
+    TestBed.configureTestingModule({
+      imports: [PunchComponent],
+      providers: [
+        provideTranslateService(),
+        useWorkTimeZone(),
+        {
+          provide: PunchService,
+          useValue: { loadToday, register: vi.fn(() => of(punch('Entry'))) },
+        },
+        { provide: GeolocationApiService, useValue: { getSettings: () => of(settings('Off')) } },
+        { provide: DeviceLocationService, useValue: {} },
+      ],
+    });
+    const fixture = TestBed.createComponent(PunchComponent);
+    fixture.detectChanges();
+    return fixture;
+  }
+
+  function clock(fixture: ComponentFixture<PunchComponent>): string {
+    fixture.detectChanges();
+    return (fixture.nativeElement as HTMLElement).querySelector('.punch-clock')?.textContent?.trim() ?? '';
+  }
+
+  function at(serverTime: string, punches: Punch[] = []): TodayPunches {
+    return { ...today(['Entry'], punches), serverTime };
+  }
+
+  it('shows the server time in the company time zone, not the computer clock', () => {
+    const fixture = renderClock(at('2026-12-29T11:00:00Z'));
+
+    expect(clock(fixture)).toBe('08:00:00');
+
+    vi.advanceTimersByTime(3000);
+
+    expect(clock(fixture)).toBe('08:00:03');
+  });
+
+  it('recalculates the offset with every new answer from the server', () => {
+    const fixture = renderClock(
+      at('2026-12-29T11:00:00Z'),
+      at('2026-12-29T12:30:00Z', [punch('Entry')]),
+    );
+    buttonsOf(fixture)[0].click();
+
+    expect(clock(fixture)).toBe('09:30:00');
+  });
+
+  it('shows punch times in the company time zone', () => {
+    const fixture = renderClock(at('2026-12-29T11:00:00Z', [punch('Entry')]));
+
+    expect(clock(fixture)).toBe('08:00:00');
+    expect(text(fixture)).toContain('08:00');
+    expect(text(fixture)).not.toContain('11:00');
+  });
+
+  it('stops the clock timer when the screen is destroyed', () => {
+    const fixture = renderClock(at('2026-12-29T11:00:00Z'));
+    expect(vi.getTimerCount()).toBeGreaterThan(0);
+
+    fixture.destroy();
+    vi.advanceTimersByTime(5000);
+
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  function buttonsOf(fixture: ComponentFixture<PunchComponent>): HTMLButtonElement[] {
+    fixture.detectChanges();
+    return buttons(fixture);
+  }
 });

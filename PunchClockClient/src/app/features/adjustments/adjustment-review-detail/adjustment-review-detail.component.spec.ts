@@ -11,6 +11,7 @@ import { AdjustmentDetail, AdminAdjustment } from '../../../core/models/adjustme
 import { AuthService } from '../../../core/services/auth.service';
 import { textOf, typeInto } from '../../../../testing/dom';
 import { PORTUGUESE_LANGUAGE, usePortuguese } from '../../../../testing/i18n';
+import { useWorkTimeZone } from '../../../../testing/time-zone';
 import { makeUser } from '../../../../testing/users';
 import { AdjustmentReviewListComponent } from '../adjustment-review-list/adjustment-review-list.component';
 import { AdjustmentReviewDetailComponent } from './adjustment-review-detail.component';
@@ -62,6 +63,7 @@ async function render(url: string) {
       provideTranslateService({ fallbackLang: 'pt' }),
       PORTUGUESE_LANGUAGE,
       { provide: AuthService, useValue: { currentUser: signal(makeUser(['Manager'])).asReadonly() } },
+      useWorkTimeZone(),
     ],
   });
   usePortuguese();
@@ -119,6 +121,28 @@ describe('Adjustment review', () => {
 
     expect(router.url).toBe('/adjustments/review/a1');
     expect(textOf(harness.fixture)).toContain('Revisar solicitação');
+  });
+
+  it('shows the requested time and the sending date in the company time zone', async () => {
+    const { harness, http } = await render('/adjustments/review');
+    expectList(http).flush(page([REQUEST]));
+    harness.detectChanges();
+    const text = textOf(harness.fixture);
+
+    expect(text).toContain('17:00');
+    expect(text).toContain('15/12/2026, 07:00');
+    expect(text).not.toContain('20:00');
+  });
+
+  it('shows the day before and after in the company time zone', async () => {
+    const { harness } = await openDetail();
+    const text = textOf(harness.fixture);
+
+    expect(text).toContain('08:00');
+    expect(text).toContain('17:00');
+    expect(text).toContain('15/12/2026, 07:00');
+    expect(text).not.toContain('11:00');
+    expect(text).not.toContain('20:00');
   });
 
   it('shows the decision notice once when coming back to the list', async () => {

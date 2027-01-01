@@ -23,6 +23,8 @@ import {
   TodayStatus,
 } from '../../../core/models/team-dashboard.model';
 import { LanguageCode, LanguageService } from '../../../core/services/language.service';
+import { WorkTimeZoneService } from '../../../core/services/work-time-zone.service';
+import { formatTime } from '../../../core/utils/time-format';
 import { resolveHttpErrorMessage } from '../../../core/utils/http-error';
 import { formatMinutes } from '../../../core/utils/minutes';
 import { TeamDashboardService } from '../team-dashboard.service';
@@ -67,6 +69,7 @@ type LoadResult = { today: TeamToday } | { error: unknown };
 export class TeamTodayComponent implements OnDestroy {
   private readonly dashboardService = inject(TeamDashboardService);
   private readonly languageService = inject(LanguageService);
+  private readonly workTimeZone = inject(WorkTimeZoneService);
   private readonly translate = inject(TranslateService);
   private readonly document = inject(DOCUMENT);
   private readonly subscription: Subscription;
@@ -83,9 +86,6 @@ export class TeamTodayComponent implements OnDestroy {
   protected readonly statusFilter = signal<StatusFilter | null>(null);
 
   private readonly locale = computed(() => LOCALES[this.languageService.currentLanguage()]);
-  private readonly timeFormatter = computed(
-    () => new Intl.DateTimeFormat(this.locale(), { hour: '2-digit', minute: '2-digit' }),
-  );
 
   protected readonly cards = computed<CountCard[]>(() => {
     const counts = this.today()?.counts;
@@ -179,7 +179,7 @@ export class TeamTodayComponent implements OnDestroy {
   }
 
   protected formatTime(value: string | null): string {
-    return value ? this.timeFormatter().format(new Date(value)) : '—';
+    return value ? formatTime(value, this.locale(), this.workTimeZone.timeZone()) : '—';
   }
 
   protected formatWorked(seconds: number): string {

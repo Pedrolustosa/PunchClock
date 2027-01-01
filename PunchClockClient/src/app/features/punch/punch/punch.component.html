@@ -5,7 +5,7 @@
       <p class="mt-1 text-sm text-slate-500">{{ 'punch.subtitle' | translate }}</p>
     </div>
     <div class="sm:text-right" aria-live="off">
-      <p class="font-mono text-3xl font-semibold tabular-nums text-slate-900 sm:text-4xl">{{ currentTime() }}</p>
+      <p class="punch-clock font-mono text-3xl font-semibold tabular-nums text-slate-900 sm:text-4xl">{{ currentTime() }}</p>
       <p class="mt-1 text-sm capitalize text-slate-500">{{ currentDate() }}</p>
     </div>
   </div>
@@ -27,7 +27,7 @@
       <section class="card space-y-5">
         @if (registered(); as punch) {
           <div class="alert alert-success" role="status">
-            <p>{{ 'punch.registered' | translate: { type: ('punch.types.' + punch.type | translate), time: formatTime(punch.punchedAt) } }}</p>
+            <p>{{ 'punch.registered' | translate: { type: ('punch.types.' + punch.type | translate), time: punchTime(punch.punchedAt) } }}</p>
             <p class="mt-2"><app-location-status-badge [status]="punch.locationStatus" [siteName]="punch.locationSiteName" /></p>
           </div>
         }
@@ -97,7 +97,7 @@
                 <span class="flex items-center gap-3">
                   <app-location-status-badge [status]="punch.locationStatus" [siteName]="punch.locationSiteName" />
                   <time class="font-mono tabular-nums text-slate-900" [attr.datetime]="punch.punchedAt">
-                    {{ formatTime(punch.punchedAt) }}
+                    {{ punchTime(punch.punchedAt) }}
                   </time>
                 </span>
               </li>
