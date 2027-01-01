@@ -221,7 +221,7 @@ All variables live in `PunchClockServer/.env`. Only `JWT_SECRET_KEY` is required
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | `30` | Access token lifetime |
 | `REFRESH_TOKEN_EXPIRE_DAYS` | `7` | Refresh token and session cookie lifetime |
 | `REFRESH_COOKIE_SECURE` | `true` | Sends the session cookie only over HTTPS. Browsers also accept it on `http://localhost` |
-| `LOGIN_MAX_ATTEMPTS_PER_EMAIL` | `5` | Failed sign-ins allowed per email in the window |
+| `LOGIN_MAX_ATTEMPTS_PER_EMAIL` | `10` | Failed sign-ins allowed per email in the window |
 | `LOGIN_MAX_ATTEMPTS_PER_ADDRESS` | `20` | Failed sign-ins allowed per IP address in the window |
 | `LOGIN_ATTEMPT_WINDOW_MINUTES` | `15` | Sign-in rate limit window |
 | `REGISTRATION_MAX_ATTEMPTS_PER_ADDRESS` | `10` | Sign-ups allowed per IP address in the window |
@@ -242,7 +242,7 @@ All variables live in `PunchClockServer/.env`. Only `JWT_SECRET_KEY` is required
 | `AI_MODEL` | `claude-sonnet-5-5` | Model used for AI explanations |
 | `AI_TIMEOUT_SECONDS` | `20` | Time limit for an AI explanation, up to 120 seconds |
 
-Sign-in rate limits are kept in memory, per API process. With several workers, each one counts its own attempts.
+Sign-in and sign-up rate limits are stored in the database, in the `auth_attempts` table. All workers share them, and they survive a restart. See [Sign-in limits](#sign-in-limits).
 
 ### Security headers
 
@@ -292,3 +292,39 @@ The server that delivers the client, and the reverse proxy in front of it, are n
 - `Strict-Transport-Security: max-age=31536000; includeSubDomains`, when the site is served over HTTPS
 
 When the proxy forwards `/api` to the API, the API's own headers already reach the browser. The proxy must not remove them.
+
+### Client address behind a proxy
+
+The sign-in and sign-up limits count attempts per client IP address. Behind a reverse proxy, every request reaches the API from the proxy's address, so the API must read the real address from the `X-Forwarded-For` header. Only uvicorn does this; the code does not read the header itself.
+
+Start the API with the proxy's address:
+
+```bash
+uvicorn punch_clock.main:app --host 0.0.0.0 --port 5000 --proxy-headers --forwarded-allow-ips="10.0.0.5"
+```
+
+Replace `10.0.0.5` with the address the proxy connects from. Several addresses go in a comma-separated list. By default uvicorn trusts only the local machine (`127.0.0.1` and `::1`), so a proxy on the same machine needs no extra option.
+
+> **Never use `--forwarded-allow-ips="*"` outside a controlled environment.** Anyone who reaches the API directly could then send a fake `X-Forwarded-For` and pick a new address for each attempt, getting around the per-address limit.
+
+If the address is wrong, all employees share the proxy's address. 20 wrong passwords from one person then block sign-in for the whole company for 15 minutes.
+
+### Sign-in limits
+
+Only failed sign-ins count. The API checks both limits before it checks the password:
+
+| Limit | Default | Key |
+|---|---|---|
+| Per email | 10 failures in 15 minutes | SHA-256 hash of the email in lower case |
+| Per IP address | 20 failures in 15 minutes | Client address |
+
+When either limit is reached, the API answers 429 with a `Retry-After` header in seconds, even for the right password. A successful sign-in clears that email's counter, but not the address counter. Failures for an email that does not exist count the same way, so the answer does not reveal whether an account exists. The table stores only the hash, never the email as typed, because people sometimes type their password into the email field.
+
+Sign-up keeps its own limit per IP address: `REGISTRATION_MAX_ATTEMPTS_PER_ADDRESS` in `REGISTRATION_WINDOW_MINUTES`, 10 per hour by default.
+
+Each new attempt removes the expired attempts for the same key. No scheduled job is needed.
+
+**Accepted risk:** the per-email limit lets someone who knows a colleague's email block that person's sign-in for up to 15 minutes by entering wrong passwords. This is a deliberate choice: it stops password guessing against one account from many addresses. To limit the impact:
+
+- the block lasts only `LOGIN_ATTEMPT_WINDOW_MINUTES`; keep the window short;
+- the per-address limit stops one source from blocking many accounts: after 20 failures that address is blocked too.

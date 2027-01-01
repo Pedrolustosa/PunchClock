@@ -1,10 +1,9 @@
 from datetime import timedelta
-from functools import lru_cache
 from typing import Annotated
 from zoneinfo import ZoneInfo
 
 from fastapi import Depends
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from punch_clock.core.config import Settings, get_settings
 from punch_clock.core.database import SqlAlchemyUnitOfWork, get_session
@@ -89,13 +88,11 @@ from punch_clock.modules.auth.application.ports.refresh_token_repository import 
 )
 from punch_clock.modules.auth.application.ports.token_service import TokenService
 from punch_clock.modules.auth.infrastructure.argon2_password_hasher import Argon2PasswordHasher
-from punch_clock.modules.auth.infrastructure.in_memory_attempt_limiter import (
-    InMemoryAttemptLimiter,
-)
 from punch_clock.modules.auth.infrastructure.jwt_token_service import JwtTokenService
 from punch_clock.modules.auth.infrastructure.refresh_token_repository import (
     SqlAlchemyRefreshTokenRepository,
 )
+from punch_clock.modules.auth.infrastructure.sql_attempt_limiter import SqlAlchemyAttemptLimiter
 from punch_clock.modules.closures.application.handlers.close_month_handler import (
     CloseMonthHandler,
 )
@@ -490,33 +487,40 @@ def get_session_revoker(
 SessionRevokerDep = Annotated[SessionRevoker, Depends(get_session_revoker)]
 
 
-@lru_cache
-def get_login_email_limiter() -> AttemptLimiter:
-    settings = get_settings()
-    return InMemoryAttemptLimiter(
+def attempt_sessions(session: AsyncSession) -> async_sessionmaker[AsyncSession]:
+    return async_sessionmaker(session.bind, expire_on_commit=False)
+
+
+def get_login_email_limiter(
+    session: SessionDep, clock: ClockDep, settings: SettingsDep
+) -> AttemptLimiter:
+    return SqlAlchemyAttemptLimiter(
+        attempt_sessions(session),
         settings.login_max_attempts_per_email,
         timedelta(minutes=settings.login_attempt_window_minutes),
-        SystemClock(),
+        clock,
     )
 
 
-@lru_cache
-def get_login_address_limiter() -> AttemptLimiter:
-    settings = get_settings()
-    return InMemoryAttemptLimiter(
+def get_login_address_limiter(
+    session: SessionDep, clock: ClockDep, settings: SettingsDep
+) -> AttemptLimiter:
+    return SqlAlchemyAttemptLimiter(
+        attempt_sessions(session),
         settings.login_max_attempts_per_address,
         timedelta(minutes=settings.login_attempt_window_minutes),
-        SystemClock(),
+        clock,
     )
 
 
-@lru_cache
-def get_registration_limiter() -> AttemptLimiter:
-    settings = get_settings()
-    return InMemoryAttemptLimiter(
+def get_registration_limiter(
+    session: SessionDep, clock: ClockDep, settings: SettingsDep
+) -> AttemptLimiter:
+    return SqlAlchemyAttemptLimiter(
+        attempt_sessions(session),
         settings.registration_max_attempts_per_address,
         timedelta(minutes=settings.registration_window_minutes),
-        SystemClock(),
+        clock,
     )
 
 

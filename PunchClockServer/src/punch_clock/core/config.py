@@ -49,7 +49,7 @@ class Settings(BaseSettings):
     work_time_zone: str = "America/Recife"
     adjustment_window_days: int = Field(default=30, ge=1, le=365)
     refresh_cookie_secure: bool = True
-    login_max_attempts_per_email: int = Field(default=5, ge=1)
+    login_max_attempts_per_email: int = Field(default=10, ge=1)
     login_max_attempts_per_address: int = Field(default=20, ge=1)
     login_attempt_window_minutes: int = Field(default=15, ge=1)
     registration_max_attempts_per_address: int = Field(default=10, ge=1)
