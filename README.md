@@ -446,8 +446,14 @@ App: http://localhost:4200
 
 ```bash
 npm test
+npm run test:coverage
+npm run lint
 npm run build
 ```
+
+`npm run test:coverage` writes a text summary and `coverage/` with an `lcov` report, and fails when lines, branches or functions drop below the thresholds in `angular.json`. `npm run lint` runs ESLint with the recommended TypeScript and Angular template rules. A spec also checks that every component has its own `.html` and `.scss` files with the same name.
+
+CI runs `npm run lint`, `npm run build` and `npm run test:coverage`. Every GitHub Action in the workflows is pinned to a commit SHA, with its tag in a comment. Dependabot opens weekly pull requests for the actions and for the client's npm packages, grouping minor and patch updates.
 
 In development the app calls the API at `http://localhost:5000`. The production build calls `/api` on its own origin, so serve the API behind the same domain, for example through a reverse proxy.
 

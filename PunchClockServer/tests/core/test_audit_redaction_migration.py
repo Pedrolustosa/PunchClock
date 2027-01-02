@@ -1,5 +1,6 @@
 import json
 import sqlite3
+from contextlib import closing
 from pathlib import Path
 from uuid import uuid4
 
@@ -28,7 +29,7 @@ BULK = 1100
 
 def insert(database: Path, events: list[tuple[str, dict]]) -> list[str]:
     ids = [uuid4().hex for _ in events]
-    with sqlite3.connect(database) as connection:
+    with closing(sqlite3.connect(database)) as connection, connection:
         connection.executemany(
             f"INSERT INTO audit_logs ({COLUMNS}) VALUES (?, ?, ?, ?, ?, ?)",
             [
@@ -47,7 +48,7 @@ def insert(database: Path, events: list[tuple[str, dict]]) -> list[str]:
 
 
 def details(database: Path) -> dict[str, dict]:
-    with sqlite3.connect(database) as connection:
+    with closing(sqlite3.connect(database)) as connection, connection:
         stored = connection.execute("SELECT id, details FROM audit_logs").fetchall()
     return {id_: json.loads(raw) for id_, raw in stored}
 

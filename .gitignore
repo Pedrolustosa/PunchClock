@@ -26,6 +26,7 @@ dist/
 out-tsc/
 .angular/
 .sass-cache/
+coverage/
 npm-debug.log*
 yarn-error.log*
 .eslintcache

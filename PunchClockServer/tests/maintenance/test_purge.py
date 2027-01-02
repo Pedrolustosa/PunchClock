@@ -6,6 +6,7 @@ import sqlite3
 import subprocess
 import sys
 from collections.abc import AsyncIterator
+from contextlib import closing
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from uuid import UUID, uuid4
@@ -33,7 +34,7 @@ SECOND = timedelta(seconds=1)
 def template(tmp_path_factory: pytest.TempPathFactory) -> Path:
     database = tmp_path_factory.mktemp("purge") / "template.db"
     alembic(database, "upgrade", "head")
-    with sqlite3.connect(database) as connection:
+    with closing(sqlite3.connect(database)) as connection, connection:
         connection.execute(
             "INSERT INTO users (id, full_name, email, password_hash, created_at, is_active) "
             "VALUES (?, ?, ?, ?, ?, ?)",
