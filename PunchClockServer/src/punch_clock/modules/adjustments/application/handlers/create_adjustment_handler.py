@@ -14,9 +14,10 @@ from punch_clock.modules.adjustments.domain.adjustment_request import Adjustment
 from punch_clock.modules.adjustments.domain.adjustment_status import AdjustmentStatus
 from punch_clock.modules.adjustments.domain.check_adjustment import check_adjustment
 from punch_clock.modules.adjustments.domain.exceptions import (
+    AdjustmentFutureTimeError,
     AdjustmentOutOfWindowError,
+    AdjustmentPunchDayMismatchError,
     DuplicatePendingAdjustmentError,
-    InvalidAdjustmentError,
     TargetPunchNotFoundError,
 )
 from punch_clock.modules.adjustments.domain.punch_snapshot import PunchSnapshot
@@ -73,9 +74,7 @@ class CreateAdjustmentHandler:
                 command.work_date, command.requested_time, tzinfo=self._time_zone
             ).astimezone(UTC)
             if requested_at > now:
-                raise InvalidAdjustmentError(
-                    "The requested time cannot be in the future.", field="requestedTime"
-                )
+                raise AdjustmentFutureTimeError()
 
         target = await self._load_target(command)
         punch_type = target.type if target else command.punch_type
@@ -142,7 +141,5 @@ class CreateAdjustmentHandler:
         if target is None or target.user_id != command.user_id:
             raise TargetPunchNotFoundError()
         if target.work_date != command.work_date:
-            raise InvalidAdjustmentError(
-                "The punch does not belong to the informed day.", field="workDate"
-            )
+            raise AdjustmentPunchDayMismatchError()
         return target

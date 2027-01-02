@@ -3,7 +3,10 @@ from datetime import date, datetime
 from uuid import UUID
 
 from punch_clock.modules.hour_bank.domain.entry_kind import EntryKind
-from punch_clock.modules.hour_bank.domain.exceptions import InvalidHourBankEntryError
+from punch_clock.modules.hour_bank.domain.exceptions import (
+    HourBankAmountOutOfRangeError,
+    HourBankReasonLengthError,
+)
 
 MIN_MINUTES = 1
 MAX_MINUTES = 6000
@@ -24,16 +27,11 @@ class HourBankEntry:
 
     def __post_init__(self) -> None:
         if self.seconds % 60 != 0 or not MIN_MINUTES <= self.minutes <= MAX_MINUTES:
-            raise InvalidHourBankEntryError(
-                f"The amount must be between {MIN_MINUTES} and {MAX_MINUTES} minutes."
-            )
+            raise HourBankAmountOutOfRangeError(MIN_MINUTES, MAX_MINUTES)
         if self.reason != self.reason.strip() or not (
             MIN_REASON_LENGTH <= len(self.reason) <= MAX_REASON_LENGTH
         ):
-            raise InvalidHourBankEntryError(
-                f"The reason must have between {MIN_REASON_LENGTH} and "
-                f"{MAX_REASON_LENGTH} characters."
-            )
+            raise HourBankReasonLengthError(MIN_REASON_LENGTH, MAX_REASON_LENGTH)
 
     @property
     def minutes(self) -> int:

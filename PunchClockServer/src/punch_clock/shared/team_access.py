@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-from typing import Protocol
+from typing import ClassVar, Protocol
 from uuid import UUID
 
 from punch_clock.shared.exceptions import ForbiddenError
@@ -49,8 +49,10 @@ class TeamScope:
 
 
 class NotInTeamError(ForbiddenError):
+    code: ClassVar[str] = "team.not_member"
+
     def __init__(self) -> None:
-        super().__init__("O funcionário não pertence à sua equipe")
+        super().__init__("The employee is not on your team.")
 
 
 class TeamAccess(Protocol):

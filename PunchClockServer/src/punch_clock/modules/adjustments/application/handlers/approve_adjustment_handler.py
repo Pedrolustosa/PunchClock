@@ -17,9 +17,9 @@ from punch_clock.modules.adjustments.domain.adjustment_request import Adjustment
 from punch_clock.modules.adjustments.domain.adjustment_status import AdjustmentStatus
 from punch_clock.modules.adjustments.domain.check_adjustment import check_adjustment
 from punch_clock.modules.adjustments.domain.exceptions import (
+    AdjustmentAlreadyDecidedError,
     AdjustmentNotApplicableError,
     AdjustmentNotFoundError,
-    AdjustmentNotPendingError,
     CannotDecideOwnAdjustmentError,
     InvalidAdjustmentError,
 )
@@ -91,7 +91,7 @@ class ApproveAdjustmentHandler:
                 AdjustmentStatus.APPROVED,
                 approved.decision_note,
             ):
-                raise AdjustmentNotPendingError("decided")
+                raise AdjustmentAlreadyDecidedError()
             day_before, day_after = await self._apply(request)
             await self._audit.record(
                 AuditEvent.of(

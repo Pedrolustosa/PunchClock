@@ -15,6 +15,7 @@ from punch_clock.shared.exceptions import (
     ExternalServiceError,
     ForbiddenError,
     NotFoundError,
+    ProblemParams,
     TooManyRequestsError,
     UnauthorizedError,
     UnprocessableError,
@@ -47,6 +48,8 @@ class ProblemDetails(BaseModel):
     status: int
     detail: str | None = None
     errors: list[ProblemError] | None = None
+    code: str | None = None
+    params: ProblemParams | None = None
 
 
 def problem_response(
@@ -54,6 +57,8 @@ def problem_response(
     detail: str | None,
     errors: list[ProblemError] | None = None,
     headers: dict[str, str] | None = None,
+    code: str | None = None,
+    params: ProblemParams | None = None,
 ) -> JSONResponse:
     http_status = HTTPStatus(status)
     problem = ProblemDetails(
@@ -61,6 +66,8 @@ def problem_response(
         status=http_status.value,
         detail=detail,
         errors=errors,
+        code=code,
+        params=params or None,
     )
     return JSONResponse(
         status_code=http_status.value,
@@ -94,7 +101,9 @@ async def handle_app_error(request: Request, exc: AppError) -> JSONResponse:
     status = resolve_status(exc)
     headers = error_headers(exc, status)
     errors = [ProblemError(field=exc.field, message=exc.message)] if exc.field else None
-    return problem_response(status.value, exc.message, errors, headers=headers)
+    return problem_response(
+        status.value, exc.message, errors, headers=headers, code=exc.code, params=exc.params
+    )
 
 
 async def handle_validation_error(request: Request, exc: RequestValidationError) -> JSONResponse:

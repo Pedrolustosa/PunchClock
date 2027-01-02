@@ -18,9 +18,9 @@ from punch_clock.modules.inconsistencies.application.services.finding_service im
 from punch_clock.modules.inconsistencies.domain.exceptions import (
     ExplainerDisabledError,
     ExplainLimitReachedError,
+    ExplanationUnavailableError,
 )
 from punch_clock.shared.audit import AuditAction, AuditEvent, AuditLogger
-from punch_clock.shared.exceptions import ExternalServiceError
 from punch_clock.shared.unit_of_work import UnitOfWork
 
 SUCCEEDED = "Succeeded"
@@ -59,10 +59,10 @@ class ExplainFindingHandler:
             text = clip_explanation(await self._explainer.explain(ExplainPayload.of(view.finding)))
         except Exception:
             await self._record(command, view, FAILED)
-            raise ExternalServiceError() from None
+            raise ExplanationUnavailableError() from None
         if not text:
             await self._record(command, view, FAILED)
-            raise ExternalServiceError()
+            raise ExplanationUnavailableError()
         await self._record(command, view, SUCCEEDED)
         return ExplanationDto(text=text)
 
@@ -73,7 +73,7 @@ class ExplainFindingHandler:
             if wait is None:
                 await self._limiter.record(key)
         except Exception:
-            raise ExternalServiceError() from None
+            raise ExplanationUnavailableError() from None
         if wait is not None:
             raise ExplainLimitReachedError(wait)
 

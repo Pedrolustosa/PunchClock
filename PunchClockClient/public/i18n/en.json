@@ -1000,6 +1000,162 @@
       "429WithWait": "Too many attempts. Try again in {{minutes}} min.",
       "monthClosed": "The month {{month}} is closed and cannot be changed.",
       "generic": "Something went wrong. Please try again."
+    },
+    "code": {
+      "absence": {
+        "end_before_start": "The end date cannot be before the start date.",
+        "invalid": "The absence data is invalid.",
+        "not_found": "Absence not found.",
+        "note_too_long": "The note must have at most {{maxLength}} characters.",
+        "out_of_range": "The start date must be between {{earliest}} and {{latest}}.",
+        "overlap": "The employee already has an absence in part of this period.",
+        "period_too_long": "The period cannot exceed {{maxDays}} days."
+      },
+      "adjustment": {
+        "already_decided": "Only pending requests can be decided.",
+        "duplicate_pending": "There is already a pending request for this punch.",
+        "future_time": "The requested time cannot be in the future.",
+        "invalid": "The adjustment request data is invalid.",
+        "invalid_day": "The adjustment would leave the day's punches out of sequence or order.",
+        "not_applicable": "The adjustment can no longer be applied because the day's punches changed.",
+        "not_found": "Adjustment request not found.",
+        "not_pending": "Only pending requests can be cancelled.",
+        "note_too_long": "The note must have at most {{maxLength}} characters.",
+        "out_of_window": "The day must be between {{earliest}} and {{latest}}.",
+        "own_request": "You cannot approve or reject your own adjustment request.",
+        "punch_day_mismatch": "The punch does not belong to the informed day.",
+        "punch_id_not_allowed": "A punch id cannot be informed to add a punch.",
+        "punch_not_found": "Punch not found.",
+        "punch_type_required": "The punch type is required to add a punch.",
+        "reason_length": "The reason must have between {{minLength}} and {{maxLength}} characters.",
+        "rejection_note_length": "The note must have between {{minLength}} and {{maxLength}} characters.",
+        "target_not_in_day": "The punch to adjust is not part of this day.",
+        "target_required": "The punch to adjust is required.",
+        "time_not_allowed": "A time cannot be informed to remove a punch.",
+        "time_required": "The requested time is required."
+      },
+      "auth": {
+        "authentication_required": "Authentication is required.",
+        "email_domain_not_allowed": "This email domain is not accepted for sign-up.",
+        "invalid_access_token": "Your session has expired. Sign in again.",
+        "invalid_credentials": "Invalid email or password.",
+        "invalid_refresh_token": "Your session has expired. Sign in again.",
+        "registration_disabled": "Public sign-up is disabled.",
+        "registration_pending": "The registration is waiting for HR approval.",
+        "registration_rejected": "The registration was not approved.",
+        "too_many_login_attempts": "Too many sign-in attempts. Try again later.",
+        "too_many_registrations": "Too many sign-up attempts. Try again later."
+      },
+      "closure": {
+        "already_closed": "The month {{month}} is already closed.",
+        "month_not_ended": "Only months before the current month can be closed.",
+        "not_found": "Month closure not found.",
+        "pending_adjustments": "The month has {{pending}} pending adjustment request(s). Approve or reject them before closing."
+      },
+      "error": {
+        "application": "The operation could not be completed.",
+        "business_rule": "The operation could not be completed.",
+        "conflict": "The operation conflicts with existing data.",
+        "external_service": "The service is unavailable right now. Try again later.",
+        "forbidden": "You do not have permission to perform this action.",
+        "not_found": "The requested resource was not found.",
+        "too_many_requests": "Too many attempts in a short time. Try again later.",
+        "unauthorized": "Your session has expired. Sign in again.",
+        "unprocessable": "The data sent is invalid."
+      },
+      "export": {
+        "too_large": "The export would include more than {{maxRows}} rows. Shorten the period or refine the filters."
+      },
+      "geolocation": {
+        "invalid_period": "The period is invalid.",
+        "location_required": "The location is required to register the punch.",
+        "low_accuracy": "The location accuracy is too low.",
+        "no_active_site": "The 'Enforce' mode requires at least one active work site.",
+        "notice_required": "Confirm the location notice to register the punch.",
+        "outside_site": "You are outside an allowed work site.",
+        "site_name_taken": "A work site with this name already exists.",
+        "site_not_found": "Work site not found.",
+        "too_many_sites": "No more than {{maxSites}} work sites can be registered."
+      },
+      "holiday": {
+        "already_exists": "There is already a holiday on this date.",
+        "date_out_of_range": "The date must be between {{earliest}} and {{latest}}.",
+        "invalid": "The holiday data is invalid.",
+        "name_length": "The name must have between {{minLength}} and {{maxLength}} characters.",
+        "not_found": "Holiday not found."
+      },
+      "hour_bank": {
+        "amount_out_of_range": "The amount must be between {{minMinutes}} and {{maxMinutes}} minutes.",
+        "future_date": "The entry date cannot be in the future.",
+        "invalid": "The entry data is invalid.",
+        "reason_length": "The reason must have between {{minLength}} and {{maxLength}} characters."
+      },
+      "inconsistency": {
+        "already_dismissed": "This inconsistency has already been dismissed.",
+        "explain_limit_reached": "The hourly explanation limit was reached. Try again later.",
+        "explainer_disabled": "AI explanation is not enabled.",
+        "explanation_unavailable": "The explanation could not be generated right now.",
+        "invalid_period": "The period is invalid.",
+        "not_dismissed": "This inconsistency is not dismissed.",
+        "not_found": "Inconsistency not found."
+      },
+      "month": {
+        "closed": "The month {{month}} is closed and cannot be changed."
+      },
+      "notification": {
+        "not_found": "Notification not found."
+      },
+      "punch": {
+        "already_registered": "This punch type has already been registered today.",
+        "inactive_user": "Inactive users cannot register punches.",
+        "invalid_sequence": "This punch cannot be registered now. Follow the order: entry, lunch start, lunch end and exit.",
+        "workday_complete": "Today's workday is already complete."
+      },
+      "report": {
+        "future_month": "The month cannot be in the future.",
+        "invalid_period": "The period is invalid.",
+        "period_in_future": "The end date cannot be in the future.",
+        "period_reversed": "The start date cannot be after the end date.",
+        "period_too_long": "The period cannot exceed {{maxDays}} days.",
+        "too_large": "The report would include more than {{maxEmployees}} employees. Refine the filters."
+      },
+      "role": {
+        "not_found": "Role {{role}} was not found."
+      },
+      "schedule": {
+        "effective_date_too_far": "The schedule cannot start more than {{maxDays}} days from today.",
+        "end_before_start": "The end time must be after the start time.",
+        "invalid": "The work schedule data is invalid.",
+        "lunch_out_of_range": "Lunch must be between 0 and {{maxMinutes}} minutes.",
+        "lunch_too_long": "Lunch must be shorter than the time between start and end.",
+        "tolerance_out_of_range": "Tolerance must be between 0 and {{maxMinutes}} minutes.",
+        "work_days_required": "At least one work day is required."
+      },
+      "team": {
+        "not_member": "The employee is not on your team."
+      },
+      "timesheet": {
+        "future_month": "Timesheets for future months are not available.",
+        "invalid_month": "The month must use the YYYY-MM format."
+      },
+      "user": {
+        "admin_role_change_forbidden": "Only administrators can grant, remove or change the Admin role.",
+        "admin_target_protected": "Only an administrator can change another administrator.",
+        "cannot_deactivate_self": "You cannot deactivate your own account.",
+        "cannot_remove_own_admin": "You cannot remove your own administrator role.",
+        "current_password_required": "Current password is required to change the password.",
+        "email_taken": "Email is already registered.",
+        "invalid_current_password": "Current password is incorrect.",
+        "invalid_manager": "The manager must be an active user with the Manager role.",
+        "last_active_admin": "The system must keep at least one active administrator.",
+        "manager_cycle": "This manager assignment would create a cycle in the reporting chain.",
+        "manager_has_reports": "This user still manages active employees. Reassign them to another manager first.",
+        "not_found": "User not found.",
+        "registration_not_approved": "This registration has not been approved. Approve or reject it instead.",
+        "registration_not_pending": "Only pending registrations can be approved or rejected.",
+        "registration_number_taken": "Registration number is already in use.",
+        "self_manager": "An employee cannot be their own manager."
+      }
     }
   },
   "notifications": {

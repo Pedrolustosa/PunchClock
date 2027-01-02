@@ -97,7 +97,7 @@ async def test_failures_raise_without_key_or_body(handler) -> None:
     assert KEY not in rendered
     assert "provider-body-secret" not in rendered
     assert error.value.__cause__ is None
-    assert error.value.message == "Não foi possível gerar a explicação agora."
+    assert error.value.message == "The explanation could not be generated right now."
 
 
 def test_key_is_not_exposed_by_repr() -> None:

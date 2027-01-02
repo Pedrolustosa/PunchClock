@@ -56,7 +56,7 @@ async def test_disabled_explainer_is_rejected_without_audit() -> None:
     with pytest.raises(ExplainerDisabledError) as error:
         await handler(world, NullExplainer(), enabled=False).handle(command(world))
 
-    assert error.value.message == "Explicação por IA não está habilitada."
+    assert error.value.message == "AI explanation is not enabled."
     assert world.audit.events == []
     assert world.reader.reads == []
 
@@ -89,7 +89,7 @@ async def test_failure_raises_and_still_audits() -> None:
     with pytest.raises(ExternalServiceError) as error:
         await handler(world, FakeFindingExplainer(fail=True)).handle(command(world))
 
-    assert error.value.message == "Não foi possível gerar a explicação agora."
+    assert error.value.message == "The explanation could not be generated right now."
     assert world.unit_of_work.commits == 1
     [event] = world.audit.events
     assert event.details["outcome"] == "Failed"

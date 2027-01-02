@@ -33,9 +33,13 @@ export interface UpdateProfileRequest {
   newPassword?: string;
 }
 
+export type ProblemParams = Record<string, string | number>;
+
 export interface ProblemDetails {
   title?: string;
   status?: number;
   detail?: string;
   errors?: { field: string; message: string }[];
+  code?: string;
+  params?: ProblemParams;
 }

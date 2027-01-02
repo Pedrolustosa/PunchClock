@@ -2,7 +2,13 @@ from dataclasses import dataclass
 from datetime import date, datetime, time
 from uuid import UUID
 
-from punch_clock.modules.schedules.domain.exceptions import InvalidWorkScheduleError
+from punch_clock.modules.schedules.domain.exceptions import (
+    ScheduleEndBeforeStartError,
+    ScheduleLunchOutOfRangeError,
+    ScheduleLunchTooLongError,
+    ScheduleToleranceOutOfRangeError,
+    ScheduleWorkDaysRequiredError,
+)
 from punch_clock.modules.schedules.domain.weekday import Weekday
 
 MAX_LUNCH_MINUTES = 240
@@ -29,21 +35,15 @@ class WorkSchedule:
 
     def __post_init__(self) -> None:
         if self.end_time <= self.start_time:
-            raise InvalidWorkScheduleError("The end time must be after the start time.")
+            raise ScheduleEndBeforeStartError()
         if not 0 <= self.lunch_minutes <= MAX_LUNCH_MINUTES:
-            raise InvalidWorkScheduleError(
-                f"Lunch must be between 0 and {MAX_LUNCH_MINUTES} minutes."
-            )
+            raise ScheduleLunchOutOfRangeError(MAX_LUNCH_MINUTES)
         if self.daily_minutes <= 0:
-            raise InvalidWorkScheduleError(
-                "Lunch must be shorter than the time between start and end."
-            )
+            raise ScheduleLunchTooLongError()
         if not 0 <= self.tolerance_minutes <= MAX_TOLERANCE_MINUTES:
-            raise InvalidWorkScheduleError(
-                f"Tolerance must be between 0 and {MAX_TOLERANCE_MINUTES} minutes."
-            )
+            raise ScheduleToleranceOutOfRangeError(MAX_TOLERANCE_MINUTES)
         if not self.work_days:
-            raise InvalidWorkScheduleError("At least one work day is required.")
+            raise ScheduleWorkDaysRequiredError()
 
     @property
     def daily_minutes(self) -> int:

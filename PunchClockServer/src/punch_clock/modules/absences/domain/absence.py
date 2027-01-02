@@ -3,7 +3,11 @@ from datetime import date, datetime
 from uuid import UUID
 
 from punch_clock.modules.absences.domain.absence_kind import AbsenceKind
-from punch_clock.modules.absences.domain.exceptions import InvalidAbsenceError
+from punch_clock.modules.absences.domain.exceptions import (
+    AbsenceEndBeforeStartError,
+    AbsenceNoteTooLongError,
+    AbsencePeriodTooLongError,
+)
 
 MAX_ABSENCE_DAYS = 60
 MAX_NOTE_LENGTH = 200
@@ -23,19 +27,13 @@ class Absence:
 
     def __post_init__(self) -> None:
         if self.end_date < self.start_date:
-            raise InvalidAbsenceError(
-                "The end date cannot be before the start date.", field="endDate"
-            )
+            raise AbsenceEndBeforeStartError()
         if self.total_days > MAX_ABSENCE_DAYS:
-            raise InvalidAbsenceError(
-                f"The period cannot exceed {MAX_ABSENCE_DAYS} days.", field="endDate"
-            )
+            raise AbsencePeriodTooLongError(MAX_ABSENCE_DAYS)
         if self.note is not None and (
             not self.note or self.note != self.note.strip() or len(self.note) > MAX_NOTE_LENGTH
         ):
-            raise InvalidAbsenceError(
-                f"The note must have at most {MAX_NOTE_LENGTH} characters.", field="note"
-            )
+            raise AbsenceNoteTooLongError(MAX_NOTE_LENGTH)
 
     @property
     def total_days(self) -> int:

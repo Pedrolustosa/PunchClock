@@ -13,7 +13,7 @@ import {
 } from '../../../core/models/geolocation.model';
 import { GeolocationApiService } from '../../../core/services/geolocation-api.service';
 import { fieldError } from '../../../core/utils/form-errors';
-import { resolveHttpErrorMessage } from '../../../core/utils/http-error';
+import { resolveHttpErrorMessage, translatedErrorMessage } from '../../../core/utils/http-error';
 import { ConfirmDialogComponent } from '../../../shared/confirm-dialog/confirm-dialog.component';
 import { WorkSiteFormComponent } from '../work-site-form/work-site-form.component';
 
@@ -275,6 +275,10 @@ export class GeolocationSettingsComponent implements OnInit {
   }
 
   private serverMessage(error: unknown): string {
+    const translated = translatedErrorMessage(error, this.translate);
+    if (translated) {
+      return translated;
+    }
     if (error instanceof HttpErrorResponse && SERVER_MESSAGE_STATUSES.includes(error.status)) {
       const problem = error.error as ProblemDetails | null;
       const message = problem?.errors?.[0]?.message ?? problem?.detail;
