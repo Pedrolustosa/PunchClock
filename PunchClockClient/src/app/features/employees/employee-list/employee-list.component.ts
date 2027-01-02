@@ -18,18 +18,20 @@ import {
 import { AuthService } from '../../../core/services/auth.service';
 import { resolveHttpErrorMessage } from '../../../core/utils/http-error';
 import { ConfirmDialogComponent } from '../../../shared/confirm-dialog/confirm-dialog.component';
+import { AnonymizeDialogComponent } from '../anonymize-dialog/anonymize-dialog.component';
 import { EmployeeService } from '../employee.service';
 
 const PAGE_SIZE = 10;
 const MAX_REJECT_REASON = 200;
 const PENDING: RegistrationStatus = 'Pending';
 
-type Notice = 'created' | 'activated' | 'deactivated';
+type Notice = 'created' | 'activated' | 'deactivated' | 'anonymized';
 
 const NOTICE_KEYS: Record<Notice, string> = {
   created: 'employees.form.created',
   activated: 'employees.activated',
   deactivated: 'employees.deactivated',
+  anonymized: 'employees.anonymize.done',
 };
 
 function parseStatus(value: string | null): EmployeeStatusFilter {
@@ -59,7 +61,14 @@ function takeNotice(): Notice | null {
 
 @Component({
   selector: 'app-employee-list',
-  imports: [NgTemplateOutlet, ReactiveFormsModule, RouterLink, TranslatePipe, ConfirmDialogComponent],
+  imports: [
+    NgTemplateOutlet,
+    ReactiveFormsModule,
+    RouterLink,
+    TranslatePipe,
+    ConfirmDialogComponent,
+    AnonymizeDialogComponent,
+  ],
   templateUrl: './employee-list.component.html',
   styleUrl: './employee-list.component.scss',
 })
@@ -76,6 +85,7 @@ export class EmployeeListComponent {
     nonNullable: true,
   });
   protected readonly managerControl = new FormControl('', { nonNullable: true });
+  protected readonly anonymizedControl = new FormControl(false, { nonNullable: true });
   protected readonly managers = signal<ManagerOption[]>([]);
   protected readonly rejectReason = new FormControl('', {
     nonNullable: true,
@@ -90,6 +100,7 @@ export class EmployeeListComponent {
     pageSize: PAGE_SIZE,
     managerId: null,
     registrationStatus: null,
+    includeAnonymized: false,
   });
   protected readonly result = signal<PagedEmployees | null>(null);
   protected readonly loading = signal(true);
@@ -99,6 +110,7 @@ export class EmployeeListComponent {
   protected readonly pendingDeactivation = signal<Employee | null>(null);
   protected readonly updatingId = signal<string | null>(null);
   protected readonly pendingRejection = signal<Employee | null>(null);
+  protected readonly pendingAnonymization = signal<Employee | null>(null);
   protected readonly pendingCount = signal(0);
 
   protected readonly currentUserId = computed(() => this.authService.currentUser()?.id ?? null);
@@ -136,6 +148,12 @@ export class EmployeeListComponent {
     this.statusControl.valueChanges.pipe(takeUntilDestroyed()).subscribe((status) => {
       if (status !== this.params().status) {
         this.navigate({ status, page: 1 });
+      }
+    });
+
+    this.anonymizedControl.valueChanges.pipe(takeUntilDestroyed()).subscribe((include) => {
+      if (include !== this.params().includeAnonymized) {
+        this.navigate({ includeAnonymized: include, page: 1 });
       }
     });
 
@@ -177,8 +195,37 @@ export class EmployeeListComponent {
         registrationStatus: pending ? PENDING : null,
         status: 'all',
         managerId: null,
+        includeAnonymized: false,
         page: 1,
       });
+    }
+  }
+
+  protected isAnonymized(employee: Employee): boolean {
+    return Boolean(employee.anonymizedAt);
+  }
+
+  protected canAnonymize(employee: Employee): boolean {
+    return (
+      this.isAdmin() &&
+      this.isApproved(employee) &&
+      !employee.isActive &&
+      !this.isAnonymized(employee) &&
+      employee.id !== this.currentUserId()
+    );
+  }
+
+  protected askAnonymization(employee: Employee): void {
+    this.actionError.set(null);
+    this.notice.set(null);
+    this.pendingAnonymization.set(employee);
+  }
+
+  protected closeAnonymization(done: boolean): void {
+    this.pendingAnonymization.set(null);
+    if (done) {
+      this.notice.set(NOTICE_KEYS.anonymized);
+      this.loadEmployees();
     }
   }
 
@@ -301,6 +348,7 @@ export class EmployeeListComponent {
         query.get('registrationStatus'),
         this.hasCompanyScope(),
       ),
+      includeAnonymized: this.hasCompanyScope() && query.get('includeAnonymized') === 'true',
     };
     this.params.set(params);
     if (this.searchControl.value.trim() !== params.search) {
@@ -308,6 +356,7 @@ export class EmployeeListComponent {
     }
     this.statusControl.setValue(params.status, { emitEvent: false });
     this.managerControl.setValue(params.managerId ?? '', { emitEvent: false });
+    this.anonymizedControl.setValue(params.includeAnonymized ?? false, { emitEvent: false });
     this.loadEmployees();
   }
 
@@ -326,6 +375,7 @@ export class EmployeeListComponent {
       page: params.page === 1 ? null : params.page,
       managerId: params.managerId || null,
       registrationStatus: params.registrationStatus || null,
+      includeAnonymized: params.includeAnonymized ? 'true' : null,
     };
   }
 }

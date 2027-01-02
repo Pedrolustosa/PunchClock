@@ -14,4 +14,5 @@ class ListEmployeesQuery:
     page_size: int
     manager_id: UUID | None = None
     registration_status: RegistrationStatus = RegistrationStatus.APPROVED
+    include_anonymized: bool = False
     actor: Actor = field(kw_only=True)

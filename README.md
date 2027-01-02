@@ -157,6 +157,7 @@ Not audited, on purpose:
 | Audit log | Forever by default (`RETENTION_AUDIT_DAYS=0`). When set, at least 365 days | `purge` command |
 | Notifications | `RETENTION_NOTIFICATIONS_DAYS`, 180 days by default, read or not | `purge` command |
 | Refresh tokens | `RETENTION_REFRESH_TOKENS_DAYS` after the token expired or was revoked, 30 days by default. A valid token is never deleted | `purge` command |
+| Former employees | Identity kept until anonymized. Anonymization is allowed after `ANONYMIZATION_MIN_DAYS` without activity, 1825 days (5 years) by default | [Anonymization](#anonymizing-former-employees), on the Employees screen or with the `anonymize` command |
 | Punch coordinates | Until an Admin deletes them | Geolocation screen: coordinates older than 30 to 3650 days. The `purge` command does not touch them |
 
 The `purge` command never deletes punches, absences, adjustments, hour bank entries, month closures or schedules.
@@ -202,6 +203,73 @@ schtasks /Create /TN "PunchClock purge" /SC DAILY /ST 03:30 /TR "cmd /c cd /d C:
 ```
 
 In the Task Scheduler window you can also create a basic task with `C:\PunchClock\PunchClockServer\.venv\Scripts\python.exe` as the program, `-m punch_clock.maintenance purge` as the arguments and `C:\PunchClock\PunchClockServer` in **Start in**. Change the paths to where the app is installed.
+
+### Anonymizing former employees
+
+> **Anonymization cannot be undone.** Run a backup first (`python -m punch_clock.maintenance backup --to <folder>`). The only way back is to restore that backup, which also undoes everything recorded after it.
+
+An Admin can anonymize an employee who has left, on the Employees screen (**Anonymize**, then type `ANONIMIZAR` or `ANONYMIZE`), with `POST /api/employees/{id}/anonymize`, or with the `anonymize` command. The request needs a `reasonCode`: `RetentionElapsed`, `DataSubjectRequest` or `Other`. There is no free text field.
+
+The app refuses with `409` and an error code when:
+
+- the employee is still active, or the registration is still pending (a rejected registration can be anonymized);
+- a month with punches, absences, adjustments or hour bank entries is not closed (the error lists the months);
+- an adjustment request is waiting for a decision;
+- the employee is already anonymized;
+- the last activity is more recent than `ANONYMIZATION_MIN_DAYS` (1825 days by default). The last activity is the latest punch, absence, adjustment, hour bank entry, deactivation, rejection or sign-in.
+
+An Admin cannot anonymize their own account (`403`).
+
+**What is removed**, in one transaction:
+
+- name, replaced by `Ex-funcionário` and a 6-character code; email, replaced by `anonymized-{id}@anonymized.invalid`, which can never be used to sign up; phone, registration number and job title;
+- the password, replaced by a random one nobody knows, and all sessions, refresh tokens, sign-in attempts and the person's notifications. The account can no longer sign in;
+- the location notice acknowledgement and the coordinates of every punch;
+- the texts typed by the person or about them: absence notes, adjustment reasons and decision notes, hour bank reasons, inconsistency dismissal notes;
+- the name and email saved in the audit log and in other records (dismissals made by the person, manager names in other employees' events, the employee name in their managers' notifications).
+
+**What is kept:** the user id, department, roles, punch times, absences, adjustments, hour bank entries, month closures and audit events. Reports and timesheets keep the same hours under the new name. The employee is hidden from the employee list, unless an Admin or HR ticks **Show anonymized**, and can no longer be edited, reactivated, approved or have roles changed.
+
+Each anonymization records one `Employee.Anonymized` audit event with the reason, whether the retention was overridden, the source (`Api` or `Cli`) and the number of rows per table. It holds no personal data.
+
+#### Data subject requests
+
+When a former employee asks for their data to be erased before the retention period ends:
+
+1. Check with your legal team or DPO whether there is still a legal basis to keep the records, such as labor law or a pending claim, and the deadline to answer.
+2. Record that decision outside the app.
+3. If erasure is approved, anonymize with the reason `DataSubjectRequest` and tick **Ignore the retention period** (or send `overrideRetention: true`, or pass `--override-retention` to the command). Overriding the retention is accepted only with this reason, and the audit event records it.
+
+#### Running the anonymization
+
+From `PunchClockServer`, with the virtual environment active:
+
+```bash
+python -m punch_clock.maintenance anonymize --user <id> --reason RetentionElapsed --dry-run
+python -m punch_clock.maintenance anonymize --user <id> --reason RetentionElapsed
+python -m punch_clock.maintenance anonymize --user <id> --reason DataSubjectRequest --override-retention
+python -m punch_clock.maintenance anonymize --inactive-for-days 1825 --reason RetentionElapsed --dry-run
+```
+
+- `--user` anonymizes one employee and prints the rows changed per table. A refusal prints the error code and exits with `1`. An employee who is already anonymized is skipped with exit code `0`.
+- `--inactive-for-days N` anonymizes every inactive employee whose last activity is at least `N` days old (never fewer than `ANONYMIZATION_MIN_DAYS`). Each employee gets their own transaction. Blocked employees are skipped, and the command prints a summary such as `anonimizados: 3, ignorados: 1, motivos: user.anonymization_open_months=1`.
+- `--override-retention` is accepted only with `--user` and `--reason DataSubjectRequest`.
+- `--dry-run` runs every check and counts the rows, then writes nothing.
+- The audit actor is **System**. The exit code is `1` when the database fails and `2` when the arguments are invalid.
+
+The app does not schedule it. To run the batch once a month, first back up, then anonymize. Linux, with `cron`, on day 1 at 04:00:
+
+```cron
+0 4 1 * * cd /opt/punchclock/PunchClockServer && .venv/bin/python -m punch_clock.maintenance backup --to /srv/punchclock-backups --keep 14 && .venv/bin/python -m punch_clock.maintenance anonymize --inactive-for-days 1825 --reason RetentionElapsed >> /var/log/punchclock-anonymize.log 2>&1
+```
+
+Windows, with the Task Scheduler, on day 1 at 04:00:
+
+```powershell
+schtasks /Create /TN "PunchClock anonymize" /SC MONTHLY /D 1 /ST 04:00 /TR "cmd /c cd /d C:\PunchClock\PunchClockServer && .venv\Scripts\python.exe -m punch_clock.maintenance backup --to D:\PunchClockBackups --keep 14 && .venv\Scripts\python.exe -m punch_clock.maintenance anonymize --inactive-for-days 1825 --reason RetentionElapsed >> anonymize.log 2>&1"
+```
+
+Run it with `--dry-run` by hand before you schedule it, and change the paths to where the app is installed.
 
 ## Backup and restore
 
@@ -416,6 +484,7 @@ All variables live in `PunchClockServer/.env`. Only `JWT_SECRET_KEY` is required
 | `RETENTION_NOTIFICATIONS_DAYS` | `180` | The purge deletes notifications created more than this many days ago, read or not |
 | `RETENTION_REFRESH_TOKENS_DAYS` | `30` | The purge deletes refresh tokens that expired or were revoked more than this many days ago |
 | `RETENTION_AUDIT_DAYS` | `0` | `0` keeps the audit log forever. Otherwise the purge deletes older events; the minimum is 365, and 1 to 364 stop the app from starting |
+| `ANONYMIZATION_MIN_DAYS` | `1825` | Days without activity before an inactive employee can be anonymized, from 0 to 7300. See [Anonymizing former employees](#anonymizing-former-employees) |
 | `LOG_LEVEL` | `INFO` | Log level: `DEBUG`, `INFO`, `WARNING` or `ERROR`. See [Logs](#logs) |
 
 Sign-in and sign-up rate limits are stored in the database, in the `auth_attempts` table. All workers share them, and they survive a restart. See [Sign-in limits](#sign-in-limits).

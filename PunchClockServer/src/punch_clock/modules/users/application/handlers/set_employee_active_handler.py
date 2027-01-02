@@ -13,6 +13,7 @@ from punch_clock.modules.users.application.ports.user_repository import UserRepo
 from punch_clock.modules.users.domain.exceptions import (
     CannotDeactivateSelfError,
     RegistrationNotApprovedError,
+    UserAnonymizedError,
     UserNotFoundError,
 )
 from punch_clock.shared.audit import AuditAction, AuditEvent, AuditLogger
@@ -36,6 +37,8 @@ class SetEmployeeActiveHandler:
         user = await self._users.get_by_id(command.employee_id)
         if user is None:
             raise UserNotFoundError()
+        if user.is_anonymized:
+            raise UserAnonymizedError()
         if not user.is_approved:
             raise RegistrationNotApprovedError()
         if not command.is_active and user.id == command.actor_id:

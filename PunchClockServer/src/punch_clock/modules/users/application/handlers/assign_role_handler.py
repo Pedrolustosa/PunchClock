@@ -6,7 +6,10 @@ from punch_clock.modules.users.application.commands.assign_role_command import A
 from punch_clock.modules.users.application.dtos.user_dto import UserDto
 from punch_clock.modules.users.application.mappers import to_user_dto
 from punch_clock.modules.users.application.ports.user_repository import UserRepository
-from punch_clock.modules.users.domain.exceptions import UserNotFoundError
+from punch_clock.modules.users.domain.exceptions import (
+    UserAnonymizedError,
+    UserNotFoundError,
+)
 from punch_clock.shared.audit import AuditAction, AuditEvent, AuditLogger
 from punch_clock.shared.unit_of_work import UnitOfWork
 
@@ -28,6 +31,8 @@ class AssignRoleHandler:
         user = await self._users.get_by_id(command.user_id)
         if user is None:
             raise UserNotFoundError()
+        if user.is_anonymized:
+            raise UserAnonymizedError()
         if await self._roles.get_by_name(command.role.value) is None:
             raise RoleNotFoundError(command.role.value)
         if command.role in user.roles:

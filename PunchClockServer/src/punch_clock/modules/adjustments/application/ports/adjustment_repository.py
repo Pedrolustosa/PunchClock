@@ -20,6 +20,8 @@ class AdjustmentRepository(Protocol):
         self, adjustment_id: UUID, user_id: UUID
     ) -> AdjustmentRequest | None: ...
 
+    async def list_ids_for_user(self, user_id: UUID) -> list[UUID]: ...
+
     async def exists_pending(
         self,
         user_id: UUID,

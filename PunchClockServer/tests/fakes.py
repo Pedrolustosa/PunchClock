@@ -124,12 +124,14 @@ class InMemoryUserRepository:
         manager_id: UUID | None = None,
         user_ids: Collection[UUID] | None = None,
         registration_status: RegistrationStatus = RegistrationStatus.APPROVED,
+        include_anonymized: bool = False,
     ) -> tuple[list[User], int]:
         term = (search or "").casefold()
         matching = [
             user
             for user in self.users.values()
             if user.registration_status == registration_status
+            and (include_anonymized or not user.is_anonymized)
             and (user_ids is None or user.id in user_ids)
             and (manager_id is None or user.manager_id == manager_id)
             and (
@@ -156,7 +158,12 @@ class InMemoryUserRepository:
         self.report_queries += 1
         wanted = (department or "").casefold()
         matching, _ = await self.search(
-            search, status, 1, max(len(self.users), 1), user_ids=user_ids
+            search,
+            status,
+            1,
+            max(len(self.users), 1),
+            user_ids=user_ids,
+            include_anonymized=True,
         )
         return [
             user for user in matching if not wanted or (user.department or "").casefold() == wanted
@@ -563,6 +570,9 @@ class InMemoryAdjustmentRepository:
 
     async def get_by_id(self, adjustment_id: UUID) -> AdjustmentRequest | None:
         return self.requests.get(adjustment_id)
+
+    async def list_ids_for_user(self, user_id: UUID) -> list[UUID]:
+        return [request.id for request in self.requests.values() if request.user_id == user_id]
 
     async def claim_pending(
         self,

@@ -11,6 +11,7 @@ from punch_clock.modules.users.application.requests.reject_registration_request 
 )
 from punch_clock.modules.users.domain.exceptions import (
     RegistrationNotPendingError,
+    UserAnonymizedError,
     UserNotFoundError,
 )
 from punch_clock.shared.audit import AuditAction, AuditEvent, AuditLogger, free_text_summary
@@ -34,6 +35,8 @@ class RejectEmployeeHandler:
         user = await self._users.get_by_id(command.employee_id)
         if user is None:
             raise UserNotFoundError()
+        if user.is_anonymized:
+            raise UserAnonymizedError()
         if not user.is_pending:
             raise RegistrationNotPendingError()
 

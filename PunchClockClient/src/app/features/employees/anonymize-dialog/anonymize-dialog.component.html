@@ -1,0 +1,78 @@
+<div class="fixed inset-0 z-50 flex items-center justify-center p-4">
+  <div class="absolute inset-0 bg-slate-900/50" aria-hidden="true" (click)="close()"></div>
+  <div
+    class="relative w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl"
+    role="dialog"
+    aria-modal="true"
+    [attr.aria-labelledby]="titleId"
+    [attr.aria-describedby]="warningId"
+  >
+    <h2 [id]="titleId" class="text-lg font-semibold text-slate-900">{{ 'employees.anonymize.title' | translate }}</h2>
+    <p class="mt-1 text-sm text-slate-500">{{ employee().fullName }}</p>
+
+    @if (result(); as done) {
+      <div class="anonymize-done alert alert-success mt-4" role="status">{{ 'employees.anonymize.done' | translate }}</div>
+      <p class="mt-4 text-sm font-medium text-slate-700">{{ 'employees.anonymize.summary' | translate }}</p>
+      <ul class="anonymize-summary mt-2 divide-y divide-slate-100 rounded-lg border border-slate-200 text-sm">
+        @for (item of tableRows(); track item.table) {
+          <li class="flex justify-between px-3 py-1.5">
+            <span class="font-mono text-slate-600">{{ item.table }}</span>
+            <span class="font-medium text-slate-900">{{ item.rows }}</span>
+          </li>
+        }
+      </ul>
+      <div class="mt-6 flex justify-end">
+        <button type="button" class="btn-secondary" (click)="close()">{{ 'employees.anonymize.close' | translate }}</button>
+      </div>
+    } @else {
+      <p [id]="warningId" class="anonymize-warning mt-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm font-medium text-red-800" role="note">
+        {{ 'employees.anonymize.warning' | translate }}
+      </p>
+
+      <div class="mt-4">
+        <label class="field-label" for="anonymizeReason">{{ 'employees.anonymize.reason.label' | translate }}</label>
+        <select #reasonSelect id="anonymizeReason" class="field-input" [formControl]="reasonControl">
+          <option value="" disabled>—</option>
+          @for (reason of reasons; track reason) {
+            <option [value]="reason">{{ 'employees.anonymize.reason.' + reason | translate }}</option>
+          }
+        </select>
+      </div>
+
+      @if (showOverride()) {
+        <label class="anonymize-override mt-4 flex items-start gap-2 text-sm text-slate-700">
+          <input type="checkbox" class="mt-0.5" [formControl]="overrideControl" />
+          {{ 'employees.anonymize.override' | translate }}
+        </label>
+      }
+
+      <div class="mt-4">
+        <label class="field-label" for="anonymizeConfirmation">{{ 'employees.anonymize.typeToConfirm' | translate: { word: word() } }}</label>
+        <input
+          id="anonymizeConfirmation"
+          type="text"
+          class="field-input"
+          autocomplete="off"
+          spellcheck="false"
+          [formControl]="confirmationControl"
+        />
+      </div>
+
+      @if (error(); as message) {
+        <div class="anonymize-error alert alert-error mt-4" role="alert">{{ message }}</div>
+      }
+
+      <div class="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+        <button type="button" class="btn-secondary" [disabled]="busy()" (click)="close()">{{ 'common.cancel' | translate }}</button>
+        <button
+          type="button"
+          class="anonymize-confirm inline-flex items-center justify-center gap-2 rounded-lg bg-red-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-red-500 focus:outline-none focus:ring-2 focus:ring-red-500/40 disabled:cursor-not-allowed disabled:opacity-60"
+          [disabled]="!canConfirm()"
+          (click)="confirm()"
+        >
+          {{ 'employees.anonymize.action' | translate }}
+        </button>
+      </div>
+    }
+  </div>
+</div>

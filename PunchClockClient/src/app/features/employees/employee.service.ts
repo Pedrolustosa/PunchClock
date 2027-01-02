@@ -3,6 +3,8 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
+  AnonymizationResult,
+  AnonymizePayload,
   CreateEmployeePayload,
   Employee,
   EmployeeListParams,
@@ -31,6 +33,9 @@ export class EmployeeService {
     }
     if (params.registrationStatus) {
       query = query.set('registrationStatus', params.registrationStatus);
+    }
+    if (params.includeAnonymized) {
+      query = query.set('includeAnonymized', true);
     }
     return this.http.get<PagedEmployees>(this.url, { params: query });
   }
@@ -63,6 +68,10 @@ export class EmployeeService {
 
   reject(id: string, reason: string | null): Observable<Employee> {
     return this.http.post<Employee>(`${this.url}/${id}/reject`, { reason });
+  }
+
+  anonymize(id: string, payload: AnonymizePayload): Observable<AnonymizationResult> {
+    return this.http.post<AnonymizationResult>(`${this.url}/${id}/anonymize`, payload);
   }
 
   listRoles(): Observable<Role[]> {

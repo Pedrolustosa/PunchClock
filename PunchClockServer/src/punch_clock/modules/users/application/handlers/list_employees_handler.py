@@ -30,6 +30,7 @@ class ListEmployeesHandler:
             registration_status=query.registration_status
             if query.actor.has_company_scope
             else RegistrationStatus.APPROVED,
+            include_anonymized=query.include_anonymized and query.actor.has_company_scope,
         )
         names = await manager_names(self._users, users)
         return PagedEmployeesResponse(

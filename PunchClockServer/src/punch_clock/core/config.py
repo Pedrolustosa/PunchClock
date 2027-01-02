@@ -71,6 +71,7 @@ class Settings(BaseSettings):
     retention_refresh_tokens_days: int = Field(default=30, ge=1)
     retention_audit_days: int = Field(default=0, ge=0)
     log_level: str = "INFO"
+    anonymization_min_days: int = Field(default=1825, ge=0, le=7300)
 
     @field_validator("jwt_secret_key")
     @classmethod

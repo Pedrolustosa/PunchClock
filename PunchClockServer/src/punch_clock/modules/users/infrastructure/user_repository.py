@@ -37,6 +37,7 @@ def to_entity(model: UserModel) -> User:
         manager_id=model.manager_id,
         registration_status=RegistrationStatus(model.registration_status),
         session_version=model.session_version,
+        anonymized_at=model.anonymized_at,
     )
 
 
@@ -64,8 +65,11 @@ def filter_employees(
     user_ids: Collection[UUID] | None = None,
     manager_id: UUID | None = None,
     registration_status: RegistrationStatus = RegistrationStatus.APPROVED,
+    include_anonymized: bool = True,
 ) -> Select:
     statement = statement.where(UserModel.registration_status == registration_status.value)
+    if not include_anonymized:
+        statement = statement.where(UserModel.anonymized_at.is_(None))
     if user_ids is not None:
         statement = statement.where(UserModel.id.in_(list(user_ids)))
     if manager_id is not None:
@@ -153,9 +157,16 @@ class SqlAlchemyUserRepository:
         manager_id: UUID | None = None,
         user_ids: Collection[UUID] | None = None,
         registration_status: RegistrationStatus = RegistrationStatus.APPROVED,
+        include_anonymized: bool = False,
     ) -> tuple[list[User], int]:
         filtered = filter_employees(
-            select(UserModel), search, status, user_ids, manager_id, registration_status
+            select(UserModel),
+            search,
+            status,
+            user_ids,
+            manager_id,
+            registration_status,
+            include_anonymized,
         )
         total = await self._session.scalar(
             select(func.count()).select_from(filtered.order_by(None).subquery())
@@ -271,6 +282,7 @@ class SqlAlchemyUserRepository:
             manager_id=user.manager_id,
             registration_status=user.registration_status.value,
             session_version=user.session_version,
+            anonymized_at=user.anonymized_at,
             roles=[UserRoleModel(user_id=user.id, role_name=role.value) for role in user.roles],
         )
         self._session.add(model)
@@ -278,6 +290,18 @@ class SqlAlchemyUserRepository:
             await self._session.flush()
         except IntegrityError as error:
             raise conflict_from(error) from error
+
+    async def list_anonymization_candidates(self) -> list[User]:
+        result = await self._session.execute(
+            select(UserModel)
+            .where(
+                UserModel.is_active.is_(False),
+                UserModel.anonymized_at.is_(None),
+                UserModel.registration_status != RegistrationStatus.PENDING.value,
+            )
+            .order_by(UserModel.created_at, UserModel.id)
+        )
+        return [to_entity(model) for model in result.scalars()]
 
     async def update(self, user: User) -> None:
         model = await self._session.get(UserModel, user.id)

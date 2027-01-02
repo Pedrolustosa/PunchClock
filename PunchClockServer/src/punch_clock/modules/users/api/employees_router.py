@@ -4,6 +4,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Query, status
 
 from punch_clock.core.dependencies import (
+    AnonymizeEmployeeHandlerDep,
     ApproveEmployeeHandlerDep,
     CreateEmployeeHandlerDep,
     GetEmployeeHandlerDep,
@@ -14,6 +15,9 @@ from punch_clock.core.dependencies import (
     UpdateEmployeeHandlerDep,
 )
 from punch_clock.core.security import ActorDep, CurrentUserDep, require_roles
+from punch_clock.modules.users.application.commands.anonymize_employee_command import (
+    AnonymizeEmployeeCommand,
+)
 from punch_clock.modules.users.application.commands.approve_registration_command import (
     ApproveRegistrationCommand,
 )
@@ -29,12 +33,16 @@ from punch_clock.modules.users.application.commands.set_employee_active_command 
 from punch_clock.modules.users.application.commands.update_employee_command import (
     UpdateEmployeeCommand,
 )
+from punch_clock.modules.users.application.dtos.anonymization_result_dto import (
+    AnonymizationResultDto,
+)
 from punch_clock.modules.users.application.dtos.employee_dto import EmployeeDto
 from punch_clock.modules.users.application.queries.get_employee_query import GetEmployeeQuery
 from punch_clock.modules.users.application.queries.list_employees_query import (
     ListEmployeesQuery,
 )
 from punch_clock.modules.users.application.queries.list_managers_query import ListManagersQuery
+from punch_clock.modules.users.application.requests.anonymize_request import AnonymizeRequest
 from punch_clock.modules.users.application.requests.create_employee_request import (
     CreateEmployeeRequest,
 )
@@ -54,6 +62,7 @@ from punch_clock.modules.users.application.responses.managers_response import Ma
 from punch_clock.modules.users.application.responses.paged_employees_response import (
     PagedEmployeesResponse,
 )
+from punch_clock.modules.users.domain.anonymization_source import AnonymizationSource
 from punch_clock.modules.users.domain.registration_status import RegistrationStatus
 from punch_clock.modules.users.domain.user_role import COMPANY_ROLES, REVIEWER_ROLES, UserRole
 
@@ -77,6 +86,7 @@ async def list_employees(
             page_size=request.page_size,
             manager_id=request.manager_id,
             registration_status=request.registration_status or RegistrationStatus.APPROVED,
+            include_anonymized=request.include_anonymized,
             actor=actor,
         )
     )
@@ -174,5 +184,23 @@ async def reject_employee(
             employee_id=employee_id,
             reason=request.reason if request else None,
             actor=actor,
+        )
+    )
+
+
+@router.post("/{employee_id}/anonymize", dependencies=admin_only)
+async def anonymize_employee(
+    employee_id: UUID,
+    request: AnonymizeRequest,
+    current_user: CurrentUserDep,
+    handler: AnonymizeEmployeeHandlerDep,
+) -> AnonymizationResultDto:
+    return await handler.handle(
+        AnonymizeEmployeeCommand(
+            employee_id=employee_id,
+            actor_id=current_user.user_id,
+            reason=request.reason_code,
+            source=AnonymizationSource.API,
+            override_retention=request.override_retention,
         )
     )

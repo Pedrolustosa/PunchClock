@@ -707,7 +707,8 @@
       "Geolocation.ModeChanged": "Geolocation mode changed",
       "Geolocation.NoticeAcknowledged": "Location notice acknowledged",
       "Geolocation.Purged": "Coordinates purged",
-      "Maintenance.Purged": "Old data purge"
+      "Maintenance.Purged": "Old data purge",
+      "Employee.Anonymized": "Employee anonymized"
     },
     "reason": {
       "InvalidCredentials": "Invalid email or password",
@@ -875,7 +876,26 @@
         "Pending": "Pending",
         "Rejected": "Rejected"
       }
-    }
+    },
+    "anonymize": {
+      "action": "Anonymize",
+      "title": "Anonymize former employee",
+      "warning": "Irreversible. Name, email, phone, registration number, notes and coordinates will be removed. Punches, hours, absences (type), adjustments and closings are kept.",
+      "reason": {
+        "label": "Reason",
+        "RetentionElapsed": "Retention period elapsed",
+        "DataSubjectRequest": "Data subject request",
+        "Other": "Other"
+      },
+      "override": "Ignore the retention period (data subject request)",
+      "typeToConfirm": "Type {{word}} to confirm",
+      "word": "ANONYMIZE",
+      "done": "Anonymization completed.",
+      "summary": "Rows changed per table",
+      "close": "Close"
+    },
+    "anonymized": "Anonymized",
+    "showAnonymized": "Show anonymized"
   },
   "schedule": {
     "title": "Work schedules",
@@ -1154,7 +1174,15 @@
         "registration_not_approved": "This registration has not been approved. Approve or reject it instead.",
         "registration_not_pending": "Only pending registrations can be approved or rejected.",
         "registration_number_taken": "Registration number is already in use.",
-        "self_manager": "An employee cannot be their own manager."
+        "self_manager": "An employee cannot be their own manager.",
+        "anonymized": "This employee was anonymized and can no longer be changed.",
+        "cannot_anonymize_self": "You cannot anonymize your own account.",
+        "anonymization_active": "Deactivate the employee before anonymizing the account.",
+        "anonymization_pending_registration": "Pending registrations cannot be anonymized. Approve or reject the registration first.",
+        "anonymization_pending_adjustments": "The employee has pending adjustment requests. Decide them first.",
+        "anonymization_open_months": "Close every month with activity of the employee first: {{months}}.",
+        "anonymization_override_not_allowed": "The retention period can only be ignored for a data subject request.",
+        "anonymization_retention": "The employee's last activity was on {{lastActivity}}. Records must be kept for {{minDays}} days before anonymization."
       }
     }
   },

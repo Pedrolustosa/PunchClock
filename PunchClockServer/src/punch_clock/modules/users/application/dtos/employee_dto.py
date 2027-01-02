@@ -14,3 +14,4 @@ class EmployeeDto(UserDto):
     manager_id: UUID | None = None
     manager_name: str | None = None
     registration_status: RegistrationStatus = RegistrationStatus.APPROVED
+    anonymized_at: datetime | None = None

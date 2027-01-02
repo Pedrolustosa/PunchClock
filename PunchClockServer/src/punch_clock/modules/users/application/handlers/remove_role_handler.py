@@ -8,7 +8,10 @@ from punch_clock.modules.users.application.employee_rules import (
 )
 from punch_clock.modules.users.application.mappers import to_user_dto
 from punch_clock.modules.users.application.ports.user_repository import UserRepository
-from punch_clock.modules.users.domain.exceptions import UserNotFoundError
+from punch_clock.modules.users.domain.exceptions import (
+    UserAnonymizedError,
+    UserNotFoundError,
+)
 from punch_clock.shared.audit import AuditAction, AuditEvent, AuditLogger
 from punch_clock.shared.unit_of_work import UnitOfWork
 
@@ -28,6 +31,8 @@ class RemoveRoleHandler:
         user = await self._users.get_by_id(command.user_id)
         if user is None:
             raise UserNotFoundError()
+        if user.is_anonymized:
+            raise UserAnonymizedError()
         if command.role not in user.roles:
             return to_user_dto(user)
         remaining = tuple(role for role in user.roles if role != command.role)

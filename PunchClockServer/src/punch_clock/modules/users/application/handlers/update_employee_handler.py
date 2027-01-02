@@ -20,6 +20,7 @@ from punch_clock.modules.users.application.mappers import to_employee_dto
 from punch_clock.modules.users.application.ports.user_repository import UserRepository
 from punch_clock.modules.users.domain.exceptions import (
     CannotRemoveOwnAdminRoleError,
+    UserAnonymizedError,
     UserNotFoundError,
 )
 from punch_clock.modules.users.domain.user import User
@@ -66,6 +67,8 @@ class UpdateEmployeeHandler:
         user = await self._users.get_by_id(command.employee_id)
         if user is None:
             raise UserNotFoundError()
+        if user.is_anonymized:
+            raise UserAnonymizedError()
         ensure_can_modify_target(command.actor_roles, user.roles)
 
         email = command.email.strip().lower()

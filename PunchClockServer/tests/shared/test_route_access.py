@@ -41,6 +41,7 @@ ADMIN_ONLY_ROUTES = {
     ("POST", "/api/users/{user_id}/roles"),
     ("DELETE", "/api/users/{user_id}/roles/{role}"),
     ("PUT", "/api/employees/{employee_id}/active"),
+    ("POST", "/api/employees/{employee_id}/anonymize"),
     ("GET", "/api/work-sites"),
     ("POST", "/api/work-sites"),
     ("PUT", "/api/work-sites/{site_id}"),
@@ -169,6 +170,7 @@ async def test_only_admins_change_roles_or_activation(roles: tuple[str, ...]) ->
         ("POST", "/api/users/{user_id}/roles"),
         ("DELETE", "/api/users/{user_id}/roles/{role}"),
         ("PUT", "/api/employees/{employee_id}/active"),
+        ("POST", "/api/employees/{employee_id}/anonymize"),
     ]:
         assert await allowed(routes[key], roles) is False, key
         assert await allowed(routes[key], ("Admin",)) is True, key

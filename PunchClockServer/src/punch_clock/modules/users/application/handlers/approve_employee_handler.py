@@ -7,6 +7,7 @@ from punch_clock.modules.users.application.mappers import to_employee_dto
 from punch_clock.modules.users.application.ports.user_repository import UserRepository
 from punch_clock.modules.users.domain.exceptions import (
     RegistrationNotPendingError,
+    UserAnonymizedError,
     UserNotFoundError,
 )
 from punch_clock.shared.audit import AuditAction, AuditEvent, AuditLogger
@@ -23,6 +24,8 @@ class ApproveEmployeeHandler:
         user = await self._users.get_by_id(command.employee_id)
         if user is None:
             raise UserNotFoundError()
+        if user.is_anonymized:
+            raise UserAnonymizedError()
         if not user.is_pending:
             raise RegistrationNotPendingError()
 

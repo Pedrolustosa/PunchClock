@@ -79,6 +79,10 @@
           }
         </select>
       </div>
+      <label class="show-anonymized flex items-center gap-2 text-sm font-medium text-slate-700">
+        <input type="checkbox" [formControl]="anonymizedControl" />
+        {{ 'employees.showAnonymized' | translate }}
+      </label>
     }
   </div>
 
@@ -219,7 +223,12 @@
 </div>
 
 <ng-template #statusBadge let-employee>
-  @if (!isApproved(employee)) {
+  @if (isAnonymized(employee)) {
+    <span class="anonymized-badge inline-flex shrink-0 items-center gap-1.5 rounded-full bg-slate-800 px-2.5 py-0.5 text-xs font-medium text-white">
+      <span class="h-1.5 w-1.5 rounded-full bg-slate-300" aria-hidden="true"></span>
+      {{ 'employees.anonymized' | translate }}
+    </span>
+  } @else if (!isApproved(employee)) {
     <span class="registration-badge inline-flex shrink-0 items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-800">
       <span class="h-1.5 w-1.5 rounded-full bg-amber-500" aria-hidden="true"></span>
       {{ 'employees.registration.status.' + employee.registrationStatus | translate }}
@@ -239,7 +248,9 @@
 
 <ng-template #actions let-employee>
   <div class="flex flex-wrap justify-end gap-2">
-    @if (hasCompanyScope()) {
+    @if (isAnonymized(employee)) {
+      <span class="text-sm text-slate-400">—</span>
+    } @else if (hasCompanyScope()) {
       @if (isAdmin() || !employee.roles.includes('Admin')) {
         <a class="btn-secondary px-3 py-1.5" [routerLink]="['/employees', employee.id]" [queryParams]="listQueryParams()">{{ 'employees.actions.edit' | translate }}</a>
       }
@@ -264,7 +275,7 @@
         <a class="btn-secondary px-3 py-1.5" [routerLink]="['/schedules', employee.id]">{{ 'employees.actions.schedule' | translate }}</a>
       }
     }
-    @if (isAdmin() && isApproved(employee)) {
+    @if (isAdmin() && isApproved(employee) && !isAnonymized(employee)) {
       @if (employee.isActive) {
         @if (employee.id !== currentUserId()) {
           <button
@@ -285,8 +296,18 @@
         >
           {{ 'employees.actions.activate' | translate }}
         </button>
+        @if (canAnonymize(employee)) {
+          <button
+            type="button"
+            class="anonymize-employee btn-secondary px-3 py-1.5 text-red-700 hover:bg-red-50"
+            [disabled]="updatingId() === employee.id"
+            (click)="askAnonymization(employee)"
+          >
+            {{ 'employees.anonymize.action' | translate }}
+          </button>
+        }
       }
-    } @else if (!isAdmin() && isApproved(employee)) {
+    } @else if (!isAdmin() && isApproved(employee) && !isAnonymized(employee)) {
       <a class="team-timesheet btn-secondary px-3 py-1.5" routerLink="/timesheet" [queryParams]="{ userId: employee.id }">{{ 'nav.timesheet' | translate }}</a>
       <a class="team-hour-bank btn-secondary px-3 py-1.5" routerLink="/hour-bank" [queryParams]="{ userId: employee.id }">{{ 'nav.hourBank' | translate }}</a>
     }
@@ -326,4 +347,8 @@
       ></textarea>
     </div>
   </app-confirm-dialog>
+}
+
+@if (pendingAnonymization(); as employee) {
+  <app-anonymize-dialog [employee]="employee" (closed)="closeAnonymization($event)" />
 }

@@ -121,6 +121,12 @@ class SqlAlchemyAdjustmentRepository:
         model = result.scalar_one_or_none()
         return to_entity(model) if model else None
 
+    async def list_ids_for_user(self, user_id: UUID) -> list[UUID]:
+        result = await self._session.scalars(
+            select(AdjustmentRequestModel.id).where(AdjustmentRequestModel.user_id == user_id)
+        )
+        return list(result)
+
     async def exists_pending(
         self,
         user_id: UUID,

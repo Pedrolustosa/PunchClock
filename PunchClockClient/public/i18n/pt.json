@@ -707,7 +707,8 @@
       "Geolocation.ModeChanged": "Modo de geolocalização alterado",
       "Geolocation.NoticeAcknowledged": "Ciência do aviso de localização",
       "Geolocation.Purged": "Coordenadas apagadas",
-      "Maintenance.Purged": "Expurgo de dados antigos"
+      "Maintenance.Purged": "Expurgo de dados antigos",
+      "Employee.Anonymized": "Funcionário anonimizado"
     },
     "reason": {
       "InvalidCredentials": "E-mail ou senha inválidos",
@@ -875,7 +876,26 @@
         "Pending": "Pendente",
         "Rejected": "Rejeitado"
       }
-    }
+    },
+    "anonymize": {
+      "action": "Anonimizar",
+      "title": "Anonimizar ex-funcionário",
+      "warning": "Ação irreversível. Nome, e-mail, telefone, matrícula, notas e coordenadas serão removidos. Batidas, horas, ausências (tipo), ajustes e fechamentos são mantidos.",
+      "reason": {
+        "label": "Motivo",
+        "RetentionElapsed": "Prazo de retenção cumprido",
+        "DataSubjectRequest": "Pedido do titular",
+        "Other": "Outro"
+      },
+      "override": "Ignorar o prazo de retenção (pedido do titular)",
+      "typeToConfirm": "Digite {{word}} para confirmar",
+      "word": "ANONIMIZAR",
+      "done": "Anonimização concluída.",
+      "summary": "Linhas alteradas por tabela",
+      "close": "Fechar"
+    },
+    "anonymized": "Anonimizado",
+    "showAnonymized": "Mostrar anonimizados"
   },
   "schedule": {
     "title": "Jornadas de trabalho",
@@ -1154,7 +1174,15 @@
         "registration_not_approved": "Este cadastro não foi aprovado. Aprove ou rejeite o cadastro.",
         "registration_not_pending": "Somente cadastros pendentes podem ser aprovados ou rejeitados.",
         "registration_number_taken": "Esta matrícula já está em uso.",
-        "self_manager": "Um funcionário não pode ser o seu próprio gestor."
+        "self_manager": "Um funcionário não pode ser o seu próprio gestor.",
+        "anonymized": "Este funcionário foi anonimizado e não pode mais ser alterado.",
+        "cannot_anonymize_self": "Você não pode anonimizar a sua própria conta.",
+        "anonymization_active": "Desative o funcionário antes de anonimizar a conta.",
+        "anonymization_pending_registration": "Cadastros pendentes não podem ser anonimizados. Aprove ou rejeite o cadastro antes.",
+        "anonymization_pending_adjustments": "O funcionário tem pedidos de ajuste pendentes. Decida-os antes.",
+        "anonymization_open_months": "Feche antes todos os meses com atividade do funcionário: {{months}}.",
+        "anonymization_override_not_allowed": "O prazo de retenção só pode ser ignorado em um pedido do titular.",
+        "anonymization_retention": "A última atividade do funcionário foi em {{lastActivity}}. Os registros devem ser guardados por {{minDays}} dias antes da anonimização."
       }
     }
   },

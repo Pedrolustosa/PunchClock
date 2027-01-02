@@ -5,6 +5,7 @@ from zoneinfo import ZoneInfo
 from fastapi import Depends
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from punch_clock.core.anonymization import build_anonymize_employee_handler
 from punch_clock.core.config import Settings, get_settings
 from punch_clock.core.database import SqlAlchemyUnitOfWork, get_session
 from punch_clock.modules.absences.application.handlers.create_absence_handler import (
@@ -338,6 +339,9 @@ from punch_clock.modules.timesheets.application.ports.closed_month_reader import
     ClosedMonthReader,
 )
 from punch_clock.modules.timesheets.application.timesheet_service import TimesheetService
+from punch_clock.modules.users.application.handlers.anonymize_employee_handler import (
+    AnonymizeEmployeeHandler,
+)
 from punch_clock.modules.users.application.handlers.approve_employee_handler import (
     ApproveEmployeeHandler,
 )
@@ -1701,4 +1705,15 @@ AcknowledgeNoticeHandlerDep = Annotated[
 PurgeLocationsHandlerDep = Annotated[PurgeHandler, Depends(get_purge_locations_handler)]
 ListPunchLocationsHandlerDep = Annotated[
     ListPunchLocationsHandler, Depends(get_list_punch_locations_handler)
+]
+
+
+def get_anonymize_employee_handler(
+    session: SessionDep, settings: SettingsDep, clock: ClockDep
+) -> AnonymizeEmployeeHandler:
+    return build_anonymize_employee_handler(session, settings, clock)
+
+
+AnonymizeEmployeeHandlerDep = Annotated[
+    AnonymizeEmployeeHandler, Depends(get_anonymize_employee_handler)
 ]

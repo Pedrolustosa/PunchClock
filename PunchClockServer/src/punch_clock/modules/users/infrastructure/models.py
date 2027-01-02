@@ -37,6 +37,7 @@ class UserModel(Base):
         String(10), default="Approved", server_default="Approved", index=True
     )
     session_version: Mapped[int] = mapped_column(Integer(), default=0, server_default="0")
+    anonymized_at: Mapped[datetime | None] = mapped_column(UtcDateTime(), index=True)
     roles: Mapped[list[UserRoleModel]] = relationship(
         cascade="all, delete-orphan",
         lazy="selectin",

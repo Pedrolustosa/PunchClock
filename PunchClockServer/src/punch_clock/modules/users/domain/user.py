@@ -23,6 +23,11 @@ class User:
     manager_id: UUID | None = None
     registration_status: RegistrationStatus = RegistrationStatus.APPROVED
     session_version: int = 0
+    anonymized_at: datetime | None = None
+
+    @property
+    def is_anonymized(self) -> bool:
+        return self.anonymized_at is not None
 
     @property
     def is_admin(self) -> bool:

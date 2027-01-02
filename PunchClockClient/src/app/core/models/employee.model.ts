@@ -15,6 +15,26 @@ export interface Employee extends User {
   managerId: string | null;
   managerName: string | null;
   registrationStatus: RegistrationStatus;
+  anonymizedAt?: string | null;
+}
+
+export type AnonymizationReason = 'RetentionElapsed' | 'DataSubjectRequest' | 'Other';
+
+export const ANONYMIZATION_REASONS: readonly AnonymizationReason[] = [
+  'RetentionElapsed',
+  'DataSubjectRequest',
+  'Other',
+];
+
+export interface AnonymizePayload {
+  reasonCode: AnonymizationReason;
+  overrideRetention: boolean;
+}
+
+export interface AnonymizationResult {
+  anonymizedAt: string;
+  tables: Record<string, number>;
+  retentionOverridden: boolean;
 }
 
 export interface PagedEmployees {
@@ -32,6 +52,7 @@ export interface EmployeeListParams {
   pageSize: number;
   managerId?: string | null;
   registrationStatus?: RegistrationStatus | null;
+  includeAnonymized?: boolean;
 }
 
 export interface UpdateEmployeePayload {

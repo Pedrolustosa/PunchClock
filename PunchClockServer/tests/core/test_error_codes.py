@@ -140,6 +140,7 @@ SAMPLE_VALUES: dict[object, object] = {
     date: date(2026, 1, 1),
     PunchType: PunchType.ENTRY,
     Sequence[PunchType]: (PunchType.EXIT,),
+    Sequence[str]: ("2026-04", "2026-05"),
 }
 
 

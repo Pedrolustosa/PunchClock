@@ -15,6 +15,7 @@ class ListEmployeesRequest(CamelModel):
     page_size: int = Field(default=10, ge=1, le=100)
     manager_id: UUID | None = None
     registration_status: RegistrationStatus | None = None
+    include_anonymized: bool = False
 
     @field_validator("search")
     @classmethod
