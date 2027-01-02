@@ -1,4 +1,5 @@
 import sqlite3
+from contextlib import closing
 from pathlib import Path
 
 from tests.core.test_registration_migration import alembic
@@ -17,14 +18,14 @@ def insert_user(connection: sqlite3.Connection, user_id: str, email: str) -> Non
 
 
 def rows(database: Path, columns: str = COLUMNS) -> list[tuple]:
-    with sqlite3.connect(database) as connection:
+    with closing(sqlite3.connect(database)) as connection, connection:
         return connection.execute(
             f"SELECT {columns} FROM work_schedules ORDER BY user_id, start_time"
         ).fetchall()
 
 
 def primary_key(database: Path) -> list[str]:
-    with sqlite3.connect(database) as connection:
+    with closing(sqlite3.connect(database)) as connection, connection:
         info = connection.execute("PRAGMA table_info(work_schedules)").fetchall()
     return [row[1] for row in sorted(info, key=lambda row: row[5]) if row[5]]
 
@@ -32,7 +33,7 @@ def primary_key(database: Path) -> list[str]:
 def test_existing_schedules_become_base_versions(tmp_path: Path) -> None:
     database = tmp_path / "migration.db"
     alembic(database, "upgrade", "0018")
-    with sqlite3.connect(database) as connection:
+    with closing(sqlite3.connect(database)) as connection, connection:
         insert_user(connection, ANA, "ana@empresa.com")
         insert_user(connection, BRUNO, "bruno@empresa.com")
         connection.executemany(
@@ -49,7 +50,7 @@ def test_existing_schedules_become_base_versions(tmp_path: Path) -> None:
     assert rows(database) == original
     assert rows(database, "effective_from") == [("2000-01-01",), ("2000-01-01",)]
     assert primary_key(database) == ["user_id", "effective_from"]
-    with sqlite3.connect(database) as connection:
+    with closing(sqlite3.connect(database)) as connection, connection:
         indexes = {row[1] for row in connection.execute("PRAGMA index_list(work_schedules)")}
         defaults = [row[4] for row in connection.execute("PRAGMA table_info(work_schedules)")]
         tables = {row[0] for row in connection.execute("SELECT name FROM sqlite_master")}
@@ -69,7 +70,7 @@ def test_existing_schedules_become_base_versions(tmp_path: Path) -> None:
         (ANA, "09:00:00", "15:00:00", 60, 10, "Monday", "2026-12-01 10:00:00"),
         original[1],
     ]
-    with sqlite3.connect(database) as connection:
+    with closing(sqlite3.connect(database)) as connection, connection:
         tables = {row[0] for row in connection.execute("SELECT name FROM sqlite_master")}
     assert "month_snapshot_schedules" not in tables
 

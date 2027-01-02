@@ -3,6 +3,7 @@ import secrets
 import sqlite3
 import subprocess
 import sys
+from contextlib import closing
 from pathlib import Path
 
 SERVER_ROOT = Path(__file__).resolve().parents[2]
@@ -26,7 +27,7 @@ def alembic(database: Path, *arguments: str) -> None:
 def test_existing_users_become_approved(tmp_path: Path) -> None:
     database = tmp_path / "migration.db"
     alembic(database, "upgrade", "0017")
-    with sqlite3.connect(database) as connection:
+    with closing(sqlite3.connect(database)) as connection, connection:
         connection.execute(
             "INSERT INTO users (id, full_name, email, password_hash, created_at, is_active) "
             "VALUES (?, ?, ?, ?, ?, ?)",
@@ -35,7 +36,7 @@ def test_existing_users_become_approved(tmp_path: Path) -> None:
 
     alembic(database, "upgrade", "0018")
 
-    with sqlite3.connect(database) as connection:
+    with closing(sqlite3.connect(database)) as connection, connection:
         status = connection.execute("SELECT registration_status FROM users").fetchall()
         indexes = {row[1] for row in connection.execute("PRAGMA index_list(users)")}
     assert status == [("Approved",)]
@@ -43,6 +44,6 @@ def test_existing_users_become_approved(tmp_path: Path) -> None:
 
     alembic(database, "downgrade", "0017")
 
-    with sqlite3.connect(database) as connection:
+    with closing(sqlite3.connect(database)) as connection, connection:
         columns = {row[1] for row in connection.execute("PRAGMA table_info(users)")}
     assert "registration_status" not in columns

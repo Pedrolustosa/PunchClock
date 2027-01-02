@@ -104,6 +104,13 @@
           "builder": "@angular/build:unit-test",
           "options": {
             "tsConfig": "tsconfig.spec.json",
+            "coverageReporters": ["text", "text-summary", "lcov"],
+            "coverageExclude": ["src/testing/**"],
+            "coverageThresholds": {
+              "lines": 77,
+              "branches": 65,
+              "functions": 68
+            },
             "buildTarget": "PunchClockClient:build:development"
           }
         }

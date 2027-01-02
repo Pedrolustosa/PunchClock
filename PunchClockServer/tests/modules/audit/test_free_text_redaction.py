@@ -1,6 +1,7 @@
 import json
 import sqlite3
 from collections.abc import Awaitable, Callable
+from contextlib import closing
 from dataclasses import replace
 from datetime import date
 from pathlib import Path
@@ -160,7 +161,7 @@ def test_summary_of_missing_text_is_false_and_zero() -> None:
 async def test_no_stored_action_carries_free_text(demo_database: Path) -> None:
     await seed_demo(config.get_settings())
 
-    with sqlite3.connect(demo_database) as connection:
+    with closing(sqlite3.connect(demo_database)) as connection, connection:
         stored = connection.execute("select action, details from audit_logs").fetchall()
 
     actions = {action for action, _ in stored}
