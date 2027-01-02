@@ -8,6 +8,7 @@ from punch_clock.core.config import Settings, get_settings
 from punch_clock.core.database import get_engine
 from punch_clock.core.errors import register_exception_handlers
 from punch_clock.core.initializer import initialize_database
+from punch_clock.core.logging import configure_logging
 from punch_clock.core.security_headers import SecurityHeadersMiddleware
 from punch_clock.modules.absences.api.router import router as absences_router
 from punch_clock.modules.adjustments.api.router import router as adjustments_router
@@ -45,6 +46,7 @@ OAUTH2_REDIRECT_URL = "/docs/oauth2-redirect"
 
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or get_settings()
+    configure_logging(settings.log_level)
     docs_paths = (
         [DOCS_URL, OAUTH2_REDIRECT_URL, REDOC_URL, OPENAPI_URL] if settings.expose_docs else []
     )

@@ -1,11 +1,12 @@
 import logging
+import secrets
 from http import HTTPStatus
 from typing import Any
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from punch_clock.shared.exceptions import (
@@ -24,6 +25,8 @@ from punch_clock.shared.exceptions import (
 PROBLEM_MEDIA_TYPE = "application/problem+json"
 
 logger = logging.getLogger(__name__)
+
+TRACE_ID_BYTES = 4
 
 STATUS_BY_ERROR: tuple[tuple[type[AppError], HTTPStatus], ...] = (
     (NotFoundError, HTTPStatus.NOT_FOUND),
@@ -50,6 +53,7 @@ class ProblemDetails(BaseModel):
     errors: list[ProblemError] | None = None
     code: str | None = None
     params: ProblemParams | None = None
+    trace_id: str | None = Field(default=None, serialization_alias="traceId")
 
 
 def problem_response(
@@ -59,6 +63,7 @@ def problem_response(
     headers: dict[str, str] | None = None,
     code: str | None = None,
     params: ProblemParams | None = None,
+    trace_id: str | None = None,
 ) -> JSONResponse:
     http_status = HTTPStatus(status)
     problem = ProblemDetails(
@@ -68,10 +73,11 @@ def problem_response(
         errors=errors,
         code=code,
         params=params or None,
+        trace_id=trace_id,
     )
     return JSONResponse(
         status_code=http_status.value,
-        content=problem.model_dump(exclude_none=True),
+        content=problem.model_dump(exclude_none=True, by_alias=True),
         media_type=PROBLEM_MEDIA_TYPE,
         headers=headers,
     )
@@ -127,10 +133,17 @@ async def handle_http_exception(request: Request, exc: StarletteHTTPException) -
 
 
 async def handle_unexpected_error(request: Request, exc: Exception) -> JSONResponse:
-    logger.exception("Unhandled error while processing %s %s", request.method, request.url.path)
+    trace_id = secrets.token_hex(TRACE_ID_BYTES)
+    logger.exception(
+        "Unhandled error while processing %s %s (traceId %s)",
+        request.method,
+        request.url.path,
+        trace_id,
+    )
     return problem_response(
         HTTPStatus.INTERNAL_SERVER_ERROR.value,
         "An unexpected error occurred.",
+        trace_id=trace_id,
     )
 
 

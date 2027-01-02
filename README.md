@@ -416,6 +416,7 @@ All variables live in `PunchClockServer/.env`. Only `JWT_SECRET_KEY` is required
 | `RETENTION_NOTIFICATIONS_DAYS` | `180` | The purge deletes notifications created more than this many days ago, read or not |
 | `RETENTION_REFRESH_TOKENS_DAYS` | `30` | The purge deletes refresh tokens that expired or were revoked more than this many days ago |
 | `RETENTION_AUDIT_DAYS` | `0` | `0` keeps the audit log forever. Otherwise the purge deletes older events; the minimum is 365, and 1 to 364 stop the app from starting |
+| `LOG_LEVEL` | `INFO` | Log level: `DEBUG`, `INFO`, `WARNING` or `ERROR`. See [Logs](#logs) |
 
 Sign-in and sign-up rate limits are stored in the database, in the `auth_attempts` table. All workers share them, and they survive a restart. See [Sign-in limits](#sign-in-limits).
 
@@ -475,6 +476,28 @@ The server that delivers the client, and the reverse proxy in front of it, are n
 - `Strict-Transport-Security: max-age=31536000; includeSubDomains`, when the site is served over HTTPS
 
 When the proxy forwards `/api` to the API, the API's own headers already reach the browser. The proxy must not remove them.
+
+### Logs
+
+The API, the maintenance commands and the demo seed write their logs to **stderr**, as plain text, one line per event:
+
+```text
+2027-01-01T12:00:00Z ERROR punch_clock.core.errors Unhandled error while processing POST /api/punches (traceId 3f9a1c0e)
+```
+
+The time is in UTC. The level comes from `LOG_LEVEL`: `DEBUG`, `INFO` (default), `WARNING` or `ERROR`. Any other value stops the app from starting. uvicorn's own messages use the same format and level. The commands still print their summary to stdout.
+
+The app never writes a log file. Collect stderr with the tools of the host:
+
+- with `systemd`, the journal keeps the output of the service: `journalctl -u punchclock`, or `journalctl -u punchclock --since today -p err` for the errors of the day;
+- without `systemd`, redirect the output to a file, for example `uvicorn punch_clock.main:app ... 2>> /var/log/punchclock/api.log`, and rotate it with `logrotate` (`daily`, `rotate 14`, `compress`, `copytruncate`);
+- in a container, the platform collects stderr; read it with `docker logs` or the platform's log viewer.
+
+What is **not** logged: passwords, tokens, request bodies, query strings, typed emails, coordinates and note texts. A filter replaces `Authorization` and `Cookie` values and any `Bearer` token with `[redacted]`, in messages and in tracebacks. Database errors leave out the SQL parameters. Library loggers that could log request data (`httpx`, `httpcore`, `anthropic`, `aiosqlite`, `sqlalchemy`, `python_multipart`) stay at `WARNING`, even with `LOG_LEVEL=DEBUG`.
+
+An unexpected error answers 500 with a generic message and a `traceId` of 8 hexadecimal characters. The same `traceId` is in the log line, next to the method, the path and the traceback, so the ID a user reports leads to the error: `journalctl -u punchclock | grep 3f9a1c0e`.
+
+uvicorn's access log keeps the method, the path and the status, without the query string. **Log access at the reverse proxy**, which also knows the real client address; configure the proxy not to log query strings or request bodies.
 
 ### Client address behind a proxy
 
