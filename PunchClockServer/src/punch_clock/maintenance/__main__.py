@@ -9,6 +9,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from punch_clock.core.config import Settings, get_settings
 from punch_clock.core.database import get_session_factory
+from punch_clock.core.logging import configure_logging
 from punch_clock.maintenance.backup_error import BackupError
 from punch_clock.maintenance.backup_result import BackupResult
 from punch_clock.maintenance.data_purger import DataPurger
@@ -86,6 +87,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     except ValidationError as error:
         print(f"Invalid configuration:\n{error}", file=sys.stderr)
         return 2
+    configure_logging(settings.log_level)
     if arguments.command == "backup":
         return run_backup(settings, arguments.to, arguments.keep)
     try:

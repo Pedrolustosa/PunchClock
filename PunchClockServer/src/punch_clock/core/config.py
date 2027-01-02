@@ -12,6 +12,8 @@ SERVER_ROOT = Path(__file__).resolve().parents[3]
 
 AI_PROVIDERS = ("none", "anthropic")
 
+LOG_LEVELS = ("DEBUG", "INFO", "WARNING", "ERROR")
+
 DOMAIN_PATTERN = re.compile(r"^(?!-)[a-z0-9-]{1,63}(?<!-)(\.(?!-)[a-z0-9-]{1,63}(?<!-))+$")
 
 PUBLISHED_JWT_SECRET_KEY = "dev-only-secret-key-change-me-in-production-0123456789"
@@ -68,6 +70,7 @@ class Settings(BaseSettings):
     retention_notifications_days: int = Field(default=180, ge=1)
     retention_refresh_tokens_days: int = Field(default=30, ge=1)
     retention_audit_days: int = Field(default=0, ge=0)
+    log_level: str = "INFO"
 
     @field_validator("jwt_secret_key")
     @classmethod
@@ -123,6 +126,14 @@ class Settings(BaseSettings):
                 f"Unknown AI provider '{value}'. Use one of: {', '.join(AI_PROVIDERS)}."
             )
         return provider
+
+    @field_validator("log_level")
+    @classmethod
+    def check_log_level(cls, value: str) -> str:
+        level = value.strip().upper()
+        if level not in LOG_LEVELS:
+            raise ValueError(f"Unknown log level '{value}'. Use one of: {', '.join(LOG_LEVELS)}.")
+        return level
 
     @field_validator("retention_audit_days")
     @classmethod

@@ -5,6 +5,7 @@ from collections.abc import Iterator
 import pytest
 
 from punch_clock.core.config import Settings, get_settings
+from punch_clock.core.logging import configure_logging
 
 SETTINGS_VARIABLES = tuple(name.upper() for name in Settings.model_fields)
 TEST_JWT_SECRET_KEY = secrets.token_urlsafe(48)
@@ -25,3 +26,9 @@ def isolated_settings(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
     get_settings.cache_clear()
     yield
     get_settings.cache_clear()
+
+
+@pytest.fixture
+def restored_logging() -> Iterator[None]:
+    yield
+    configure_logging("INFO")

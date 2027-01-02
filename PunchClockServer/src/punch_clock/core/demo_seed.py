@@ -14,6 +14,7 @@ import httpx
 from punch_clock.core.config import Settings, get_settings
 from punch_clock.core.database import get_session_factory
 from punch_clock.core.initializer import initialize_database
+from punch_clock.core.logging import configure_logging
 from punch_clock.main import create_app
 from punch_clock.modules.auth.infrastructure.jwt_token_service import JwtTokenService
 from punch_clock.modules.punches.domain.punch import Punch
@@ -488,7 +489,7 @@ async def create_people(api: DemoApi, password: str) -> dict[str, User]:
         )
         user = await load_user(person.email)
         if user is None:
-            raise DemoSeedError(f"Employee {person.email} was not created.")
+            raise DemoSeedError(f"Employee {person.key} was not created.")
         users[person.key] = user
         api.sign_in(person.key, user)
         if person.shift != DEFAULT_SHIFT:
@@ -682,7 +683,6 @@ async def seed_demo(settings: Settings) -> dict[str, int] | None:
         raise DemoSeedError("Set SEED_DEMO_PASSWORD to load the demo data.")
     await initialize_database(settings)
     if await load_user(MARKER_EMAIL) is not None:
-        logger.info("Demo data already loaded.")
         return None
 
     zone = ZoneInfo(settings.work_time_zone)
@@ -718,18 +718,19 @@ async def seed_demo(settings: Settings) -> dict[str, int] | None:
 
 
 def main() -> None:
-    logging.basicConfig(level=logging.INFO, format="%(message)s")
-    logging.getLogger("httpx").setLevel(logging.WARNING)
+    settings = get_settings()
+    configure_logging(settings.log_level)
     try:
-        summary = asyncio.run(seed_demo(get_settings()))
+        summary = asyncio.run(seed_demo(settings))
     except DemoSeedError as error:
         logger.error(str(error))
         sys.exit(1)
-    if summary is not None:
-        logger.info(
-            "Demo data loaded: %(employees)s employees, %(punches)s punches, "
-            "%(absences)s absences.",
-            summary,
+    if summary is None:
+        print("Demo data already loaded.")
+    else:
+        print(
+            f"Demo data loaded: {summary['employees']} employees, {summary['punches']} punches, "
+            f"{summary['absences']} absences."
         )
 
 

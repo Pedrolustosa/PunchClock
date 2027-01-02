@@ -46,7 +46,7 @@ def _enable_sqlite_foreign_keys(dbapi_connection: Any, connection_record: Any) -
 
 @lru_cache
 def get_engine() -> AsyncEngine:
-    engine = create_async_engine(get_settings().database_url)
+    engine = create_async_engine(get_settings().database_url, hide_parameters=True)
     event.listen(engine.sync_engine, "connect", _enable_sqlite_foreign_keys)
     return engine
 
