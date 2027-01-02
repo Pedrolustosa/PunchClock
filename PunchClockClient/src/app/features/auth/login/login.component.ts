@@ -8,7 +8,7 @@ import { environment } from '../../../../environments/environment';
 import { ProblemDetails } from '../../../core/models/auth.model';
 import { AuthService } from '../../../core/services/auth.service';
 import { FieldError, fieldError } from '../../../core/utils/form-errors';
-import { resolveHttpErrorMessage } from '../../../core/utils/http-error';
+import { resolveHttpErrorMessage, translatedErrorMessage } from '../../../core/utils/http-error';
 import { LanguageSwitcherComponent } from '../../../shared/language-switcher/language-switcher.component';
 
 @Component({
@@ -69,7 +69,9 @@ export class LoginComponent {
       return this.translate.instant('auth.login.invalidCredentials') as string;
     }
     if (error instanceof HttpErrorResponse && error.status === 403) {
-      const detail = (error.error as ProblemDetails | null)?.detail;
+      const detail =
+        translatedErrorMessage(error, this.translate) ??
+        (error.error as ProblemDetails | null)?.detail;
       if (detail) {
         return detail;
       }

@@ -21,7 +21,11 @@ from punch_clock.modules.reports.application.responses.occurrences_response impo
     OccurrencesResponse,
 )
 from punch_clock.modules.reports.domain.employee_day import EmployeeDay
-from punch_clock.modules.reports.domain.exceptions import InvalidReportPeriodError
+from punch_clock.modules.reports.domain.exceptions import (
+    ReportPeriodInFutureError,
+    ReportPeriodReversedError,
+    ReportPeriodTooLongError,
+)
 from punch_clock.modules.users.application.ports.user_repository import UserRepository
 from punch_clock.shared.clock import Clock
 from punch_clock.shared.team_access import TeamAccess
@@ -31,11 +35,11 @@ MAX_PERIOD_DAYS = 93
 
 def check_period(date_from: date, date_to: date, today: date) -> None:
     if date_from > date_to:
-        raise InvalidReportPeriodError("'dateFrom' cannot be after 'dateTo'.", field="dateFrom")
+        raise ReportPeriodReversedError()
     if (date_to - date_from).days + 1 > MAX_PERIOD_DAYS:
-        raise InvalidReportPeriodError(f"The period cannot exceed {MAX_PERIOD_DAYS} days.")
+        raise ReportPeriodTooLongError(MAX_PERIOD_DAYS)
     if date_to > today:
-        raise InvalidReportPeriodError("'dateTo' cannot be in the future.")
+        raise ReportPeriodInFutureError()
 
 
 class OccurrencesHandler:

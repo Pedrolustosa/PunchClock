@@ -6,8 +6,16 @@ from uuid import UUID
 from punch_clock.modules.adjustments.domain.adjustment_kind import AdjustmentKind
 from punch_clock.modules.adjustments.domain.adjustment_status import AdjustmentStatus
 from punch_clock.modules.adjustments.domain.exceptions import (
+    AdjustmentAlreadyDecidedError,
+    AdjustmentNoteTooLongError,
     AdjustmentNotPendingError,
-    InvalidAdjustmentError,
+    AdjustmentPunchIdNotAllowedError,
+    AdjustmentPunchTypeRequiredError,
+    AdjustmentReasonLengthError,
+    AdjustmentRejectionNoteLengthError,
+    AdjustmentTargetRequiredError,
+    AdjustmentTimeNotAllowedError,
+    AdjustmentTimeRequiredError,
 )
 from punch_clock.modules.punches.application.day_validation import PunchType
 
@@ -37,25 +45,22 @@ class AdjustmentRequest:
     def __post_init__(self) -> None:
         if self.kind == AdjustmentKind.ADD:
             if self.punch_type is None:
-                raise InvalidAdjustmentError("The punch type is required to add a punch.")
+                raise AdjustmentPunchTypeRequiredError()
             if self.punch_id is not None:
-                raise InvalidAdjustmentError("A punch id cannot be informed to add a punch.")
+                raise AdjustmentPunchIdNotAllowedError()
         elif self.status == AdjustmentStatus.PENDING and self.punch_id is None:
-            raise InvalidAdjustmentError("The punch to adjust is required.")
+            raise AdjustmentTargetRequiredError()
 
         if self.kind == AdjustmentKind.REMOVE:
             if self.requested_at is not None:
-                raise InvalidAdjustmentError("A time cannot be informed to remove a punch.")
+                raise AdjustmentTimeNotAllowedError()
         elif self.requested_at is None:
-            raise InvalidAdjustmentError("The requested time is required.")
+            raise AdjustmentTimeRequiredError()
 
         if self.reason != self.reason.strip() or not (
             MIN_REASON_LENGTH <= len(self.reason) <= MAX_REASON_LENGTH
         ):
-            raise InvalidAdjustmentError(
-                f"The reason must have between {MIN_REASON_LENGTH} and "
-                f"{MAX_REASON_LENGTH} characters."
-            )
+            raise AdjustmentReasonLengthError(MIN_REASON_LENGTH, MAX_REASON_LENGTH)
 
     def cancel(self, now: datetime) -> Self:
         if self.status != AdjustmentStatus.PENDING:
@@ -65,25 +70,20 @@ class AdjustmentRequest:
     def approve(self, by: UUID, now: datetime, note: str | None) -> Self:
         cleaned = (note or "").strip() or None
         if cleaned is not None and len(cleaned) > MAX_DECISION_NOTE_LENGTH:
-            raise InvalidAdjustmentError(
-                f"The note must have at most {MAX_DECISION_NOTE_LENGTH} characters.",
-                field="note",
-            )
+            raise AdjustmentNoteTooLongError(MAX_DECISION_NOTE_LENGTH)
         return self._decide(AdjustmentStatus.APPROVED, by, now, cleaned)
 
     def reject(self, by: UUID, now: datetime, note: str | None) -> Self:
         cleaned = (note or "").strip()
         if not MIN_REJECTION_NOTE_LENGTH <= len(cleaned) <= MAX_DECISION_NOTE_LENGTH:
-            raise InvalidAdjustmentError(
-                f"The note must have between {MIN_REJECTION_NOTE_LENGTH} and "
-                f"{MAX_DECISION_NOTE_LENGTH} characters.",
-                field="note",
+            raise AdjustmentRejectionNoteLengthError(
+                MIN_REJECTION_NOTE_LENGTH, MAX_DECISION_NOTE_LENGTH
             )
         return self._decide(AdjustmentStatus.REJECTED, by, now, cleaned)
 
     def _decide(self, status: AdjustmentStatus, by: UUID, now: datetime, note: str | None) -> Self:
         if self.status != AdjustmentStatus.PENDING:
-            raise AdjustmentNotPendingError("decided")
+            raise AdjustmentAlreadyDecidedError()
         return replace(
             self,
             status=status,

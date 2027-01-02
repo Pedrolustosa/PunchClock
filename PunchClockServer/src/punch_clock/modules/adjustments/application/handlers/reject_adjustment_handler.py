@@ -12,8 +12,8 @@ from punch_clock.modules.adjustments.application.ports.adjustment_repository imp
 )
 from punch_clock.modules.adjustments.domain.adjustment_status import AdjustmentStatus
 from punch_clock.modules.adjustments.domain.exceptions import (
+    AdjustmentAlreadyDecidedError,
     AdjustmentNotFoundError,
-    AdjustmentNotPendingError,
     CannotDecideOwnAdjustmentError,
 )
 from punch_clock.modules.punches.application.ports.punch_repository import PunchRepository
@@ -72,7 +72,7 @@ class RejectAdjustmentHandler:
             rejected.decision_note,
         ):
             await self._unit_of_work.rollback()
-            raise AdjustmentNotPendingError("decided")
+            raise AdjustmentAlreadyDecidedError()
         await self._audit.record(
             AuditEvent.of(
                 AuditAction.ADJUSTMENT_REJECTED,

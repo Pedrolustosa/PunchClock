@@ -1000,6 +1000,162 @@
       "429WithWait": "Muitas tentativas. Tente novamente em {{minutes}} min.",
       "monthClosed": "O mês {{month}} está fechado e não pode ser alterado.",
       "generic": "Algo deu errado. Tente novamente."
+    },
+    "code": {
+      "absence": {
+        "end_before_start": "A data final não pode ser anterior à data inicial.",
+        "invalid": "Os dados da ausência são inválidos.",
+        "not_found": "Ausência não encontrada.",
+        "note_too_long": "A observação deve ter no máximo {{maxLength}} caracteres.",
+        "out_of_range": "A data inicial deve estar entre {{earliest}} e {{latest}}.",
+        "overlap": "O funcionário já tem uma ausência em parte deste período.",
+        "period_too_long": "O período não pode passar de {{maxDays}} dias."
+      },
+      "adjustment": {
+        "already_decided": "Somente solicitações pendentes podem ser decididas.",
+        "duplicate_pending": "Já existe uma solicitação pendente para esta batida.",
+        "future_time": "O horário solicitado não pode estar no futuro.",
+        "invalid": "Os dados da solicitação de ajuste são inválidos.",
+        "invalid_day": "O ajuste deixaria as batidas do dia fora da sequência ou da ordem.",
+        "not_applicable": "O ajuste não pode mais ser aplicado porque as batidas do dia mudaram.",
+        "not_found": "Solicitação de ajuste não encontrada.",
+        "not_pending": "Somente solicitações pendentes podem ser canceladas.",
+        "note_too_long": "A observação deve ter no máximo {{maxLength}} caracteres.",
+        "out_of_window": "O dia deve estar entre {{earliest}} e {{latest}}.",
+        "own_request": "Você não pode aprovar nem rejeitar a sua própria solicitação de ajuste.",
+        "punch_day_mismatch": "A batida não pertence ao dia informado.",
+        "punch_id_not_allowed": "Não informe uma batida existente ao pedir a inclusão de uma batida.",
+        "punch_not_found": "Batida não encontrada.",
+        "punch_type_required": "Informe o tipo da batida a incluir.",
+        "reason_length": "O motivo deve ter entre {{minLength}} e {{maxLength}} caracteres.",
+        "rejection_note_length": "A observação deve ter entre {{minLength}} e {{maxLength}} caracteres.",
+        "target_not_in_day": "A batida a ajustar não faz parte deste dia.",
+        "target_required": "Informe a batida a ajustar.",
+        "time_not_allowed": "Não informe um horário ao pedir a remoção de uma batida.",
+        "time_required": "Informe o horário solicitado."
+      },
+      "auth": {
+        "authentication_required": "É preciso entrar para continuar.",
+        "email_domain_not_allowed": "O domínio deste e-mail não é aceito para cadastro.",
+        "invalid_access_token": "Sua sessão expirou. Entre novamente.",
+        "invalid_credentials": "E-mail ou senha inválidos.",
+        "invalid_refresh_token": "Sua sessão expirou. Entre novamente.",
+        "registration_disabled": "O cadastro público está desativado.",
+        "registration_pending": "Cadastro aguardando aprovação do RH.",
+        "registration_rejected": "Cadastro não aprovado.",
+        "too_many_login_attempts": "Muitas tentativas de entrada. Tente novamente mais tarde.",
+        "too_many_registrations": "Muitas tentativas de cadastro. Tente novamente mais tarde."
+      },
+      "closure": {
+        "already_closed": "O mês {{month}} já está fechado.",
+        "month_not_ended": "Somente meses anteriores ao mês atual podem ser fechados.",
+        "not_found": "Fechamento do mês não encontrado.",
+        "pending_adjustments": "O mês tem {{pending}} solicitação(ões) de ajuste pendente(s). Aprove ou rejeite antes de fechar."
+      },
+      "error": {
+        "application": "Não foi possível concluir a operação.",
+        "business_rule": "Não foi possível concluir a operação.",
+        "conflict": "A operação entra em conflito com dados existentes.",
+        "external_service": "O serviço está indisponível no momento. Tente novamente mais tarde.",
+        "forbidden": "Você não tem permissão para executar esta ação.",
+        "not_found": "O recurso solicitado não foi encontrado.",
+        "too_many_requests": "Muitas tentativas em pouco tempo. Tente novamente mais tarde.",
+        "unauthorized": "Sua sessão expirou. Entre novamente.",
+        "unprocessable": "Os dados enviados são inválidos."
+      },
+      "export": {
+        "too_large": "A exportação passaria de {{maxRows}} linhas. Encurte o período ou refine os filtros."
+      },
+      "geolocation": {
+        "invalid_period": "O período informado é inválido.",
+        "location_required": "A localização é obrigatória para registrar o ponto.",
+        "low_accuracy": "A precisão da localização está baixa.",
+        "no_active_site": "O modo 'Exigir' precisa de pelo menos um local de trabalho ativo.",
+        "notice_required": "Confirme o aviso de localização para registrar o ponto.",
+        "outside_site": "Você está fora de um local de trabalho permitido.",
+        "site_name_taken": "Já existe um local de trabalho com este nome.",
+        "site_not_found": "Local de trabalho não encontrado.",
+        "too_many_sites": "É possível cadastrar no máximo {{maxSites}} locais de trabalho."
+      },
+      "holiday": {
+        "already_exists": "Já existe um feriado nesta data.",
+        "date_out_of_range": "A data deve estar entre {{earliest}} e {{latest}}.",
+        "invalid": "Os dados do feriado são inválidos.",
+        "name_length": "O nome deve ter entre {{minLength}} e {{maxLength}} caracteres.",
+        "not_found": "Feriado não encontrado."
+      },
+      "hour_bank": {
+        "amount_out_of_range": "A quantidade deve estar entre {{minMinutes}} e {{maxMinutes}} minutos.",
+        "future_date": "A data do lançamento não pode estar no futuro.",
+        "invalid": "Os dados do lançamento são inválidos.",
+        "reason_length": "O motivo deve ter entre {{minLength}} e {{maxLength}} caracteres."
+      },
+      "inconsistency": {
+        "already_dismissed": "Esta inconsistência já foi dispensada.",
+        "explain_limit_reached": "Limite de explicações por hora atingido. Tente novamente mais tarde.",
+        "explainer_disabled": "A explicação por IA não está habilitada.",
+        "explanation_unavailable": "Não foi possível gerar a explicação agora.",
+        "invalid_period": "O período informado é inválido.",
+        "not_dismissed": "Esta inconsistência não está dispensada.",
+        "not_found": "Inconsistência não encontrada."
+      },
+      "month": {
+        "closed": "O mês {{month}} está fechado e não pode ser alterado."
+      },
+      "notification": {
+        "not_found": "Notificação não encontrada."
+      },
+      "punch": {
+        "already_registered": "Este tipo de batida já foi registrado hoje.",
+        "inactive_user": "Usuários inativos não podem registrar ponto.",
+        "invalid_sequence": "Esta batida não pode ser registrada agora. Siga a ordem: entrada, início do almoço, fim do almoço e saída.",
+        "workday_complete": "A jornada de hoje já está completa."
+      },
+      "report": {
+        "future_month": "O mês não pode estar no futuro.",
+        "invalid_period": "O período informado é inválido.",
+        "period_in_future": "A data final não pode estar no futuro.",
+        "period_reversed": "A data inicial não pode ser posterior à data final.",
+        "period_too_long": "O período não pode passar de {{maxDays}} dias.",
+        "too_large": "O relatório passaria de {{maxEmployees}} funcionários. Refine os filtros."
+      },
+      "role": {
+        "not_found": "O perfil {{role}} não foi encontrado."
+      },
+      "schedule": {
+        "effective_date_too_far": "A jornada não pode começar mais de {{maxDays}} dias a partir de hoje.",
+        "end_before_start": "O horário de saída deve ser depois do horário de entrada.",
+        "invalid": "Os dados da jornada são inválidos.",
+        "lunch_out_of_range": "O almoço deve ter entre 0 e {{maxMinutes}} minutos.",
+        "lunch_too_long": "O almoço deve ser menor que o tempo entre a entrada e a saída.",
+        "tolerance_out_of_range": "A tolerância deve ficar entre 0 e {{maxMinutes}} minutos.",
+        "work_days_required": "Escolha pelo menos um dia de trabalho."
+      },
+      "team": {
+        "not_member": "O funcionário não pertence à sua equipe."
+      },
+      "timesheet": {
+        "future_month": "O espelho de meses futuros não está disponível.",
+        "invalid_month": "O mês deve usar o formato AAAA-MM."
+      },
+      "user": {
+        "admin_role_change_forbidden": "Somente administradores podem conceder, remover ou alterar o perfil Admin.",
+        "admin_target_protected": "Somente um administrador pode alterar outro administrador.",
+        "cannot_deactivate_self": "Você não pode desativar a sua própria conta.",
+        "cannot_remove_own_admin": "Você não pode remover o seu próprio perfil de administrador.",
+        "current_password_required": "Informe a senha atual para alterar a senha.",
+        "email_taken": "Este e-mail já está cadastrado.",
+        "invalid_current_password": "A senha atual está incorreta.",
+        "invalid_manager": "O gestor deve ser um usuário ativo com o perfil Gestor.",
+        "last_active_admin": "O sistema precisa manter pelo menos um administrador ativo.",
+        "manager_cycle": "Esta atribuição de gestor criaria um ciclo na cadeia de gestão.",
+        "manager_has_reports": "Este usuário ainda gerencia funcionários ativos. Transfira-os para outro gestor antes.",
+        "not_found": "Usuário não encontrado.",
+        "registration_not_approved": "Este cadastro não foi aprovado. Aprove ou rejeite o cadastro.",
+        "registration_not_pending": "Somente cadastros pendentes podem ser aprovados ou rejeitados.",
+        "registration_number_taken": "Esta matrícula já está em uso.",
+        "self_manager": "Um funcionário não pode ser o seu próprio gestor."
+      }
     }
   },
   "notifications": {

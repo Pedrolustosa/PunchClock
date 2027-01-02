@@ -11,6 +11,7 @@ from punch_clock.modules.punches.application.ports.punch_repository import Punch
 from punch_clock.modules.punches.domain.exceptions import (
     InactiveUserPunchError,
     InvalidPunchSequenceError,
+    WorkdayCompleteError,
 )
 from punch_clock.modules.punches.domain.punch import Punch
 from punch_clock.modules.punches.domain.punch_sequence import allowed_punch_types
@@ -49,6 +50,8 @@ class RegisterPunchHandler:
         last = existing[-1].type if existing else None
         allowed = allowed_punch_types(last)
         if command.type not in allowed:
+            if not allowed:
+                raise WorkdayCompleteError(command.type)
             raise InvalidPunchSequenceError(command.type, allowed)
 
         outcome = (

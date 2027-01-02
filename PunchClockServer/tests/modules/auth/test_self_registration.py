@@ -139,7 +139,7 @@ async def test_disabled_registration_is_forbidden_without_touching_storage() -> 
         await handler.handle(command())
 
     assert isinstance(error.value, ForbiddenError)
-    assert error.value.message == "O cadastro público está desativado."
+    assert error.value.message == "Public sign-up is disabled."
     assert users.calls == 0
     assert users.users == {}
     assert (limiter.checked, limiter.recorded) == (0, 0)
@@ -229,7 +229,7 @@ async def test_pending_login_with_right_password_explains_the_wait() -> None:
         )
 
     assert isinstance(error.value, ForbiddenError)
-    assert error.value.message == "Cadastro aguardando aprovação do RH."
+    assert error.value.message == "The registration is waiting for HR approval."
 
 
 async def test_rejected_login_with_right_password_is_refused() -> None:
@@ -242,7 +242,7 @@ async def test_rejected_login_with_right_password_is_refused() -> None:
             LoginCommand(email=rejected.email, password=PASSWORD)
         )
 
-    assert error.value.message == "Cadastro não aprovado."
+    assert error.value.message == "The registration was not approved."
 
 
 @pytest.mark.parametrize("status", [RegistrationStatus.PENDING, RegistrationStatus.REJECTED])
@@ -327,7 +327,7 @@ async def test_disabled_endpoint_answers_403_problem_details() -> None:
 
     assert response.status_code == 403
     assert response.headers["content-type"].startswith("application/problem+json")
-    assert response.json()["detail"] == "O cadastro público está desativado."
+    assert response.json()["detail"] == "Public sign-up is disabled."
     assert users.users == {}
 
 

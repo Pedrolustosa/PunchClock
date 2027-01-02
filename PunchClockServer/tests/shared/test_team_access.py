@@ -101,7 +101,7 @@ def test_scope_includes_everyone_or_only_its_ids() -> None:
 
 
 def test_not_in_team_message() -> None:
-    assert NotInTeamError().message == "O funcionário não pertence à sua equipe"
+    assert NotInTeamError().message == "The employee is not on your team."
 
 
 @pytest.mark.parametrize("make_access", ["fake", "sql"])

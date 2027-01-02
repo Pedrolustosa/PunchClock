@@ -4,20 +4,24 @@ from datetime import datetime
 
 from punch_clock.modules.adjustments.domain.adjustment_kind import AdjustmentKind
 from punch_clock.modules.adjustments.domain.adjustment_request import AdjustmentRequest
-from punch_clock.modules.adjustments.domain.exceptions import InvalidAdjustmentError
+from punch_clock.modules.adjustments.domain.exceptions import (
+    AdjustmentPunchTypeRequiredError,
+    AdjustmentTargetNotInDayError,
+    AdjustmentTimeRequiredError,
+)
 from punch_clock.modules.adjustments.domain.punch_snapshot import PunchSnapshot
 from punch_clock.modules.punches.application.day_validation import PUNCH_ORDER
 
 
 def _requested_at(request: AdjustmentRequest) -> datetime:
     if request.requested_at is None:
-        raise InvalidAdjustmentError("The requested time is required.")
+        raise AdjustmentTimeRequiredError()
     return request.requested_at
 
 
 def _ensure_target(day_punches: Sequence[PunchSnapshot], request: AdjustmentRequest) -> None:
     if not any(punch.punch_id == request.punch_id for punch in day_punches):
-        raise InvalidAdjustmentError("The punch to adjust is not part of this day.")
+        raise AdjustmentTargetNotInDayError()
 
 
 def apply_adjustment(
@@ -25,7 +29,7 @@ def apply_adjustment(
 ) -> list[PunchSnapshot]:
     if request.kind == AdjustmentKind.ADD:
         if request.punch_type is None:
-            raise InvalidAdjustmentError("The punch type is required to add a punch.")
+            raise AdjustmentPunchTypeRequiredError()
         result = [*day_punches, PunchSnapshot(request.punch_type, _requested_at(request))]
     elif request.kind == AdjustmentKind.CHANGE:
         _ensure_target(day_punches, request)

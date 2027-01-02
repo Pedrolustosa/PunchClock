@@ -98,9 +98,7 @@ async def test_the_fourth_request_in_an_hour_is_refused_without_calling_the_prov
 
     assert len(explainer.payloads) == LIMIT
     assert explained(world) == LIMIT
-    assert error.value.message == (
-        "Limite de explicações por hora atingido. Tente novamente mais tarde."
-    )
+    assert error.value.message == ("The hourly explanation limit was reached. Try again later.")
     assert 0 < error.value.retry_after_seconds <= 3600
 
 
@@ -243,7 +241,7 @@ async def test_the_api_answers_429_with_retry_after(engine: AsyncEngine) -> None
     refused = answers[-1]
     assert 0 < int(refused.headers["Retry-After"]) <= 3600
     assert refused.json()["detail"] == (
-        "Limite de explicações por hora atingido. Tente novamente mais tarde."
+        "The hourly explanation limit was reached. Try again later."
     )
     assert after_an_hour.status_code == 200
     assert len(explainer.payloads) == LIMIT + 1

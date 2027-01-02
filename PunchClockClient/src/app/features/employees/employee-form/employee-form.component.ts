@@ -22,7 +22,7 @@ import {
 import { EMPLOYEE_ROLES, UserRole, hasAnyRole } from '../../../core/models/user.model';
 import { AuthService } from '../../../core/services/auth.service';
 import { FieldError, fieldError } from '../../../core/utils/form-errors';
-import { resolveHttpErrorMessage } from '../../../core/utils/http-error';
+import { resolveHttpErrorMessage, translatedErrorMessage } from '../../../core/utils/http-error';
 import { matchesSibling, passwordStrength } from '../../../core/validators/password.validators';
 import { EmployeeService } from '../employee.service';
 
@@ -241,7 +241,11 @@ export class EmployeeFormComponent implements OnInit {
       error: (error: unknown) => {
         this.saving.set(false);
         if (!this.applyConflict(error)) {
-          this.saveError.set(forbiddenDetail(error) ?? resolveHttpErrorMessage(error, this.translate));
+          this.saveError.set(
+            translatedErrorMessage(error, this.translate) ??
+              forbiddenDetail(error) ??
+              resolveHttpErrorMessage(error, this.translate),
+          );
         }
       },
     });

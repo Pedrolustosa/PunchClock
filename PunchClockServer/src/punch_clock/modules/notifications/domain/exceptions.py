@@ -1,7 +1,11 @@
+from typing import ClassVar
+
 from punch_clock.shared.exceptions import NotFoundError
 
 
 class NotificationNotFoundError(NotFoundError):
+    code: ClassVar[str] = "notification.not_found"
+
     def __init__(self) -> None:
         super().__init__("Notification not found.")
 

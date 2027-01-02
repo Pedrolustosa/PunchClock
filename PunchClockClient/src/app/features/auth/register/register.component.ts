@@ -8,7 +8,7 @@ import { environment } from '../../../../environments/environment';
 import { ProblemDetails } from '../../../core/models/auth.model';
 import { AuthService } from '../../../core/services/auth.service';
 import { FieldError, fieldError } from '../../../core/utils/form-errors';
-import { resolveHttpErrorMessage } from '../../../core/utils/http-error';
+import { resolveHttpErrorMessage, translatedErrorMessage } from '../../../core/utils/http-error';
 import {
   PHONE_PATTERN,
   matchesSibling,
@@ -90,6 +90,10 @@ export class RegisterComponent {
 
   private registerErrorOf(error: unknown): string {
     if (error instanceof HttpErrorResponse && error.status === 403) {
+      const translated = translatedErrorMessage(error, this.translate);
+      if (translated) {
+        return translated;
+      }
       const problem = error.error as ProblemDetails | null;
       const domainError = problem?.errors?.find((item) => item.field === 'email');
       return domainError?.message ?? (this.translate.instant('auth.register.disabled') as string);

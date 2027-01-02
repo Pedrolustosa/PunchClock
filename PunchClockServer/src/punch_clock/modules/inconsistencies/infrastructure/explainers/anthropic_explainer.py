@@ -6,7 +6,9 @@ from punch_clock.modules.inconsistencies.application.services.explain_prompt imp
     build_explain_messages,
     clip_explanation,
 )
-from punch_clock.shared.exceptions import ExternalServiceError
+from punch_clock.modules.inconsistencies.domain.exceptions import (
+    ExplanationUnavailableError,
+)
 
 ANTHROPIC_MESSAGES_URL = "https://api.anthropic.com/v1/messages"
 ANTHROPIC_VERSION = "2023-06-01"
@@ -62,10 +64,10 @@ class AnthropicExplainer:
                     },
                 )
                 if response.status_code != httpx.codes.OK:
-                    raise ExternalServiceError()
+                    raise ExplanationUnavailableError()
                 text = clip_explanation(extract_text(response.json()))
         except Exception:
-            raise ExternalServiceError() from None
+            raise ExplanationUnavailableError() from None
         if not text:
-            raise ExternalServiceError()
+            raise ExplanationUnavailableError()
         return text
